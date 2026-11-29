@@ -2,6 +2,15 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.2] - 2026-11-29
+### Changed
+- Thanh trên cùng luôn nằm trên 1 hàng, kể cả màn hình rất rộng.
+  - Nút gom thành cụm liền nhau: Scan + Lịch sử · Hoàn tác + Làm lại · thao tác trên trang (chọn hết, xoay, sửa, nhân bản, xoá) · thêm trang trắng + đảo thứ tự.
+  - Bộ icon SVG riêng thay cho emoji/ký tự, đồng đều trên mọi máy. Tên nút xem trong tooltip.
+  - Chỉ "Thêm file" và "Lưu PDF" luôn có chữ; Scan và Lịch sử có chữ khi màn hình đủ rộng.
+  - Bên phải theo thứ tự: số trang, ngôn ngữ, xoá bàn, rồi Lưu PDF ở ngoài cùng.
+  - Nút "Điền form" chỉ hiện khi trên bàn có form XFA.
+
 ## [0.10.1] - 2026-11-29
 ### Changed
 - Bảng công cụ gọn lại: 12 công cụ thành lưới ô nhỏ (biểu tượng + tên; 3 cột trên máy tính, 4 cột trên điện thoại). Chỉ công cụ đang chọn hiện ra bên dưới. Bỏ dòng mô tả; mô tả vẫn xem được khi di chuột lên ô. Bấm lại ô đang mở để đóng.
