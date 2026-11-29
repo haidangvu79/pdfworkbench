@@ -1,9 +1,12 @@
 import { t } from '../core/i18n.js';
+import { isBlank, bookmarkStarts, firstTitle } from '../core/pagecheck.js';
+import { pageLines, fold } from '../core/textlayer.js';
+import { safeName } from '../core/util.js';
 
 export default {
   id: 'split',
   group: 'group.export',
-  defaults: { mode: 'ranges', ranges: '1-3, 4-', every: '2' },
+  defaults: { mode: 'ranges', ranges: '1-3, 4-', every: '2', pattern: 'Facture|Invoice|Hóa đơn', autoname: 'no' },
   view: () => `
     <label class="f">${t('split.mode')}
       <select data-opt="mode">
@@ -11,15 +14,28 @@ export default {
         <option value="every">${t('split.m.every')}</option>
         <option value="source">${t('split.m.source')}</option>
         <option value="single">${t('split.m.single')}</option>
+        <optgroup label="${t('split.smart')}">
+          <option value="blank">${t('split.m.blank')}</option>
+          <option value="text">${t('split.m.text')}</option>
+          <option value="bookmarks">${t('split.m.bookmarks')}</option>
+        </optgroup>
       </select></label>
+    <p class="hint" data-show="mode=blank">${t('split.blankHint')}</p>
+    <label class="f" data-show="mode=text">${t('split.pattern')}<input data-opt="pattern" type="text" placeholder="Facture|Invoice"></label>
+    <p class="hint" data-show="mode=text">${t('split.textHint')}</p>
     <label class="f" data-show="mode=ranges">${t('split.ranges')}<input data-opt="ranges" type="text" placeholder="${t('split.ranges.ph')}"></label>
     <label class="f" data-show="mode=every">${t('split.every')}<input data-opt="every" type="number" min="1"></label>
+    <label class="f">${t('split.naming')}<select data-opt="autoname"><option value="no">${t('split.n.num')}</option><option value="yes">${t('split.n.content')}</option></select></label>
     <button data-action="go" data-needs="pages">${t('split.go')}</button>
     <p class="hint">${t('split.hint')}</p>`,
   actions: {
     async go(ctx, o) {
       let groups;
-      try { groups = makeGroups(ctx, o); } catch (e) { ctx.toast(e.message, 4000); return; }
+      try { groups = await ctx.run(t('split.analysing'), () => makeGroups(ctx, o)); } catch (e) { ctx.toast(e.message, 4000); return; }
+      if (!groups) return;
+      if (!groups.length) { ctx.toast(t('split.e.noGroups'), 5000); return; }
+      if (o.autoname === 'yes') await nameByContent(groups);
+      dedupeNames(groups);
       await ctx.run(t('split.busy'), async progress => {
         const outs = [];
         for (let i = 0; i < groups.length; i++) {
@@ -46,7 +62,7 @@ export function parseRanges(str, n) {
   return groups;
 }
 
-function makeGroups(ctx, o) {
+async function makeGroups(ctx, o) {
   const pages = ctx.store.pages, n = pages.length, base = ctx.baseName(), pf = t('out.pageFile');
   switch (o.mode) {
     case 'ranges':
@@ -54,6 +70,33 @@ function makeGroups(ctx, o) {
     case 'every': {
       const k = Math.max(1, parseInt(o.every, 10) || 1), out = [];
       for (let i = 0; i < n; i += k) out.push({ name: `${base}_${pf}${i + 1}-${Math.min(i + k, n)}`, pages: pages.slice(i, i + k) });
+      return out;
+    }
+    case 'blank': { // trang trắng làm vách ngăn, bị bỏ đi
+      const out = []; let cur = [];
+      for (const p of pages) {
+        if (await isBlank(p)) { if (cur.length) out.push(cur); cur = []; } else cur.push(p);
+      }
+      if (cur.length) out.push(cur);
+      return out.map((g, i) => ({ name: `${base}_${String(i + 1).padStart(2, '0')}`, pages: g }));
+    }
+    case 'text': { // mỗi trang chứa mẫu chữ bắt đầu một tài liệu mới
+      const re = new RegExp(fold(o.pattern || '').trim() || '(?!)', 'i'), out = [];
+      for (const p of pages) {
+        const hit = (await pageLines(p)).find(l => re.test(fold(l.str)));
+        if (hit || !out.length) out.push({ name: hit ? hit.str.trim() : `${base}_00`, pages: [], hit: !!hit });
+        out[out.length - 1].pages.push(p);
+      }
+      if (!out.some(g => g.hit)) throw new Error(t('split.e.noMatch'));
+      return out;
+    }
+    case 'bookmarks': {
+      const marks = await bookmarkStarts(pages); if (!marks.length) throw new Error(t('split.e.noBookmarks'));
+      const starts = new Map(marks.map(m => [m.pageId, m.title])), out = [];
+      for (const p of pages) {
+        if (starts.has(p.id) || !out.length) out.push({ name: starts.get(p.id) || `${base}_00`, pages: [] });
+        out[out.length - 1].pages.push(p);
+      }
       return out;
     }
     case 'single':
@@ -71,5 +114,19 @@ function makeGroups(ctx, o) {
       }
       return out;
     }
+  }
+}
+
+/** Đặt tên theo dòng chữ đầu tiên của tài liệu (cần lớp chữ hoặc OCR). */
+async function nameByContent(groups) {
+  for (const g of groups) { const t1 = await firstTitle(g.pages[0]); if (t1) g.name = t1; }
+}
+/** Tên file an toàn, không trùng nhau. */
+function dedupeNames(groups) {
+  const seen = {};
+  for (const g of groups) {
+    let n = safeName(g.name).slice(0, 80) || 'document';
+    seen[n] = (seen[n] || 0) + 1; if (seen[n] > 1) n += `_${seen[n]}`;
+    g.name = n;
   }
 }

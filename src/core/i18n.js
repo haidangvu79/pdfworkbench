@@ -8,6 +8,11 @@ export const LANGS = [['en', 'English'], ['fr', 'Français'], ['vi', 'Tiếng Vi
 const dict = {
   en: {
     'app.pre': 'PDF', 'app.word': 'Workbench',
+    'split.smart': 'Smart split', 'split.m.blank': 'At blank separator pages', 'split.m.text': 'When a page contains…', 'split.m.bookmarks': 'By bookmarks (table of contents)',
+    'split.blankHint': 'Put a blank sheet between documents when scanning a stack: the blank pages mark the cuts and are removed.',
+    'split.pattern': 'Words that start a new document', 'split.textHint': 'Separate alternatives with |, accents and case are ignored. Scanned pages need OCR first.',
+    'split.naming': 'File names', 'split.n.num': 'Numbered', 'split.n.content': 'From the first line of text',
+    'split.analysing': 'Analysing pages…', 'split.e.noGroups': 'No document found', 'split.e.noMatch': 'No page contains these words (scans: run OCR first).', 'split.e.noBookmarks': 'These PDFs have no bookmarks.',
     'pagenum.title': 'Page numbers & watermark', 'pagenum.desc': 'Number the pages, add “CONFIDENTIAL”, “COPY”…',
     'pn.numbers': 'Page numbers', 'pn.pos': 'Position', 'pn.p.bc': 'Bottom centre', 'pn.p.br': 'Bottom right', 'pn.p.tr': 'Top right', 'pn.fmt': 'Format', 'pn.start': 'Start at',
     'pn.size': 'Size', 'pn.s.small': 'Small', 'pn.s.medium': 'Medium', 'pn.s.large': 'Large', 'pn.applyNum': 'Number the pages', 'pn.remove': 'Remove',
@@ -127,7 +132,7 @@ const dict = {
     'split.ranges': 'Ranges (current order)', 'split.ranges.ph': 'e.g. 1-3, 5, 8-',
     'split.every': 'Pages per file', 'split.go': 'Split',
     'split.hint': 'Each group becomes one PDF; several files are bundled in a .zip.',
-    'split.busy': 'Splitting…', 'split.progress': 'Creating file {i}/{n}…', 'split.done': 'Split into {n} files',
+    'split.busy': 'Splitting…', 'split.progress': 'Creating file {i}/{n}…', 'split.done': p => `Split into ${p.n} file${p.n === 1 ? '' : 's'}`,
     'split.e.invalid': '“{p}” is not valid', 'split.e.range': '“{p}” is outside 1–{n}', 'split.e.empty': 'Enter at least one page range',
     'split.suffix': 'split',
     // ký
@@ -170,6 +175,11 @@ const dict = {
 
   fr: {
     'app.pre': 'Atelier', 'app.word': 'PDF',
+    'split.smart': 'Division intelligente', 'split.m.blank': 'Aux pages blanches de séparation', 'split.m.text': 'Quand une page contient…', 'split.m.bookmarks': 'Par signets (table des matières)',
+    'split.blankHint': 'Glissez une feuille blanche entre les documents en scannant une pile : les pages blanches marquent les coupures et sont supprimées.',
+    'split.pattern': 'Mots qui commencent un nouveau document', 'split.textHint': 'Séparez les variantes par |, accents et majuscules ignorés. Les pages scannées nécessitent d’abord l’OCR.',
+    'split.naming': 'Noms des fichiers', 'split.n.num': 'Numérotés', 'split.n.content': 'D’après la première ligne de texte',
+    'split.analysing': 'Analyse des pages…', 'split.e.noGroups': 'Aucun document trouvé', 'split.e.noMatch': 'Aucune page ne contient ces mots (scans : lancez d’abord l’OCR).', 'split.e.noBookmarks': 'Ces PDF n’ont pas de signets.',
     'pagenum.title': 'Numéros de page et filigrane', 'pagenum.desc': 'Numéroter les pages, ajouter « CONFIDENTIEL », « COPIE »…',
     'pn.numbers': 'Numéros de page', 'pn.pos': 'Position', 'pn.p.bc': 'En bas au centre', 'pn.p.br': 'En bas à droite', 'pn.p.tr': 'En haut à droite', 'pn.fmt': 'Format', 'pn.start': 'Commencer à',
     'pn.size': 'Taille', 'pn.s.small': 'Petite', 'pn.s.medium': 'Moyenne', 'pn.s.large': 'Grande', 'pn.applyNum': 'Numéroter les pages', 'pn.remove': 'Retirer',
@@ -283,7 +293,7 @@ const dict = {
     'split.ranges': 'Plages (ordre actuel)', 'split.ranges.ph': 'ex. 1-3, 5, 8-',
     'split.every': 'Pages par fichier', 'split.go': 'Diviser',
     'split.hint': 'Chaque groupe devient un PDF ; plusieurs fichiers sont regroupés dans un .zip.',
-    'split.busy': 'Division…', 'split.progress': 'Création du fichier {i}/{n}…', 'split.done': 'Divisé en {n} fichiers',
+    'split.busy': 'Division…', 'split.progress': 'Création du fichier {i}/{n}…', 'split.done': p => `Divisé en ${p.n} fichier${p.n > 1 ? 's' : ''}`,
     'split.e.invalid': '« {p} » n’est pas valide', 'split.e.range': '« {p} » est hors de 1–{n}', 'split.e.empty': 'Saisissez au moins une plage de pages',
     'split.suffix': 'divise',
     'sign.title': 'Signer', 'sign.desc': 'Ajouter une signature manuscrite depuis une photo ou en la dessinant',
@@ -321,6 +331,11 @@ const dict = {
 
   vi: {
     'app.pre': 'PDF', 'app.word': 'Bàn Làm Việc',
+    'split.smart': 'Tách thông minh', 'split.m.blank': 'Tại trang trắng ngăn cách', 'split.m.text': 'Khi trang có chữ…', 'split.m.bookmarks': 'Theo bookmark (mục lục)',
+    'split.blankHint': 'Khi scan cả xấp giấy, chèn một tờ giấy trắng giữa các tài liệu: trang trắng đánh dấu chỗ tách và bị bỏ đi.',
+    'split.pattern': 'Chữ bắt đầu một tài liệu mới', 'split.textHint': 'Nhiều lựa chọn cách nhau bằng |, không phân biệt dấu và hoa thường. Trang scan cần chạy OCR trước.',
+    'split.naming': 'Tên file', 'split.n.num': 'Đánh số', 'split.n.content': 'Theo dòng chữ đầu tiên',
+    'split.analysing': 'Đang phân tích trang…', 'split.e.noGroups': 'Không tìm thấy tài liệu nào', 'split.e.noMatch': 'Không trang nào có chữ này (trang scan: chạy OCR trước).', 'split.e.noBookmarks': 'Các PDF này không có bookmark.',
     'pagenum.title': 'Số trang & watermark', 'pagenum.desc': 'Đánh số trang, thêm chữ “MẬT”, “BẢN SAO”…',
     'pn.numbers': 'Số trang', 'pn.pos': 'Vị trí', 'pn.p.bc': 'Giữa, chân trang', 'pn.p.br': 'Phải, chân trang', 'pn.p.tr': 'Phải, đầu trang', 'pn.fmt': 'Kiểu', 'pn.start': 'Bắt đầu từ',
     'pn.size': 'Cỡ', 'pn.s.small': 'Nhỏ', 'pn.s.medium': 'Vừa', 'pn.s.large': 'Lớn', 'pn.applyNum': 'Đánh số trang', 'pn.remove': 'Gỡ bỏ',
