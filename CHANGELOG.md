@@ -2,6 +2,14 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.12.0] - 2026-11-29
+### Added
+- Nén PDF, cho các trang web giới hạn dung lượng file.
+  - Mức Nhẹ, Vừa, Mạnh: giữ nguyên chữ và hình vẽ, chỉ thu nhỏ ảnh quá nét (200 / 150 / 100 dpi) và lưu lại dạng JPEG. Ảnh trong suốt giữ nguyên mặt nạ.
+  - Mức Tối đa: mỗi trang thành 1 ảnh. Nhỏ nhất với file scan, nhưng mất chữ chọn được.
+  - "Dung lượng tối đa (MB)": app thử dần từ nhẹ đến mạnh cho tới khi file vừa giới hạn, rồi báo đạt hay không đạt.
+  - Không bao giờ trả về file lớn hơn bản gốc. Các trang trên bàn làm việc không bị thay đổi.
+
 ## [0.11.0] - 2026-11-29
 ### Performance
 - pdf.js chạy trong Web Worker riêng, kể cả bản 1 file mở bằng file://. Môi trường chặn Worker thì tự chạy trên luồng chính như trước.

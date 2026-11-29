@@ -1,0 +1,125 @@
+// Nén PDF (cho các trang web giới hạn kích thước file). Hai cách:
+//   'images' : giữ nguyên chữ / vector, chỉ nén lại các ảnh bên trong: thu nhỏ ảnh quá nét
+//              (theo dpi tối đa) và lưu lại dạng JPEG chất lượng thấp hơn. Ảnh nào nén ra lớn hơn thì giữ ảnh cũ.
+//   'raster' : vẽ lại mỗi trang thành 1 ảnh JPEG — nhỏ nhất với file scan, nhưng không còn chọn / tìm chữ được.
+// compressToTarget(): thử dần các mức cho tới khi file ≤ giới hạn.
+// Không bao giờ trả về file lớn hơn bản gốc.
+import { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFArray, PDFRef, decodePDFRawStream } from 'pdf-lib';
+import { openPdf } from './pdfjs.js';
+import { dataURLToBytes } from './util.js';
+import { step } from './output.js';
+
+const A4_LONG_IN = 11.69; // cạnh dài trang A4 (inch): ảnh phủ kín trang ở D dpi có cạnh dài ~ D × 11,7 px
+const name = v => v?.toString?.() || '';
+const num = v => v instanceof PDFNumber ? v.asNumber() : NaN;
+
+export const LEVELS = {
+  light: { mode: 'images', dpi: 200, q: .82 },
+  medium: { mode: 'images', dpi: 150, q: .72 },
+  strong: { mode: 'images', dpi: 100, q: .6 },
+  max: { mode: 'raster', dpi: 110, q: .6 },
+};
+// thứ tự thử khi có giới hạn kích thước (nhẹ -> mạnh)
+const LADDER = [
+  { mode: 'images', dpi: 200, q: .8 }, { mode: 'images', dpi: 150, q: .72 }, { mode: 'images', dpi: 110, q: .62 },
+  { mode: 'images', dpi: 80, q: .55 }, { mode: 'raster', dpi: 130, q: .65 }, { mode: 'raster', dpi: 100, q: .55 },
+  { mode: 'raster', dpi: 75, q: .5 }, { mode: 'raster', dpi: 60, q: .42 },
+];
+
+const toJpeg = (c, q) => new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r(new Uint8Array(a))), 'image/jpeg', q));
+
+/** Ảnh trong PDF -> canvas (đã thu nhỏ nếu cần) hoặc null nếu loại ảnh này không xử lý được an toàn */
+async function imageCanvas(stream, maxSide) {
+  const d = stream.dict, W = num(d.lookup(PDFName.of('Width'))), H = num(d.lookup(PDFName.of('Height')));
+  if (!(W > 0 && H > 0)) return null;
+  const k = Math.min(1, maxSide / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
+  const filter = d.lookup(PDFName.of('Filter')), filters = filter instanceof PDFArray ? filter.asArray().map(name) : filter ? [name(filter)] : [];
+  const cs = name(d.lookup(PDFName.of('ColorSpace'))), bpc = num(d.lookup(PDFName.of('BitsPerComponent')));
+  if (d.lookup(PDFName.of('Decode')) || d.lookup(PDFName.of('ImageMask'))) return null;
+  if (!['/DeviceRGB', '/DeviceGray'].includes(cs)) return null; // CMYK, Indexed, ICC…: màu dễ sai -> bỏ qua
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (filters.length === 1 && filters[0] === '/DCTDecode') {
+    const bmp = await createImageBitmap(new Blob([stream.contents], { type: 'image/jpeg' }), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+    g.drawImage(bmp, 0, 0); bmp.close();
+    return c;
+  }
+  if (filters.length === 1 && filters[0] === '/FlateDecode' && bpc === 8) {
+    const n = cs === '/DeviceRGB' ? 3 : 1;
+    const raw = decodePDFRawStream(stream).decode(); // pdf-lib xử lý cả DecodeParms / Predictor
+    if (raw.length < W * H * n) return null;
+    const id = new ImageData(W, H), px = id.data;
+    for (let i = 0, j = 0; i < W * H; i++, j += n) {
+      px[i * 4] = raw[j]; px[i * 4 + 1] = raw[j + (n === 3 ? 1 : 0)]; px[i * 4 + 2] = raw[j + (n === 3 ? 2 : 0)]; px[i * 4 + 3] = 255;
+    }
+    const full = document.createElement('canvas'); full.width = W; full.height = H;
+    full.getContext('2d').putImageData(id, 0, 0);
+    g.imageSmoothingQuality = 'high'; g.drawImage(full, 0, 0, w, h);
+    full.width = full.height = 0;
+    return c;
+  }
+  return null;
+}
+
+async function compressImages(bytes, { dpi, q }) {
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  const maxSide = Math.round(dpi * A4_LONG_IN);
+  const all = doc.context.enumerateIndirectObjects();
+  // ảnh dùng làm mặt nạ (SMask / Mask) phải giữ nguyên định dạng xám -> không đụng tới
+  const masks = new Set();
+  for (const [, o] of all) if (o instanceof PDFRawStream) for (const k of ['SMask', 'Mask']) { const v = o.dict.get(PDFName.of(k)); if (v instanceof PDFRef) masks.add(v.toString()); }
+  const imgs = all.filter(([ref, o]) => o instanceof PDFRawStream && !masks.has(ref.toString()) && name(o.dict.lookup(PDFName.of('Subtype'))) === '/Image');
+  let done = 0;
+  for (const [ref, st] of imgs) {
+    await step('prog.compress', ++done, imgs.length);
+    let c;
+    try { c = await imageCanvas(st, maxSide); } catch { c = null; }
+    if (!c) continue;
+    const jpg = await toJpeg(c, q);
+    if (jpg.length >= st.contents.length * .95) { c.width = c.height = 0; continue; } // không lợi: giữ ảnh cũ
+    const dict = { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' };
+    const ns = doc.context.stream(jpg, dict);
+    for (const k of ['SMask', 'Intent', 'Interpolate']) { const v = st.dict.get(PDFName.of(k)); if (v) ns.dict.set(PDFName.of(k), v); }
+    doc.context.assign(ref, ns);
+    c.width = c.height = 0;
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
+async function rasterize(bytes, { dpi, q }) {
+  const js = await openPdf({ data: bytes.slice() }), out = await PDFDocument.create();
+  try {
+    for (let i = 1; i <= js.numPages; i++) {
+      await step('prog.compress', i, js.numPages);
+      const pg = await js.getPage(i), vp1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: dpi / 72 });
+      const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      const img = await out.embedJpg(dataURLToBytes(c.toDataURL('image/jpeg', q)));
+      c.width = c.height = 0; pg.cleanup();
+      out.addPage([vp1.width, vp1.height]).drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+    }
+  } finally { await js.destroy(); }
+  out.setProducer('PDF Workbench (local)');
+  return out.save({ useObjectStreams: true });
+}
+
+/** Nén theo một mức. Trả về { bytes, level } — không lớn hơn bản gốc. */
+export async function compressPdf(bytes, level) {
+  const r = level.mode === 'raster' ? await rasterize(bytes, level) : await compressImages(bytes, level);
+  return r.length < bytes.length ? { bytes: r, level } : { bytes, level: null };
+}
+
+/** Thử dần các mức (nhẹ -> mạnh) cho tới khi ≤ maxBytes. allowRaster = false: không bao giờ biến trang thành ảnh.
+ *  Trả về { bytes, level, reached } — nếu không đạt thì là bản nhỏ nhất tìm được. */
+export async function compressToTarget(bytes, maxBytes, { allowRaster = true } = {}) {
+  if (bytes.length <= maxBytes) return { bytes, level: null, reached: true };
+  let best = { bytes, level: null };
+  for (const level of LADDER) {
+    if (level.mode === 'raster' && !allowRaster) break;
+    const r = await compressPdf(bytes, level);
+    if (r.bytes.length < best.bytes.length) best = r;
+    if (best.bytes.length <= maxBytes) return { ...best, reached: true };
+  }
+  return { ...best, reached: false };
+}

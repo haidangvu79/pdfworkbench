@@ -1,5 +1,6 @@
 // Danh sách công cụ hiện trong bảng bên phải, theo đúng thứ tự này.
 // Thêm tính năng mới: tạo file trong thư mục này rồi thêm vào mảng dưới.
+import compress from './compress.js';
 import merge from './merge.js';
 import split from './split.js';
 import img2pdf from './img2pdf.js';
@@ -13,4 +14,4 @@ import pagenum from './pagenum.js';
 import compare from './compare.js';
 import batch from './batch.js';
 
-export const tools = [merge, split, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, batch];
+export const tools = [merge, split, compress, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, batch];

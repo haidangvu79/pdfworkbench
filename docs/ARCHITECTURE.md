@@ -31,6 +31,7 @@ src/
 │   ├── batch.js       # chạy công thức cho nhiều file
 │   ├── xfa.js         # form Adobe XFA: dựng HTML (pdf.js), chụp thành ảnh, lưu giá trị
 │   ├── scanthumb.js   # thumbnail nhanh cho trang scan (JPEG gốc + createImageBitmap)
+│   ├── compress.js    # nén PDF: nén lại ảnh (giữ chữ) hoặc chuyển trang thành ảnh; thử dần tới dung lượng đích
 │   ├── thumbs.js      # bộ đệm + hàng đợi vẽ thumbnail
 │   ├── image.js       # chuẩn hoá ảnh, sửa xoay EXIF
 │   ├── zip.js         # tạo .zip (không nén)
@@ -58,7 +59,7 @@ src/
 │   └── feedback.js    # toast, màn chờ, bắt lỗi
 └── tools/             # CÔNG CỤ: mỗi tính năng là một file
     ├── index.js       # danh sách + thứ tự hiển thị
-    ├── merge.js split.js sign.js annotate.js redact.js pagenum.js find.js
+    ├── merge.js split.js compress.js sign.js annotate.js redact.js pagenum.js find.js
     ├── compare.js scan.js img2pdf.js pdf2img.js batch.js
 ```
 

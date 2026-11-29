@@ -3,7 +3,7 @@
 Thứ tự ưu tiên dựa theo nhu cầu người dùng: nén là tính năng dùng nhiều nhất, tiếp theo là ký và chuyển đổi.
 
 ## Tiếp theo
-- [ ] **Nén PDF:** nén lại các ảnh JPEG nhúng trong PDF; thêm chế độ "nén mạnh" bằng cách chuyển trang thành ảnh.
+- [x] **Nén PDF** (v0.12): nén lại các ảnh JPEG nhúng trong PDF; thêm chế độ "nén mạnh" bằng cách chuyển trang thành ảnh.
 - [ ] **Điền form PDF (AcroForm)** và flatten.
 - [x] **Lớp phủ dạng chữ, ô che trắng, highlight, con dấu** ("Payé", "Copie conforme"), dùng lại hệ lớp phủ đã có.
 - [x] **Đánh số trang, watermark.**
