@@ -2,6 +2,15 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.5] - 2026-11-29
+### Added
+- Thu phóng trong trình sửa trang, từ 100% đến 400%:
+  - Nút − 100% + ở góc trang (bấm 100% để về vừa khung).
+  - Phím Ctrl/⌘ +, − và 0.
+  - Ctrl + lăn chuột, hoặc chụm 2 ngón trên touchpad: phóng to quanh vị trí con trỏ.
+  - Khi đã phóng to: cuộn, hoặc kéo nền trang (ở chế độ Chọn) để di chuyển.
+  - Ảnh trang được vẽ lại nét hơn theo mức zoom, tối đa 300 dpi.
+
 ## [0.10.4] - 2026-11-29
 ### Added
 - Che thông tin nhạy cảm: nút "Tự chọn vùng cần che" mở trang ở chế độ che đen; kéo chuột hoặc ngón tay để vẽ ô.

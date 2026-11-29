@@ -157,3 +157,29 @@ test('redact by hand: drag boxes on several pages', async ({ page }) => {
   expect(await pageText(out.bytes, 1)).toBe('');                      // cả 2 trang đã thành ảnh
   expect(await pageText(out.bytes, 0)).toBe('');
 });
+
+test('zoom in the page editor keeps drawing positions right', async ({ page }) => {
+  await addFiles(page, 'bail.pdf');
+  await page.locator('.pg').first().click();
+  await page.click('[data-act=edit]');
+  const paper = page.locator('.sheet .paper'), lvl = page.locator('[data-zlvl]');
+  await expect(lvl).toHaveText('100%');
+  await expect(page.locator('[data-zout]')).toBeDisabled();
+  const w1 = (await paper.boundingBox()).width;
+  for (let i = 0; i < 3; i++) await page.click('[data-zin]');
+  await expect(lvl).toHaveText('200%');
+  const w2 = (await paper.boundingBox()).width;
+  expect(w2 / w1).toBeGreaterThan(1.9); expect(w2 / w1).toBeLessThan(2.1);
+  await page.locator('.sheet .stage').evaluate(s => { s.scrollLeft = 0; s.scrollTop = 0; });
+  await page.click('[data-m=redact]');
+  const b = await paper.boundingBox();
+  await page.mouse.move(b.x + 60, b.y + 60); await page.mouse.down();
+  await page.mouse.move(b.x + 160, b.y + 110, { steps: 6 }); await page.mouse.up();
+  const ov = page.locator('.sheet .ov.redact');
+  await expect(ov).toHaveCount(1);
+  const left = await ov.evaluate(e => parseFloat(e.style.left));      // tâm ô, % bề rộng trang
+  expect(Math.abs(left - 110 / b.width * 100)).toBeLessThan(.5);
+  await page.keyboard.press('Control+0');
+  await expect(lvl).toHaveText('100%');
+  expect(Math.abs((await paper.boundingBox()).width - w1)).toBeLessThan(2);
+});

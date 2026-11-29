@@ -48,7 +48,10 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
 
   const sh = openSheet({ title: t('ed.title2', { n: store.pages.indexOf(p) + 1 }), wide: true, html: `
     <div class="sig-layout">
-      <div class="stage"><div class="paper" data-mode="${mode}"><canvas class="ink-layer" hidden></canvas></div></div>
+      <div class="stage-wrap">
+        <div class="stage"><div class="paper" data-mode="${mode}"><canvas class="ink-layer" hidden></canvas></div></div>
+        <div class="zoom-ctl" role="group" aria-label="Zoom"><button data-zout title="${esc(t('ed.zoomOut'))} (Ctrl −)">−</button><button data-zlvl title="${esc(t('ed.zoomFit'))} (Ctrl 0)">100%</button><button data-zin title="${esc(t('ed.zoomIn'))} (Ctrl +)">+</button></div>
+      </div>
       <div class="sig-side">
         <div class="ed-modes" role="toolbar">${MODES.map(([m, i]) => `<button data-m="${m}" title="${esc(t('ed.m.' + m))}"><span aria-hidden="true">${i}</span><small>${t('ed.m.' + m)}</small></button>`).join('')}</div>
         <div data-panel="sig">
@@ -94,10 +97,47 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   const $ = q => sh.$(q), $$ = q => sh.$$(q);
   const paper = $('.paper'), stage = $('.stage'), ink = $('.ink-layer');
   base.className = 'base'; paper.prepend(base);
+  // ---------- thu phóng ----------
+  // zoom = 1: vừa khung; lớn hơn thì cuộn / kéo nền để di chuyển. Ảnh trang được vẽ lại nét hơn khi phóng to.
+  const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3, 4];
+  let zoom = 1, baseDpi = 120, hiresTimer;
   const fit = () => {
-    const r = stage.getBoundingClientRect(), k = Math.min(r.width / base.width, r.height / base.height);
-    paper.style.width = base.width * k + 'px'; paper.style.height = base.height * k + 'px';
+    const r = stage.getBoundingClientRect();
+    const w = Math.min(r.width, r.height / ratio) * zoom;
+    paper.style.width = w + 'px'; paper.style.height = w * ratio + 'px';
+    stage.classList.toggle('zoomed', zoom > 1);
+    sh.$('[data-zlvl]').textContent = Math.round(zoom * 100) + '%';
+    sh.$('[data-zout]').disabled = zoom <= 1; sh.$('[data-zin]').disabled = zoom >= ZOOMS[ZOOMS.length - 1];
+    clearTimeout(hiresTimer); hiresTimer = setTimeout(() => sharpen(w), 250);
   };
+  async function sharpen(w) { // vẽ lại trang ở độ phân giải đủ cho cỡ đang hiển thị
+    const need = Math.min(300, Math.ceil(w * (devicePixelRatio || 1) / (base.width / baseDpi) / 10) * 10);
+    if (need <= baseDpi * 1.1) return;
+    const c = await pageToCanvas(p, need, { overlays: false });
+    if (!sh.el.isConnected) return;
+    baseDpi = need; base.width = c.width; base.height = c.height; base.getContext('2d').drawImage(c, 0, 0);
+  }
+  /** Đổi mức zoom, giữ nguyên điểm (cx, cy) của khung nhìn (mặc định: giữa) */
+  const setZoom = (z, cx, cy) => {
+    z = Math.max(1, Math.min(ZOOMS[ZOOMS.length - 1], z)); if (z === zoom) return;
+    const r = stage.getBoundingClientRect(), px = cx ?? r.width / 2, py = cy ?? r.height / 2;
+    const pr = paper.getBoundingClientRect();
+    const fx = (r.left + px - pr.left) / pr.width, fy = (r.top + py - pr.top) / pr.height; // điểm đang nhìn, theo tỉ lệ trang
+    zoom = z; fit();
+    const nr = paper.getBoundingClientRect();
+    stage.scrollLeft += nr.left + fx * nr.width - (r.left + px);
+    stage.scrollTop += nr.top + fy * nr.height - (r.top + py);
+  };
+  const step = d => setZoom(d > 0 ? ZOOMS.find(z => z > zoom + 1e-6) ?? zoom : [...ZOOMS].reverse().find(z => z < zoom - 1e-6) ?? 1);
+  stage.addEventListener('wheel', e => { // Ctrl + lăn chuột, hoặc chụm 2 ngón trên touchpad
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    const r = stage.getBoundingClientRect();
+    setZoom(zoom * Math.exp(-e.deltaY / 300), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  sh.$('[data-zin]').onclick = () => step(1);
+  sh.$('[data-zout]').onclick = () => step(-1);
+  sh.$('[data-zlvl]').onclick = () => setZoom(1);
   const ro = new ResizeObserver(fit); ro.observe(stage);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const sigOf = o => o.type === 'sig' ? store.signatures.get(o.sig) : null;
@@ -223,7 +263,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   $('[data-stampcustom]').onclick = () => { const v = $('[data-stamptext]').value.trim(); if (v) addStamp(v.toUpperCase()); };
 
   // ---------- con trỏ trên trang ----------
-  let drag = null, stroke = null;
+  let drag = null, stroke = null, pan = null;
   const rel = e => { const r = paper.getBoundingClientRect(); return { r, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
 
   paper.addEventListener('pointerdown', e => {
@@ -249,9 +289,11 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     }
     if (m === 'text') { addText(x, y); return; }
     cur = -1; draw();
+    if (zoom > 1) pan = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop }; // kéo nền để di chuyển
   });
 
   paper.addEventListener('pointermove', e => {
+    if (pan) { stage.scrollLeft = pan.sl - (e.clientX - pan.x); stage.scrollTop = pan.st - (e.clientY - pan.y); return; }
     if (stroke) {
       const { x, y } = rel(e), pt = [x * ink.width, y * ink.height], last = stroke.pts[stroke.pts.length - 1];
       stroke.g.beginPath(); stroke.g.moveTo(...last); stroke.g.lineTo(...pt); stroke.g.stroke(); stroke.pts.push(pt);
@@ -273,6 +315,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   });
 
   const up = () => {
+    if (pan) { pan = null; return; }
     if (stroke) { finishStroke(); return; }
     if (drag?.mode === 'new') {
       const o = work[cur];
@@ -315,6 +358,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const backs = document.querySelectorAll('.sheet-back');
     if (backs[backs.length - 1] !== sh.el) return;              // một hộp thoại khác đang ở trên
     if (e.target.matches('input[type=text], textarea')) return; // để ô chữ tự hoàn tác
+    if ((e.ctrlKey || e.metaKey) && ['=', '+', '-', '0'].includes(e.key)) { e.preventDefault(); if (e.key === '0') setZoom(1); else step(e.key === '-' ? -1 : 1); return; }
     if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); goto(e.key === 'PageDown' ? 1 : -1); return; }
     const k = (e.ctrlKey || e.metaKey) && e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
