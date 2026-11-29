@@ -30,10 +30,11 @@ src/
 │   ├── compare.js     # so sánh chữ (Myers) và hình (điểm ảnh)
 │   ├── batch.js       # chạy công thức cho nhiều file
 │   ├── xfa.js         # form Adobe XFA: dựng HTML (pdf.js), chụp thành ảnh, lưu giá trị
+│   ├── scanthumb.js   # thumbnail nhanh cho trang scan (JPEG gốc + createImageBitmap)
 │   ├── thumbs.js      # bộ đệm + hàng đợi vẽ thumbnail
 │   ├── image.js       # chuẩn hoá ảnh, sửa xoay EXIF
 │   ├── zip.js         # tạo .zip (không nén)
-│   ├── pdfjs.js       # cấu hình pdf.js (chạy luồng chính, không dùng Worker)
+│   ├── pdfjs.js       # pdf.js chạy trong Web Worker (Blob URL); dự phòng: luồng chính. Mở tài liệu: openPdf()
 │   ├── pwa.js         # chỉ bản PWA: đăng ký service worker, nút Cài app, nhận file chia sẻ
 │   └── util.js
 ├── ui/
@@ -51,7 +52,7 @@ src/
 │   ├── autosign.js    # hộp thoại Ký tự động
 │   ├── save-all.js    # nút Lưu PDF dùng chung
 │   ├── history.js     # tự lưu, "Phiên gần đây", hộp thoại Lịch sử
-│   ├── touch-drag.js  # kéo thả bằng ngón tay (nhấn giữ rồi kéo)
+│   ├── page-drag.js  # kéo thả xếp trang (chuột + cảm ứng), vạch chèn, tự cuộn
 │   ├── mobile.js      # ngăn kéo công cụ + nút nổi trên điện thoại
 │   └── save.js        # điện thoại: Chia sẻ / Lưu vào Tệp thay cho tải về
 │   └── feedback.js    # toast, màn chờ, bắt lỗi

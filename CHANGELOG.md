@@ -2,6 +2,16 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.11.0] - 2026-11-29
+### Performance
+- pdf.js chạy trong Web Worker riêng, kể cả bản 1 file mở bằng file://. Môi trường chặn Worker thì tự chạy trên luồng chính như trước.
+  - PDF scan 40 trang (77 MB): giao diện đứng giảm từ 14,5 s xuống ~0,3 s; thumbnail đầu tiên từ ~16 s xuống ~0,9 s.
+- Trang scan (1 ảnh JPEG phủ kín) có thumbnail nhanh: lấy thẳng ảnh gốc, trình duyệt thu nhỏ khi giải mã.
+- Thumbnail của trang đang nhìn thấy được vẽ trước; trang đã cuộn qua thì huỷ việc vẽ.
+- Lưới trang chỉ dựng lại thẻ có thay đổi. Với 1000 trang, bấm chọn một trang giảm từ ~100 ms xuống ~10 ms.
+- Tạo PDF và chuyển trang che đen thành ảnh: hiện "trang i/n" và không còn làm đơ app.
+- Thêm test hiệu năng (`tests/perf.spec.js`) và script sinh file thử (`tests/perf/make-fixtures.py`).
+
 ## [0.10.7] - 2026-11-29
 ### Fixed
 - Watermark và số trang: dời hoặc đổi cỡ trong trình sửa trang thì vị trí mới được áp dụng cho mọi trang. Trước đây chỉ trang đang sửa thay đổi, các trang khác vẫn ở giữa. Có ô "Áp dụng vị trí này cho mọi trang", bật sẵn.

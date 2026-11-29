@@ -10,12 +10,25 @@ import { openPdf } from './pdfjs.js';
 import { contentFrame } from './kinds.js';
 import { ocrCache, hasNativeText } from './textlayer.js';
 
+// Việc dài (nhiều trang): báo tiến độ và nhường luồng giao diện ~60 ms một lần để app không đơ.
+let onProgress = null;
+/** Giao diện đăng ký nơi hiện tiến độ (vd: dòng chữ trên màn chờ). */
+export const setProgressHandler = fn => { onProgress = fn; };
+let lastYield = 0;
+export async function step(key, i, n) {
+  if (performance.now() - lastYield < 60) return;
+  onProgress?.(t(key, { i, n }));
+  await new Promise(r => setTimeout(r));
+  lastYield = performance.now();
+}
+
 /** Bố cục trang cho ảnh khi chèn vào PDF (cài đặt dùng chung). */
 export const layoutOptions = () => ({ size: getSetting('layout.size', 'a4'), margin: getSetting('layout.margin', '18') });
 
 export async function buildPdf(pages, opts = layoutOptions()) {
   const out = await PDFDocument.create(), cache = new Map();
-  for (const p of pages) {
+  for (const [i, p] of pages.entries()) {
+    await step('prog.build', i + 1, pages.length);
     const s = store.sources.get(p.src);
     const page = await kinds[s.kind].addToPdf(out, s, p.idx, cache, opts);
     if (__PWA__) { // trang đã OCR (và chưa có chữ thật) -> thêm lớp chữ ẩn để tìm kiếm được
@@ -41,12 +54,13 @@ async function flattenPages(bytes, indices) {
   const src = await PDFDocument.load(bytes), fin = await PDFDocument.create();
   for (let i = 0; i < src.getPageCount(); i++) {
     if (!indices.has(i)) { const [cp] = await fin.copyPages(src, [i]); fin.addPage(cp); continue; }
+    await step('prog.flatten', i + 1, src.getPageCount());
     const pg = await js.getPage(i + 1), vp1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: FLATTEN_DPI / 72 });
     const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     await pg.render({ canvasContext: g, viewport: vp }).promise;
     const img = await fin.embedJpg(dataURLToBytes(c.toDataURL('image/jpeg', .9)));
-    c.width = c.height = 0;
+    c.width = c.height = 0; pg.cleanup();
     fin.addPage([vp1.width, vp1.height]).drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
   }
   await js.destroy();

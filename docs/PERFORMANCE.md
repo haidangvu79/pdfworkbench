@@ -1,5 +1,40 @@
 # Kế hoạch cải thiện hiệu năng
 
+## Đã làm trong v0.11.0 (bản máy tính)
+
+| Việc | Trạng thái |
+|---|---|
+| 1.1 pdf.js chạy trong Web Worker (cả bản 1 file mở bằng `file://`, đã thử trên Chrome); môi trường chặn Worker thì tự chạy trên luồng chính | ✅ |
+| 1.2 Thumbnail: trang đang nhìn thấy vẽ trước; trang đã cuộn qua thì huỷ khỏi hàng đợi; tối đa 2 việc cùng lúc | ✅ |
+| 1.3 Thumbnail nhanh cho trang scan: lấy thẳng JPEG gốc, trình duyệt thu nhỏ khi giải mã | ✅ |
+| 3.1 Lưới chỉ dựng lại thẻ trang có thay đổi; chọn trang chỉ đổi class | ✅ |
+| 5.1 Tạo PDF / chuyển trang che đen thành ảnh: nhường luồng giao diện và hiện "trang i/n" | ✅ |
+| `page.cleanup()` và giải phóng canvas sau khi vẽ | ✅ (một phần của 2.3) |
+| Test hiệu năng `tests/perf.spec.js`, có ngưỡng, cùng script sinh file thử | ✅ |
+| Giai đoạn 2 (bộ nhớ), 3.2–3.3, 4 | Chưa làm: không cần cho bản máy tính |
+
+Kết quả đo (cùng máy, cùng file):
+
+| Chỉ số | Trước | Sau |
+|---|---|---|
+| Scan 40 trang (77 MB): tác vụ dài nhất (giao diện đứng) | 14 468 ms | **~300 ms** |
+| Scan: thumbnail đầu tiên | ~16 000 ms | **~0,9 s** |
+| Scan: 20 thumbnail đầu | ~19 000 ms (26 000 ms nếu chỉ chuyển sang worker) | **~3,5 s** |
+| Scan: heap của trang | 1 050 MB | **~170 MB** (phần giải mã ảnh nằm trong worker) |
+| 1002 trang: bấm chọn một trang | ~100 ms | **~10 ms** |
+| 1002 trang: lưu PDF | (chưa đo) | 0,84 s, tác vụ dài nhất 67 ms |
+
+Còn lại: khoảng 300 ms lúc nhập file 77 MB, do sao chép dữ liệu file (đưa cho worker, kiểm tra mã hoá). Chấp nhận được với bản máy tính.
+
+Chạy lại phép đo:
+
+```
+python3 tests/perf/make-fixtures.py
+PERF=1 npx playwright test tests/perf.spec.js --project=desktop
+```
+
+---
+
 Viết ngày 2026-11-29, cho phiên bản v0.10.7. Mọi con số dưới đây là **đo thật** chứ không phải ước đoán: chạy Playwright với Chrome headless trên máy chủ build (CPU nhanh). Điện thoại tầm trung chậm hơn khoảng 3–5 lần, nên vấn đề thấy ở đây sẽ nặng hơn trên iPhone hay Android.
 
 ## 1. Hiện trạng (đo được)

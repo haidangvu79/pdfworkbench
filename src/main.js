@@ -11,6 +11,10 @@ import { mountToolbar } from './ui/toolbar.js';
 import { mountPanel } from './ui/panel.js';
 import { mountMobile } from './ui/mobile.js';
 import { mountSaver } from './ui/save.js';
+import { setProgressHandler } from './core/output.js';
+import { progress } from './ui/feedback.js';
+
+setProgressHandler(progress); // việc dài nhiều trang: hiện "trang i/n" trên màn chờ
 import { toast } from './ui/feedback.js';
 import { setupPwa } from './core/pwa.js';
 import { emit } from './core/store.js';
