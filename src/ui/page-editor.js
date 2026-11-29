@@ -1,6 +1,6 @@
 // Trình chỉnh sửa trang: chữ ký, ô chữ, tô sáng, vẽ tay, che trắng, che đen, con dấu.
 // Mọi thứ là "lớp phủ" (core/overlays.js): kéo để di chuyển, kéo chấm đỏ để đổi cỡ.
-// Bấm "Xong" = 1 bước hoàn tác.
+// Trong trình sửa có hoàn tác / làm lại riêng (Ctrl+Z, Ctrl+Y); bấm "Xong" = 1 bước hoàn tác trên bàn làm việc.
 import { store, commit, getSetting, setSetting } from '../core/store.js';
 import { pageToCanvas } from '../core/output.js';
 import { RECT_STYLE } from '../core/overlays.js';
@@ -85,6 +85,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
         </div>
         ${others.length ? `<label class="chk"><input type="checkbox" data-all checked> ${t('ed.all', { n: others.length })}</label>` : ''}
         <span class="grow"></span>
+        <div class="row ed-hist"><button data-undo title="${esc(t('act.undo'))} (Ctrl+Z)">↶ ${t('act.undo')}</button><button data-redo title="${esc(t('act.redo'))} (Ctrl+Y)">↷ ${t('act.redo')}</button></div>
         <div class="row ed-actions"><button data-close>${t('ed.cancel')}</button><button data-ok>${t('ed.ok')}</button><button class="primary" data-oksave>⤓ ${t('ed.okSave')}</button></div>
       </div>
     </div>` });
@@ -98,6 +99,22 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   const ro = new ResizeObserver(fit); ro.observe(stage);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const sigOf = o => o.type === 'sig' ? store.signatures.get(o.sig) : null;
+
+  // ---------- hoàn tác / làm lại trong trình sửa ----------
+  // Mỗi bước lưu ảnh chụp JSON của `work`. Thao tác kéo/trượt: begin() lúc bắt đầu, end() lúc thả.
+  const past = [], future = [];
+  let pending = null, keyTimer;
+  const state = () => ({ w: JSON.stringify(work), cur });
+  const refreshHist = () => { $('[data-undo]').disabled = !past.length; $('[data-redo]').disabled = !future.length; };
+  const begin = () => { pending ??= state(); };
+  const end = () => {
+    if (pending && pending.w !== JSON.stringify(work)) { past.push(pending); if (past.length > 200) past.shift(); future.length = 0; }
+    pending = null; refreshHist();
+  };
+  const change = fn => { begin(); const r = fn(); if (r?.then) return r.finally(end); end(); return r; };
+  const restore = sv => { work.splice(0, work.length, ...JSON.parse(sv.w)); cur = sv.cur < work.length ? sv.cur : -1; draw(); refreshHist(); };
+  const undo = () => { if (stroke || drag) return; end(); if (!past.length) return; future.push(state()); restore(past.pop()); };
+  const redo = () => { if (stroke || drag) return; end(); if (!future.length) return; past.push(state()); restore(future.pop()); };
 
   // ---------- vẽ các lớp phủ ----------
   const place = (el, o) => {
@@ -142,7 +159,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   // ---------- chữ ký ----------
   const addCurrent = () => {
     if (!store.activeSig) { showNeed(true); return; }
-    work.push({ type: 'sig', sig: store.activeSig, ...NEW_SIG, cy: NEW_SIG.cy - .06 * (work.length % 4) });
+    change(() => work.push({ type: 'sig', sig: store.activeSig, ...NEW_SIG, cy: NEW_SIG.cy - .06 * (work.length % 4) }));
     cur = work.length - 1; showNeed(false); draw();
   };
   const showNeed = on => { $('[data-need]').hidden = !on; $('[data-add]').hidden = on; };
@@ -169,7 +186,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   $('[data-inkw]').value = st.inkW; $('[data-inkw]').oninput = e => { st.inkW = +e.target.value; setSetting('ed.inkW', st.inkW); };
 
   const TEXT_H = .026; // chiều cao 1 dòng chữ so với trang
-  async function addText(cx, cy) {
+  const addText = (cx, cy) => change(() => addTextRaw(cx, cy));
+  async function addTextRaw(cx, cy) {
     const text = $('[data-newtext]').value.trim() || t('ed.textDefault');
     const id = await makeTextImage(text, { font: st.font, color: COLORS[st.textColor] });
     const s = store.signatures.get(id), lines = text.split('\n').length;
@@ -181,17 +199,19 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   let editTimer;
   $('[data-edittext]').addEventListener('input', e => {
     clearTimeout(editTimer);
+    begin();
     editTimer = setTimeout(async () => {
-      const o = work[cur], s = sigOf(o), text = e.target.value.trim(); if (!s || !text) return;
+      const o = work[cur], s = sigOf(o), text = e.target.value.trim(); if (!s || !text) { end(); return; }
       const id = await makeTextImage(text, s.style || {}), n = store.signatures.get(id);
-      o.w = Math.min(.95, o.w * n.aspect / s.aspect); o.sig = id; draw();
+      o.w = Math.min(.95, o.w * n.aspect / s.aspect); o.sig = id; draw(); end();
     }, 300);
   });
 
   // ---------- con dấu ----------
   $('[data-stampdate]').checked = st.stampDate;
   $('[data-stampdate]').onchange = e => { st.stampDate = e.target.checked; setSetting('ed.stampDate', st.stampDate); };
-  async function addStamp(label) {
+  const addStamp = label => change(() => addStampRaw(label));
+  async function addStampRaw(label) {
     const text = st.stampDate ? `${label}\n${today()}` : label;
     const id = await makeTextImage(text, { stamp: true, kind: 'stamp', color: COLORS[st.stampColor] });
     work.push({ type: 'sig', sig: id, cx: .5, cy: .3, w: .32, angle: -8, opacity: .85 });
@@ -215,14 +235,14 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       return;
     }
     if (el) { // chọn / kéo / đổi cỡ lớp phủ có sẵn
-      cur = +el.dataset.i; const o = work[cur], { r } = rel(e);
+      begin(); cur = +el.dataset.i; const o = work[cur], { r } = rel(e);
       const cxp = r.left + o.cx * r.width, cyp = r.top + o.cy * r.height;
       drag = { mode: e.target.classList.contains('hdl') ? 'size' : 'move', x: e.clientX, y: e.clientY, o: { ...o }, r, d0: Math.hypot(e.clientX - cxp, e.clientY - cyp) || 1, cxp, cyp };
       draw(); return;
     }
     const { x, y, r } = rel(e);
     if (RECT_MODES.has(m)) { // tạo ô mới bằng cách kéo
-      work.push({ type: 'rect', mode: m, cx: x, cy: y, w: 0, h: 0 }); cur = work.length - 1;
+      begin(); work.push({ type: 'rect', mode: m, cx: x, cy: y, w: 0, h: 0 }); cur = work.length - 1;
       drag = { mode: 'new', x0: x, y0: y, r }; draw(); return;
     }
     if (m === 'text') { addText(x, y); return; }
@@ -256,7 +276,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       const o = work[cur];
       if (o.w < .008 || o.h < .004) { work.splice(cur, 1); cur = -1; } // chỉ là một cú chạm
     }
-    drag = null; draw();
+    const was = drag; drag = null; draw();
+    if (was) end();
   };
   paper.addEventListener('pointerup', up); paper.addEventListener('pointercancel', up);
 
@@ -270,30 +291,43 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(x1 - x0)); c.height = Math.max(2, Math.round(y1 - y0));
     c.getContext('2d').drawImage(ink, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
     const id = registerInkImage(c);
-    work.push({ type: 'sig', sig: id, cx: (x0 + x1) / 2 / ink.width, cy: (y0 + y1) / 2 / ink.height, w: (x1 - x0) / ink.width, angle: 0, opacity: 1 });
-    cur = -1; draw();
+    change(() => work.push({ type: 'sig', sig: id, cx: (x0 + x1) / 2 / ink.width, cy: (y0 + y1) / 2 / ink.height, w: (x1 - x0) / ink.width, angle: 0, opacity: 1 }));
+    cur = -1; draw(); refreshHist();
   }
 
   // ---------- điều chỉnh lớp phủ đang chọn ----------
   $('[data-ctl]').addEventListener('input', e => {
     const k = e.target.dataset.k; if (!k || cur < 0) return;
-    const v = +e.target.value, o = work[cur];
+    begin(); const v = +e.target.value, o = work[cur];
     if (k === 'angle') o.angle = v; else if (k === 'opacity') o.opacity = v / 100; else o.w = v / 100;
     place(paper.querySelector(`.ov[data-i="${cur}"]`), o);
     $(`[data-o="${k}"]`).textContent = k === 'angle' ? v + '°' : v + '%';
   });
-  $('[data-del]').onclick = () => { if (cur >= 0) { work.splice(cur, 1); cur = -1; draw(); } };
-  sh.el.addEventListener('keydown', e => {
-    if (cur < 0 || e.target.matches('input, textarea, select')) return;
+  $('[data-ctl]').addEventListener('change', e => { if (e.target.dataset.k) end(); });
+  const delCur = () => { if (cur >= 0) change(() => { work.splice(cur, 1); cur = -1; draw(); }); };
+  $('[data-del]').onclick = delCur;
+  $('[data-undo]').onclick = undo; $('[data-redo]').onclick = redo;
+  // nghe trên document: nút hoàn tác bị tắt sẽ mất focus, phím vẫn phải chạy
+  const onKey = e => {
+    if (!sh.el.isConnected) { document.removeEventListener('keydown', onKey); return; }
+    const backs = document.querySelectorAll('.sheet-back');
+    if (backs[backs.length - 1] !== sh.el) return;              // một hộp thoại khác đang ở trên
+    if (e.target.matches('input[type=text], textarea')) return; // để ô chữ tự hoàn tác
+    const k = (e.ctrlKey || e.metaKey) && e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
+    if (cur < 0 || e.target.matches('input, select')) return;
     const o = work[cur], d = e.shiftKey ? .02 : .004;
     const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
-    if (mv) { e.preventDefault(); o.cx = clamp(o.cx + mv[0], 0, 1); o.cy = clamp(o.cy + mv[1], 0, 1); draw(); }
-    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); work.splice(cur, 1); cur = -1; draw(); }
-  });
+    if (mv) { e.preventDefault(); begin(); o.cx = clamp(o.cx + mv[0], 0, 1); o.cy = clamp(o.cy + mv[1], 0, 1); draw(); clearTimeout(keyTimer); keyTimer = setTimeout(end, 500); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delCur(); }
+  };
+  document.addEventListener('keydown', onKey);
   sh.el.tabIndex = -1; sh.el.focus();
 
   // ---------- xong ----------
   const finish = async save => {
+    clearTimeout(editTimer);
     const all = sh.$('[data-all]')?.checked ? others : [];
     const hasSig = work.some(o => { const s = sigOf(o); return s && (s.kind === undefined || s.kind === 'sig'); });
     commit(s => { for (const q of s.pages) if (q.id === pageId || all.includes(q.id)) q.ov = work.map(o => ({ ...o })); });
@@ -305,5 +339,5 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   $('[data-ok]').onclick = () => finish(false);
   $('[data-oksave]').onclick = () => finish(true);
 
-  setMode(mode); fit(); draw();
+  setMode(mode); fit(); draw(); refreshHist();
 }

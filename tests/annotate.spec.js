@@ -94,3 +94,43 @@ test('annotations survive a reload via session history', async ({ page }) => {
   await page.locator('.sheet .paper .ov').nth(1).click();
   await expect(page.locator('[data-edittext]')).toHaveValue('Note');   // chữ vẫn sửa được sau khi mở lại
 });
+
+test('undo / redo inside the page editor and on the desk', async ({ page }) => {
+  await addFiles(page, 'bail.pdf');
+  await page.locator('.pg').nth(1).click();
+  await page.click('[data-act=edit]');
+  const ov = page.locator('.sheet .paper .ov'), undoB = page.locator('[data-undo]'), redoB = page.locator('[data-redo]');
+  await expect(undoB).toBeDisabled();
+
+  await page.click('[data-m=highlight]');
+  await dragOnPaper(page, .1, .47, .55, .5);
+  await page.click('[data-m=draw]');
+  await dragOnPaper(page, .6, .7, .8, .75);
+  await expect(ov).toHaveCount(2);
+
+  await page.click('[data-m=select]');                              // di chuyển nét vẽ = 1 bước
+  const box = await ov.nth(1).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 80, box.y + box.height / 2 - 60, { steps: 5 }); await page.mouse.up();
+  const moved = await ov.nth(1).boundingBox();
+  expect(moved.x).toBeLessThan(box.x - 40);
+
+  await undoB.click();                                              // về chỗ cũ
+  expect(Math.abs((await ov.nth(1).boundingBox()).x - box.x)).toBeLessThan(2);
+  await undoB.click(); await expect(ov).toHaveCount(1);             // bỏ nét vẽ
+  await page.keyboard.press('Control+z'); await expect(ov).toHaveCount(0);
+  await expect(undoB).toBeDisabled();
+  await page.keyboard.press('Control+y'); await expect(ov).toHaveCount(1);
+  await redoB.click(); await expect(ov).toHaveCount(2);
+
+  await page.locator('.ov').nth(0).click();                         // xoá rồi hoàn tác
+  await page.click('.sheet [data-del]'); await expect(ov).toHaveCount(1);
+  await undoB.click(); await expect(ov).toHaveCount(2);
+
+  await page.click('[data-ok]');
+  await expect(page.locator('.pg').nth(1).locator('.badge.edited')).toBeVisible();
+  await page.click('[data-act=undo]');                              // hoàn tác cả lần sửa trên bàn làm việc
+  await expect(page.locator('.pg').nth(1).locator('.badge.edited')).toHaveCount(0);
+  await page.click('[data-act=redo]');
+  await expect(page.locator('.pg').nth(1).locator('.badge.edited')).toBeVisible();
+});

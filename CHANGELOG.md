@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.9.1] - 2026-11-29
+### Added
+- Hoàn tác / làm lại ngay trong trình chỉnh sửa trang: nút ↶ ↷ và phím Ctrl+Z, Ctrl+Y (hoặc Ctrl+Shift+Z). Áp dụng cho mọi thao tác: thêm, kéo, đổi cỡ, xoay, độ đậm, sửa chữ, xoá. Lịch sử giữ tối đa 200 bước mỗi lần mở trình sửa.
+
 ## [0.9.0] - 2026-11-29
 ### Added
 - Trình chỉnh sửa trang với 8 công cụ: chọn, chữ ký, chữ gõ (sửa lại được), tô sáng, vẽ tay, che trắng, che đen, con dấu (có ngày). Nút ✎ trên thanh công cụ (phím E) và tool "Chú thích".
