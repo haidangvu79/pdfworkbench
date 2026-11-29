@@ -17,7 +17,7 @@ Thứ tự ưu tiên dựa theo nhu cầu người dùng: nén là tính năng d
 
 ## Kỹ thuật
 - [ ] **Tách bộ khung chung cho hệ 1001 app:** i18n, cài đặt, hộp thoại, lịch sử, PWA. Đặt namespace cho localStorage và IndexedDB theo từng app.
-- [ ] **Chuyển pdf.js sang Web Worker,** có cách dự phòng cho môi trường chặn Worker.
+- [ ] **Chuyển pdf.js sang Web Worker,** có cách dự phòng cho môi trường chặn Worker. Kế hoạch hiệu năng đầy đủ: [PERFORMANCE.md](PERFORMANCE.md).
 - [ ] **Test trên iPhone và Android thật**, đặc biệt việc lưu qua Chia sẻ và giới hạn bộ nhớ.
 
 ## Cân nhắc
