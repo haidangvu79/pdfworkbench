@@ -1,6 +1,10 @@
 import './style.css';
+import './fonts.css'; // phông giao diện kiểu iPhone (xem fonts.css)
 import '@fontsource/dancing-script/400.css'; // chữ viết tay cho "Lu et approuvé", "Fait à…"
 import './core/pdfjs.js';
+
+// iPhone / iPad / Mac: phông San Francisco có sẵn; máy khác: Inter (nhúng sẵn)
+if (/Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent)) document.documentElement.classList.add('apple');
 import { LANGS, getLang, setLang, onLangChange, applyStatic, t } from './core/i18n.js';
 import { mountDesk, addFiles } from './ui/desk.js';
 import { mountToolbar } from './ui/toolbar.js';

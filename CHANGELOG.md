@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.3] - 2026-11-29
+### Changed
+- Phông giao diện kiểu iPhone:
+  - iPhone, iPad, Mac: dùng San Francisco có sẵn trong máy.
+  - Windows, Android, Linux: dùng Inter (giấy phép OFL), phông mở gần San Francisco nhất. Chỉ nhúng phần chữ Latin và tiếng Việt, khoảng 145 KB, nên vẫn chạy offline.
+
 ## [0.10.2] - 2026-11-29
 ### Changed
 - Thanh trên cùng luôn nằm trên 1 hàng, kể cả màn hình rất rộng.
