@@ -43,22 +43,30 @@ export const acceptAttr = () => importers.map(i => i.accept).join(',');
 const BIG_MOBILE = 80e6; // điện thoại: file > 80 MB dễ làm trình duyệt hết RAM
 const coarse = matchMedia('(pointer: coarse)').matches;
 
+/** Đọc 1 file thành nguồn (chưa đưa lên bàn). -> { pages, warn } ; lỗi thì ném Error có thông báo dịch sẵn */
+export async function loadFile(f) {
+  const imp = importers.find(i => i.match(f));
+  if (!imp) throw new Error(t('imp.unsupported', { name: f.name }));
+  try {
+    const src = await imp.load(f, new Uint8Array(await f.arrayBuffer()));
+    const id = newSourceId();
+    store.sources.set(id, { name: f.name, color: COLORS[colorIdx++ % COLORS.length], ...src });
+    return { sourceId: id, warn: src.warn, pages: Array.from({ length: src.count }, (_, i) => ({ id: newPageId(), src: id, idx: i, rot: 0 })) };
+  } catch (e) {
+    console.error(e);
+    throw new Error(t(/password/i.test(e.name + e.message) ? 'imp.password' : 'imp.failed', { name: f.name }));
+  }
+}
+
 export async function importFiles(files) {
   const added = [], warnings = [], errors = [];
   for (const f of files) {
     if (coarse && f.size > BIG_MOBILE) warnings.push(t('imp.bigMobile', { name: f.name, mb: Math.round(f.size / 1e6) }));
-    const imp = importers.find(i => i.match(f));
-    if (!imp) { errors.push(t('imp.unsupported', { name: f.name })); continue; }
     try {
-      const src = await imp.load(f, new Uint8Array(await f.arrayBuffer()));
-      const id = newSourceId();
-      store.sources.set(id, { name: f.name, color: COLORS[colorIdx++ % COLORS.length], ...src });
-      if (src.warn) warnings.push(src.warn);
-      for (let i = 0; i < src.count; i++) added.push({ id: newPageId(), src: id, idx: i, rot: 0 });
-    } catch (e) {
-      console.error(e);
-      errors.push(t(/password/i.test(e.name + e.message) ? 'imp.password' : 'imp.failed', { name: f.name }));
-    }
+      const r = await loadFile(f);
+      if (r.warn) warnings.push(r.warn);
+      added.push(...r.pages);
+    } catch (e) { errors.push(e.message); }
   }
   if (added.length) commit(s => s.pages.push(...added));
   return { added: added.length, warnings, errors };

@@ -11,5 +11,6 @@ import annotate from './annotate.js';
 import redact from './redact.js';
 import pagenum from './pagenum.js';
 import compare from './compare.js';
+import batch from './batch.js';
 
-export const tools = [merge, split, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img];
+export const tools = [merge, split, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, batch];
