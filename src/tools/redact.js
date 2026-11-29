@@ -3,12 +3,16 @@ import { t } from '../core/i18n.js';
 import { CATEGORIES, DEFAULT_CATS, findSensitive, mask } from '../core/sensitive.js';
 import { hasNativeText, ocrCache } from '../core/textlayer.js';
 import { getSetting, setSetting } from '../core/store.js';
+import { openPageEditor } from '../ui/page-editor.js';
 
 export default {
   id: 'redact', icon: '▮',
   group: 'group.edit',
   defaults: { terms: '' },
   view: () => `
+    <button data-action="manual" data-needs="pages">▮ ${t('red.manual')}</button>
+    <p class="hint">${t('red.manualHint')}</p>
+    <div class="or">${t('red.or')}</div>
     <div class="chips">${Object.keys(CATEGORIES).map(c => `<label class="chip"><input type="checkbox" value="${c}"> ${t('red.c.' + c)}</label>`).join('')}</div>
     <label class="f">${t('red.terms')}<input type="text" data-opt="terms" placeholder="${t('red.termsPh')}"></label>
     <button class="primary" data-action="scan" data-needs="pages">🔍 ${t('red.scan')}</button>
@@ -17,6 +21,11 @@ export default {
     <button data-action="apply" data-apply hidden>■ ${t('red.apply')}</button>
     <p class="hint">${t('red.hint')}</p>`,
   actions: {
+    // tự quét chuột: mở trình sửa trang ở chế độ che đen (trang đang chọn, hoặc trang đầu)
+    manual: ctx => {
+      const p = ctx.store.pages.find(x => ctx.store.sel.has(x.id)) || ctx.store.pages[0];
+      if (p) openPageEditor(p.id, { mode: 'redact' });
+    },
     scan: async (ctx, o, el) => {
       const cats = [...el.querySelectorAll('.chips input:checked')].map(i => i.value);
       const terms = (o.terms || '').split(/[,;\n]/).map(s => s.trim()).filter(Boolean);

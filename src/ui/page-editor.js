@@ -41,6 +41,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   let cur = -1;
   if (mode === 'sig' && add && store.activeSig) { work.push({ type: 'sig', sig: store.activeSig, ...NEW_SIG }); cur = work.length - 1; }
   const others = alsoIds.filter(id => id !== pageId);
+  const pos = store.pages.indexOf(p), total = store.pages.length, ov0 = JSON.stringify(p.ov || []);
   const base = await pageToCanvas(p, 120, { overlays: false });
   const ratio = base.height / base.width; // cao / rộng
   const st = { mode, textColor: getSetting('ed.textColor', 'black'), font: getSetting('ed.font', 'sans'), inkColor: getSetting('ed.inkColor', 'blue'), inkW: +getSetting('ed.inkW', 3), stampColor: getSetting('ed.stampColor', 'red'), stampDate: getSetting('ed.stampDate', true) };
@@ -85,6 +86,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
         </div>
         ${others.length ? `<label class="chk"><input type="checkbox" data-all checked> ${t('ed.all', { n: others.length })}</label>` : ''}
         <span class="grow"></span>
+        ${total > 1 ? `<div class="row ed-nav"><button data-pgprev title="${esc(t('ed.prev'))} (PageUp)"${pos ? '' : ' disabled'}>‹</button><span>${pos + 1} / ${total}</span><button data-pgnext title="${esc(t('ed.next'))} (PageDown)"${pos < total - 1 ? '' : ' disabled'}>›</button></div>` : ''}
         <div class="row ed-hist"><button data-undo title="${esc(t('act.undo'))} (Ctrl+Z)">↶ ${t('act.undo')}</button><button data-redo title="${esc(t('act.redo'))} (Ctrl+Y)">↷ ${t('act.redo')}</button></div>
         <div class="row ed-actions"><button data-close>${t('ed.cancel')}</button><button data-ok>${t('ed.ok')}</button><button class="primary" data-oksave>⤓ ${t('ed.okSave')}</button></div>
       </div>
@@ -313,6 +315,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const backs = document.querySelectorAll('.sheet-back');
     if (backs[backs.length - 1] !== sh.el) return;              // một hộp thoại khác đang ở trên
     if (e.target.matches('input[type=text], textarea')) return; // để ô chữ tự hoàn tác
+    if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); goto(e.key === 'PageDown' ? 1 : -1); return; }
     const k = (e.ctrlKey || e.metaKey) && e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
     if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); return; }
@@ -336,6 +339,16 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     else if (work.some(o => o.type === 'rect' && o.mode === 'redact')) toast(t('ed.redactNote'), 7000);
     else toast(hasSig ? t('ed.signed', { n: 1 + all.length }) : work.length ? t('ed.saved') : t('ed.removed'), 6000);
   };
+  // sang trang khác: lưu trang này (nếu có thay đổi) rồi mở trang kia, giữ công cụ đang dùng
+  const goto = d => {
+    const q = store.pages[store.pages.findIndex(x => x.id === pageId) + d]; if (!q) return;
+    clearTimeout(editTimer);
+    if (JSON.stringify(work) !== ov0) commit(s => { const pp = s.pages.find(x => x.id === pageId); if (pp) pp.ov = work.map(o => ({ ...o })); });
+    ro.disconnect(); sh.close();
+    openPageEditor(q.id, { mode: st.mode });
+  };
+  sh.$('[data-pgprev]')?.addEventListener('click', () => goto(-1));
+  sh.$('[data-pgnext]')?.addEventListener('click', () => goto(1));
   $('[data-ok]').onclick = () => finish(false);
   $('[data-oksave]').onclick = () => finish(true);
 

@@ -2,6 +2,11 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.4] - 2026-11-29
+### Added
+- Che thông tin nhạy cảm: nút "Tự chọn vùng cần che" mở trang ở chế độ che đen; kéo chuột hoặc ngón tay để vẽ ô.
+- Trình sửa trang có nút ‹ › (và phím PageUp, PageDown) để chuyển trang mà vẫn giữ công cụ đang dùng. Trang vừa sửa được lưu tự động.
+
 ## [0.10.3] - 2026-11-29
 ### Changed
 - Phông giao diện kiểu iPhone:

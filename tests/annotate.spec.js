@@ -134,3 +134,26 @@ test('undo / redo inside the page editor and on the desk', async ({ page }) => {
   await page.click('[data-act=redo]');
   await expect(page.locator('.pg').nth(1).locator('.badge.edited')).toBeVisible();
 });
+
+test('redact by hand: drag boxes on several pages', async ({ page }) => {
+  await addFiles(page, 'bail.pdf');
+  await page.locator('[data-tile=redact]').click();
+  await page.click('#redact [data-action=manual]');
+  await expect(page.locator('.sheet .paper')).toHaveAttribute('data-mode', 'redact');
+  await expect(page.locator('.ed-nav span')).toHaveText('1 / 2');
+  await dragOnPaper(page, .1, .1, .7, .2);
+  await expect(page.locator('.sheet .ov.redact')).toHaveCount(1);
+  await page.click('[data-pgnext]');                                    // trang 2, vẫn ở chế độ che đen
+  await expect(page.locator('.ed-nav span')).toHaveText('2 / 2');
+  await expect(page.locator('.sheet')).toHaveCount(1);
+  await expect(page.locator('[data-pgprev]')).toHaveCount(1);
+  await expect(page.locator('.sheet .paper')).toHaveAttribute('data-mode', 'redact');
+  await dragOnPaper(page, .08, .47, .7, .5);
+  await page.click('[data-pgprev]');                                    // quay lại: ô của trang 1 còn đó
+  await expect(page.locator('.sheet .ov.redact')).toHaveCount(1);
+  await page.click('[data-ok]');
+  await expect(page.locator('.pg .badge.edited')).toHaveCount(2);
+  const out = await download(page, () => page.click('[data-act=save]'));
+  expect(await pageText(out.bytes, 1)).toBe('');                      // cả 2 trang đã thành ảnh
+  expect(await pageText(out.bytes, 0)).toBe('');
+});
