@@ -5,14 +5,14 @@ Thứ tự ưu tiên dựa theo nhu cầu người dùng: nén là tính năng d
 ## Tiếp theo
 - [ ] **Nén PDF:** nén lại các ảnh JPEG nhúng trong PDF; thêm chế độ "nén mạnh" bằng cách chuyển trang thành ảnh.
 - [ ] **Điền form PDF (AcroForm)** và flatten.
-- [ ] **Lớp phủ dạng chữ, ô che trắng, highlight, con dấu** ("Payé", "Copie conforme"), dùng lại hệ lớp phủ đã có.
-- [ ] **Đánh số trang, watermark.**
+- [x] **Lớp phủ dạng chữ, ô che trắng, highlight, con dấu** ("Payé", "Copie conforme"), dùng lại hệ lớp phủ đã có.
+- [x] **Đánh số trang, watermark.**
 
 ## Sau đó
-- [ ] **Tự phát hiện và che thông tin nhạy cảm** (IBAN, numéro de sécurité sociale, email, số điện thoại), rồi chuyển trang thành ảnh để xoá thật.
-- [ ] **So sánh 2 phiên bản PDF.**
-- [ ] **Tách thông minh:** theo trang trắng, bookmark, mã QR, hoặc mẫu chữ.
-- [ ] **"Công thức" xử lý hàng loạt** cho nhiều file.
+- [x] **Tự phát hiện và che thông tin nhạy cảm** (IBAN, numéro de sécurité sociale, email, số điện thoại), rồi chuyển trang thành ảnh để xoá thật.
+- [x] **So sánh 2 phiên bản PDF.**
+- [x] **Tách thông minh:** theo trang trắng, bookmark, mẫu chữ (v0.9). Còn thiếu: theo mã QR.
+- [x] **"Công thức" xử lý hàng loạt** cho nhiều file.
 - [ ] **Bản 1 file có OCR** (nhúng sẵn bộ nhận dạng, khoảng 12–15 MB).
 
 ## Kỹ thuật

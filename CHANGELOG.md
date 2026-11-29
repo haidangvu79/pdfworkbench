@@ -2,6 +2,17 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.9.0] - 2026-11-29
+### Added
+- Trình chỉnh sửa trang với 8 công cụ: chọn, chữ ký, chữ gõ (sửa lại được), tô sáng, vẽ tay, che trắng, che đen, con dấu (có ngày). Nút ✎ trên thanh công cụ (phím E) và tool "Chú thích".
+- Che thông tin nhạy cảm: tự dò IBAN, số sécu (NIR), số thẻ (kiểm tra Luhn), email, số điện thoại, ngày tháng, từ tuỳ chọn. Trang có ô che đen được chuyển thành ảnh khi xuất, nên nội dung bị che bị xoá thật.
+- Đánh số trang và watermark, hiện ngay trên thumbnail và gỡ được.
+- Tách thông minh: tại trang trắng ngăn cách, khi trang có một mẫu chữ, theo bookmark; đặt tên file theo dòng chữ đầu tiên.
+- So sánh 2 phiên bản PDF: theo chữ (thêm / xoá / sửa, tô màu trên trang) và theo hình (so điểm ảnh).
+- Công thức hàng loạt: xoay, bỏ trang trắng, OCR, che thông tin nhạy cảm, đánh số, watermark cho nhiều file, xuất PDF hoặc ảnh; lưu được công thức.
+- Thumbnail phân biệt "Đã ký" (xanh lá) với "Đã sửa" (xanh dương).
+- 11 test e2e mới, tổng cộng 21.
+
 ## [0.8.0] - 2026-11-29
 ### Added
 - Lịch sử phiên làm việc (IndexedDB): tự lưu, "Phiên gần đây" ở màn hình đầu, hộp thoại Lịch sử (mở, đổi tên, xoá, xoá toàn bộ), thời gian giữ lịch sử, phiên riêng tư.

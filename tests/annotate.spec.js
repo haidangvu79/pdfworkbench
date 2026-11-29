@@ -74,3 +74,23 @@ test('page numbers and watermark', async ({ page }) => {
   out = await download(page, () => page.click('[data-act=save]'));
   expect(await imagesOnPage(out.bytes, 0)).toBe(1);
 });
+
+test('annotations survive a reload via session history', async ({ page }) => {
+  await addFiles(page, 'a.pdf');
+  await page.locator('.pg').first().click();
+  await page.click('[data-act=edit]');
+  await page.click('[data-m=highlight]');
+  await dragOnPaper(page, .1, .1, .5, .14);
+  await page.click('[data-m=text]');
+  await page.fill('[data-newtext]', 'Note');
+  await clickOnPaper(page, .2, .3);
+  await page.click('[data-ok]');
+  await page.waitForTimeout(2000);
+  await page.reload();
+  await page.click('#recent .recent');
+  await page.locator('.pg').first().click();
+  await page.click('[data-act=edit]');
+  await expect(page.locator('.sheet .paper .ov')).toHaveCount(2);
+  await page.locator('.sheet .paper .ov').nth(1).click();
+  await expect(page.locator('[data-edittext]')).toHaveValue('Note');   // chữ vẫn sửa được sau khi mở lại
+});

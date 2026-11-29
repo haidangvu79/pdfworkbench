@@ -23,6 +23,12 @@ src/
 │   ├── autosign.js    # ký tự động: tìm ô ký / "Fait à … le …", tính vị trí đặt
 │   ├── handwriting.js # chữ viết tay giả lập (font Dancing Script) cho lời ghi, nơi, ngày
 │   ├── history.js     # LỊCH SỬ PHIÊN: lưu/mở/xoá phiên trong IndexedDB, thư viện chữ ký đã nhớ
+│   ├── textimg.js     # chữ / con dấu / nét vẽ -> ảnh nền trong suốt (dùng như lớp phủ)
+│   ├── sensitive.js   # dò thông tin nhạy cảm (IBAN, NIR, thẻ, email, SĐT…)
+│   ├── decorate.js    # số trang & watermark dạng lớp phủ
+│   ├── pagecheck.js   # trang trắng, bookmark, dòng tiêu đề (tách thông minh)
+│   ├── compare.js     # so sánh chữ (Myers) và hình (điểm ảnh)
+│   ├── batch.js       # chạy công thức cho nhiều file
 │   ├── thumbs.js      # bộ đệm + hàng đợi vẽ thumbnail
 │   ├── image.js       # chuẩn hoá ảnh, sửa xoay EXIF
 │   ├── zip.js         # tạo .zip (không nén)
@@ -36,7 +42,8 @@ src/
 │   ├── panel.js       # bảng bên phải, dựng tự động từ tools/
 │   ├── context.js     # "API" (ctx) mà các tool được dùng
 │   ├── sheet.js       # hộp thoại dùng chung cho tool cần không gian lớn
-│   ├── sig-editor.js  # đặt/kéo/đổi cỡ/nghiêng chữ ký trên trang
+│   ├── page-editor.js # trình chỉnh sửa trang: chữ ký, chữ, tô sáng, vẽ, che trắng/đen, con dấu
+│   ├── compare-view.js# xem kết quả so sánh cạnh nhau
 │   ├── sig-pad.js     # bảng vẽ chữ ký tay
 │   ├── scanner.js     # giao diện máy scan (chụp, chỉnh góc, bộ lọc, nhiều trang)
 │   ├── autosign.js    # hộp thoại Ký tự động
@@ -48,10 +55,22 @@ src/
 │   └── feedback.js    # toast, màn chờ, bắt lỗi
 └── tools/             # CÔNG CỤ: mỗi tính năng là một file
     ├── index.js       # danh sách + thứ tự hiển thị
-    ├── merge.js  split.js  sign.js  find.js  scan.js  img2pdf.js  pdf2img.js
+    ├── merge.js split.js sign.js annotate.js redact.js pagenum.js find.js
+    ├── compare.js scan.js img2pdf.js pdf2img.js batch.js
 ```
 
 Luồng dữ liệu: **importer** đọc file và tạo ra một *nguồn*. Mỗi trang của nguồn trở thành một mục `{src, idx, rot}` trong `store.pages`. Khi xuất, mỗi trang gọi tới **kind** của nó để chèn vào PDF hoặc vẽ ra ảnh. **Tool** chỉ việc lấy danh sách trang rồi gọi `ctx.buildPdf` hoặc `ctx.pageToCanvas`.
+
+## Lớp phủ (overlays)
+
+Lớp phủ là mọi thứ được đặt lên trang: chữ ký, chữ, con dấu, nét vẽ, tô sáng, che trắng, che đen, số trang, watermark. Chúng được lưu trong `page.ov` và có hai dạng:
+
+- `{ type: 'sig', sig, cx, cy, w, angle, opacity, deco? }`: một ảnh nằm trong `store.signatures`. Trường `kind` của ảnh cho biết nó là gì: không có `kind` là chữ ký thật; ngoài ra có `'text'`, `'stamp'`, `'ink'`.
+- `{ type: 'rect', cx, cy, w, h, mode }`: một ô chữ nhật, với `mode` là `'highlight'` (tô sáng), `'white'` (che trắng) hoặc `'redact'` (che đen).
+
+Toạ độ được chuẩn hoá về 0..1 theo trang **đang hiển thị**, tức là đã tính cả góc xoay. Cùng một dữ liệu được vẽ ra hai nơi: vào PDF bởi `drawOverlaysPdf`, và lên canvas (để xem trước, xuất ảnh, làm thumbnail) bởi `drawOverlaysCanvas`.
+
+Trang có ô `redact` được chuyển thành ảnh khi xuất, trong hàm `flattenPages` của `output.js`.
 
 ## Thêm tính năng: các điểm mở rộng
 

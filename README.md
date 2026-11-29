@@ -2,7 +2,16 @@
 
 Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file lên server. Có hai cách dùng: một file HTML duy nhất (mở bằng `file://`, chạy được trên máy không có mạng), hoặc PWA cài lên điện thoại và máy tính.
 
-**Tính năng:** ghép, tách, sắp xếp, xoay, nhân bản trang · ký tên (từ ảnh chụp hoặc vẽ tay, xử lý cho giống mực thật) · ký tự động ("Lu et approuvé", "Fait à …, le …") · scan giấy tờ bằng camera · OCR tiếng Việt, Pháp, Anh và tìm kiếm không dấu · chuyển ảnh ↔ PDF · lịch sử phiên làm việc · giao diện Anh, Pháp, Việt.
+**Tính năng:**
+- **Trang:** ghép, tách (kể cả tách thông minh theo trang trắng, theo mẫu chữ, theo bookmark), sắp xếp, xoay, nhân bản.
+- **Ký và chú thích:** ký tên (từ ảnh chụp hoặc vẽ tay, xử lý cho giống mực thật), ký tự động ("Lu et approuvé", "Fait à …, le …"), chú thích (chữ, tô sáng, vẽ tay, con dấu, che trắng).
+- **Bảo mật:** che thông tin nhạy cảm, xoá thật khỏi file.
+- **Số trang và watermark.**
+- **Scan và OCR:** scan giấy tờ bằng camera; OCR tiếng Việt, Pháp, Anh và tìm kiếm không dấu.
+- **So sánh 2 phiên bản PDF.**
+- **Công thức xử lý hàng loạt.**
+- **Chuyển đổi:** ảnh ↔ PDF.
+- **Khác:** lịch sử phiên làm việc; giao diện Anh, Pháp, Việt.
 
 ## Bắt đầu
 
