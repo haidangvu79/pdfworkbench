@@ -1,4 +1,5 @@
-// Bộ đệm + hàng đợi vẽ thumbnail (tối đa 3 việc cùng lúc).
+// Bộ đệm + hàng đợi vẽ thumbnail (tối đa 2 việc cùng lúc, trang đang nhìn thấy trước;
+// trang đã cuộn qua thì bỏ khỏi hàng đợi — xem cancelThumb).
 import { store } from './store.js';
 import { kinds } from './kinds.js';
 
@@ -55,8 +56,14 @@ export function requestThumb(key) {
   queue.push(key); pump();
 }
 
+/** Trang ra khỏi vùng nhìn trước khi tới lượt: bỏ khỏi hàng đợi (khi quay lại sẽ xin lại). */
+export function cancelThumb(key) {
+  const i = queue.indexOf(key); if (i < 0) return;
+  queue.splice(i, 1); cache.delete(key);
+}
+
 function pump() {
-  while (running < 3 && queue.length) {
+  while (running < 2 && queue.length) {
     const key = queue.shift(), { s, idx, sz } = parse(key);
     if (!s) { cache.delete(key); continue; }
     running++;

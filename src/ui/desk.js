@@ -1,6 +1,6 @@
 // Bàn làm việc: lưới thumbnail, chọn trang, kéo thả xếp lại, thả file từ máy, xem lớn.
 import { store, subscribe, commit, update } from '../core/store.js';
-import { thumbKey, getThumb, requestThumb, onThumb, setThumbSize, thumbSize, aspectOf, onAspect } from '../core/thumbs.js';
+import { thumbKey, getThumb, requestThumb, cancelThumb, onThumb, setThumbSize, thumbSize, aspectOf, onAspect } from '../core/thumbs.js';
 import { importFiles, acceptAttr } from '../core/importers.js';
 import { pageToCanvas } from '../core/output.js';
 import { esc } from '../core/util.js';
@@ -134,6 +134,7 @@ function render() {
       <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">✍</button><button data-pa="rot" title="${esc(t('act.rotr'))}">⟳</button><button data-pa="del" title="${esc(t('desk.delPage'))}">✕</button></div>
     </div>`;
   }).join('');
+  io.disconnect(); // thẻ cũ đã bị thay: bỏ theo dõi (tránh huỷ nhầm việc của thẻ mới cùng trang)
   grid.querySelectorAll('.th').forEach(el => { if (!getThumb(el.dataset.key)) io.observe(el); });
   for (const p of store.pages) if (p.ov?.length && !comp.has(compKey(p))) makeComposite(p, compKey(p));
   const n = store.pages.length, k = store.sel.size;
@@ -141,7 +142,10 @@ function render() {
 }
 
 const io = new IntersectionObserver(entries => {
-  for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); requestThumb(e.target.dataset.key); }
+  for (const e of entries) { // vào vùng nhìn: xin vẽ; ra khỏi trước khi tới lượt: huỷ (đã có ảnh thì thôi theo dõi)
+    if (getThumb(e.target.dataset.key)) { io.unobserve(e.target); continue; }
+    if (e.isIntersecting) requestThumb(e.target.dataset.key); else cancelThumb(e.target.dataset.key);
+  }
 }, { root: $('desk'), rootMargin: '400px' });
 
 function onClick(e) {

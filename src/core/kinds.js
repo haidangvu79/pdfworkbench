@@ -6,6 +6,7 @@
 import { PDFDocument } from 'pdf-lib';
 import { A4, LETTER, loadImg, rotatedCanvas, dataURLToBytes } from './util.js';
 import { rasterXfa, XfaRasterError } from './xfa.js';
+import { scanThumb } from './scanthumb.js';
 import { t } from './i18n.js';
 
 const PT_PER_PX = 0.75; // 96 dpi
@@ -47,12 +48,16 @@ async function xfaCanvas(s, idx, scale) {
 export const kinds = {
   pdf: {
     async thumb(s, idx, size) {
+      const fast = await scanThumb(s, idx, size); // trang scan: lấy thẳng ảnh JPEG, nhanh hơn nhiều
+      if (fast) return fast;
       const page = await s.js.getPage(idx + 1);
       const v0 = page.getViewport({ scale: 1 });
       const vp = page.getViewport({ scale: size / Math.max(v0.width, v0.height) });
       const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
       await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      return c.toDataURL('image/jpeg', .85);
+      page.cleanup();
+      const url = c.toDataURL('image/jpeg', .85); c.width = c.height = 0;
+      return url;
     },
     async addToPdf(out, s, idx, cache) {
       if (s.encrypted) return addRasterPage(out, s, idx); // pdf-lib không đọc được nội dung đã mã hoá
