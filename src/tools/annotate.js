@@ -5,7 +5,7 @@ import { openPageEditor } from '../ui/page-editor.js';
 const MODES = [['text', 'T'], ['highlight', '▬'], ['draw', '✎'], ['stamp', '◉'], ['white', '◻'], ['redact', '■']];
 
 export default {
-  id: 'annotate',
+  id: 'annotate', icon: '✎',
   group: 'group.edit',
   defaults: {},
   view: () => `

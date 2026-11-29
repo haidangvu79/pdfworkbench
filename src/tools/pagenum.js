@@ -3,7 +3,7 @@ import { t } from '../core/i18n.js';
 import { decorate, stripDeco, NUM_FORMATS } from '../core/decorate.js';
 
 export default {
-  id: 'pagenum',
+  id: 'pagenum', icon: '#',
   group: 'group.edit',
   defaults: { pos: 'bottom-center', fmt: '{n} / {total}', start: '1', size: 'medium', wmtext: '', wmop: '20', wmdiag: 'diag', wmcolor: 'gray', scope: 'all' },
   view: () => `

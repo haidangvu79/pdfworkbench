@@ -10,7 +10,7 @@ import { acceptAttr } from '../core/importers.js';
 const defaultLangs = () => ({ vi: ['vie', 'eng'], fr: ['fra', 'eng'] }[getLang()] || ['eng']);
 
 export default {
-  id: 'batch',
+  id: 'batch', icon: '⚙',
   group: 'group.auto',
   defaults: {},
   view: () => `

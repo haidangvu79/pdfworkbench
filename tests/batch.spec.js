@@ -9,7 +9,7 @@ import { PDFDocument } from 'pdf-lib';
 test.beforeEach(async ({ page }) => { await openApp(page); });
 
 test('batch recipe: remove blanks, number, watermark several files', async ({ page }) => {
-  await page.locator('#batch summary').click();
+  await page.locator('[data-tile=batch]').click();
   await page.check('#batch [data-step=removeBlank]');
   await page.check('#batch [data-step=numbers]');
   await page.check('#batch [data-step=watermark]');
@@ -19,7 +19,7 @@ test('batch recipe: remove blanks, number, watermark several files', async ({ pa
   await page.fill('#batch [data-recname]', 'Archive');
   await page.click('#batch [data-save]');
   await page.reload();
-  if (!(await page.locator('#batch').evaluate(d => d.open))) await page.locator('#batch summary').click();
+  if (!(await page.locator('#batch').evaluate(d => d.open))) await page.locator('[data-tile=batch]').click();
   await expect(page.locator('#batch [data-saved] option').nth(1)).toHaveText('Archive');
   await expect(page.locator('#batch [data-step=watermark]')).toBeChecked();
 

@@ -4,7 +4,7 @@ import { pageLines, fold } from '../core/textlayer.js';
 import { safeName } from '../core/util.js';
 
 export default {
-  id: 'split',
+  id: 'split', icon: '✂',
   group: 'group.export',
   defaults: { mode: 'ranges', ranges: '1-3, 4-', every: '2', pattern: 'Facture|Invoice|Hóa đơn', autoname: 'no' },
   view: () => `

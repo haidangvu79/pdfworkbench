@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.1] - 2026-11-29
+### Changed
+- Bảng công cụ gọn lại: 12 công cụ thành lưới ô nhỏ (biểu tượng + tên; 3 cột trên máy tính, 4 cột trên điện thoại). Chỉ công cụ đang chọn hiện ra bên dưới. Bỏ dòng mô tả; mô tả vẫn xem được khi di chuột lên ô. Bấm lại ô đang mở để đóng.
+
 ## [0.10.0] - 2026-11-29
 ### Added
 - Mở được form Adobe XFA "động" (LiveCycle; vd: formulaire de demande d'habilitation). Trước đây chỉ thấy trang "Please wait…". Nay:

@@ -1,7 +1,7 @@
 import { t } from '../core/i18n.js';
 
 export default {
-  id: 'merge',            // tên & mô tả: khoá dịch 'merge.title', 'merge.desc'
+  id: 'merge', icon: '📄',            // tên & mô tả: khoá dịch 'merge.title', 'merge.desc'
   group: 'group.export',
   defaults: {},
   view: () => `

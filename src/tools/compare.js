@@ -5,7 +5,7 @@ import { compareText, compareVisual } from '../core/compare.js';
 import { openCompareView } from '../ui/compare-view.js';
 
 export default {
-  id: 'compare',
+  id: 'compare', icon: '⇄',
   group: 'group.text',
   defaults: { how: 'text' },
   view: () => `

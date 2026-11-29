@@ -2,7 +2,7 @@ import { t } from '../core/i18n.js';
 import { openScanner } from '../ui/scanner.js';
 
 export default {
-  id: 'scan',
+  id: 'scan', icon: '📷',
   group: 'group.convert',
   defaults: {},
   view: () => `

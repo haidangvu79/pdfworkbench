@@ -1,7 +1,7 @@
 import { t } from '../core/i18n.js';
 
 export default {
-  id: 'pdf2img',
+  id: 'pdf2img', icon: '🏞',
   group: 'group.convert',
   defaults: { fmt: 'png', dpi: '150', scope: 'sel' },
   view: () => `

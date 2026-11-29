@@ -25,7 +25,7 @@ export async function download(page, click) {
 
 export async function openTool(page, id) {
   const open = await page.locator(`#${id}`).evaluate(d => d.open);
-  if (!open) await page.locator(`#${id} summary`).click();
+  if (!open) await page.locator(`[data-tile=${id}]`).click();
 }
 
 export const waitIdle = page => expect(page.locator('#busy')).not.toHaveClass(/on/, { timeout: 120_000 });

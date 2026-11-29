@@ -49,7 +49,7 @@ test('redaction really removes the hidden text', async ({ page }) => {
 
 test('detects and blacks out sensitive data', async ({ page }) => {
   await addFiles(page, 'sensitive.pdf');
-  await page.locator('#redact summary').click();
+  await page.locator('[data-tile=redact]').click();
   await page.fill('#redact [data-opt=terms]', 'Dupont');
   await page.click('#redact [data-action=scan]');
   const rows = page.locator('#redact [data-list] .chk');
@@ -63,7 +63,7 @@ test('detects and blacks out sensitive data', async ({ page }) => {
 
 test('page numbers and watermark', async ({ page }) => {
   await addFiles(page, 'a.pdf');
-  await page.locator('#pagenum summary').click();
+  await page.locator('[data-tile=pagenum]').click();
   await page.click('#pagenum [data-action=numbers]');
   await expect(page.locator('.pg .badge.edited')).toHaveCount(3);
   await page.fill('#pagenum [data-opt=wmtext]', 'CONFIDENTIEL');

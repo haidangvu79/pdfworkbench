@@ -9,7 +9,7 @@ const defaultLangs = () => ({ vi: ['vie', 'eng'], fr: ['fra', 'eng'] }[getLang()
 const LANG_NAME = { vie: 'Tiếng Việt', fra: 'Français', eng: 'English' };
 
 export default {
-  id: 'find',
+  id: 'find', icon: '🔍',
   group: 'group.text',
   defaults: { scope: 'need' },
   view: () => `

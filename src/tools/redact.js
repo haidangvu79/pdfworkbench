@@ -5,7 +5,7 @@ import { hasNativeText, ocrCache } from '../core/textlayer.js';
 import { getSetting, setSetting } from '../core/store.js';
 
 export default {
-  id: 'redact',
+  id: 'redact', icon: '▮',
   group: 'group.edit',
   defaults: { terms: '' },
   view: () => `

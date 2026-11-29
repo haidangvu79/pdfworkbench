@@ -3,7 +3,7 @@
 import { t } from '../core/i18n.js';
 
 export default {
-  id: 'img2pdf',
+  id: 'img2pdf', icon: '🖼',
   group: 'group.convert',
   defaults: { '@layout.size': 'a4', '@layout.margin': '18' },
   view: () => `

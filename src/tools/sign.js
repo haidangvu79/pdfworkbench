@@ -7,7 +7,7 @@ import { openSigEditor } from '../ui/page-editor.js';
 import { openAutoSign } from '../ui/autosign.js';
 
 export default {
-  id: 'sign',
+  id: 'sign', icon: '✍',
   group: 'group.edit',
   defaults: {},
   view: () => `
