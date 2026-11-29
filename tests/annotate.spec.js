@@ -60,3 +60,17 @@ test('detects and blacks out sensitive data', async ({ page }) => {
   const out = await download(page, () => page.click('[data-act=save]'));
   expect(await pageText(out.bytes, 0)).toBe('');
 });
+
+test('page numbers and watermark', async ({ page }) => {
+  await addFiles(page, 'a.pdf');
+  await page.locator('#pagenum summary').click();
+  await page.click('#pagenum [data-action=numbers]');
+  await expect(page.locator('.pg .badge.edited')).toHaveCount(3);
+  await page.fill('#pagenum [data-opt=wmtext]', 'CONFIDENTIEL');
+  await page.click('#pagenum [data-action=watermark]');
+  let out = await download(page, () => page.click('[data-act=save]'));
+  for (const i of [0, 1, 2]) expect(await imagesOnPage(out.bytes, i)).toBe(2);   // số trang + watermark
+  await page.click('#pagenum [data-action=clearNum]');
+  out = await download(page, () => page.click('[data-act=save]'));
+  expect(await imagesOnPage(out.bytes, 0)).toBe(1);
+});

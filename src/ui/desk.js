@@ -32,6 +32,9 @@ async function makeComposite(p, ck) {
   } catch (e) { console.error(e); } finally { compPending.delete(ck); }
 }
 
+/** Trang có chữ ký thật (không tính chữ, con dấu, số trang…) */
+const isSigned = p => p.ov.some(o => o.type === 'sig' && [undefined, 'sig'].includes(store.signatures.get(o.sig)?.kind));
+
 const imgStyle = rot => `transform:rotate(${rot}deg)${rot % 180 ? ' scale(.72)' : ''}`;
 let dragIds = null;
 let lastClick = { id: null, t: 0 }; // lưới vẽ lại sau mỗi click nên tự nhận nháy đúp
@@ -65,7 +68,7 @@ function render() {
     return `<div class="pg${on ? ' sel' : ''}${store.hits.has(p.id) ? ' hit' : ''}" draggable="${finePointer}" data-id="${p.id}" role="option" aria-selected="${on}" tabindex="0">
       <div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot)}">` : '<span class="ph">…</span>'}</div>
       <div class="meta"><span class="dot" style="background:${s.color}"></span><span class="num">${n + 1}</span><span class="src" title="${esc(s.name)}">${esc(s.name)} · ${t('desk.pageAbbr')}${p.idx + 1}</span></div>
-      ${p.ov?.length ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : ''}
+      ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">✎ ${esc(t('desk.editedBadge'))}</span>`) : ''}
       <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">✍</button><button data-pa="rot" title="${esc(t('act.rotr'))}">⟳</button><button data-pa="del" title="${esc(t('desk.delPage'))}">✕</button></div>
     </div>`;
   }).join('');

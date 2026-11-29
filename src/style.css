@@ -301,3 +301,5 @@ textarea{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1
 @media(max-width:820px){.ed-modes{grid-template-columns:repeat(8,minmax(0,1fr))}.ed-modes button small{display:none}}
 .ann-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ann-grid button{justify-content:flex-start}
 .spots code{font-size:12px;background:var(--bg);padding:0 4px;border-radius:4px}
+.badge.edited{background:#2364aa}
+.pg:has(.badge.edited){outline-color:#2364aa}
