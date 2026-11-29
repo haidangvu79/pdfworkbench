@@ -124,23 +124,39 @@ function render() {
   const grid = $('grid');
   layout();
   $('empty').hidden = store.pages.length > 0;
-  grid.innerHTML = store.pages.map((p, n) => {
-    const s = store.sources.get(p.src), key = thumbKey(p), url = getThumb(key), on = store.sel.has(p.id);
+  // Chỉ dựng lại thẻ nào thật sự đổi (so chuỗi HTML của thẻ); trạng thái chọn chỉ đổi class.
+  // Bấm chọn 1 trang trong 1000 trang không còn phải dựng lại cả lưới.
+  const old = new Map([...grid.children].map(el => [el.dataset.id, el]));
+  let at = grid.firstElementChild;
+  store.pages.forEach((p, n) => {
+    const s = store.sources.get(p.src), key = thumbKey(p), url = getThumb(key);
     const ck = p.ov?.length ? compKey(p) : null, curl = ck && comp.get(ck);
-    return `<div class="pg${on ? ' sel' : ''}${store.hits.has(p.id) ? ' hit' : ''}" data-id="${p.id}" role="option" aria-selected="${on}" tabindex="0">
-      <div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot, pageAr(p))}">` : '<span class="ph">…</span>'}</div>
+    const h = `<div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot, pageAr(p))}">` : '<span class="ph">…</span>'}</div>
       <div class="meta"><span class="dot" style="background:${s.color}"></span><span class="num">${n + 1}</span><span class="src" title="${esc(s.name)}">${esc(s.name)} · ${t('desk.pageAbbr')}${p.idx + 1}</span></div>
       ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">✎ ${esc(t('desk.editedBadge'))}</span>`) : ''}
-      <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">✍</button><button data-pa="rot" title="${esc(t('act.rotr'))}">⟳</button><button data-pa="del" title="${esc(t('desk.delPage'))}">✕</button></div>
-    </div>`;
-  }).join('');
-  io.disconnect(); // thẻ cũ đã bị thay: bỏ theo dõi (tránh huỷ nhầm việc của thẻ mới cùng trang)
-  grid.querySelectorAll('.th').forEach(el => { if (!getThumb(el.dataset.key)) io.observe(el); });
+      <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">✍</button><button data-pa="rot" title="${esc(t('act.rotr'))}">⟳</button><button data-pa="del" title="${esc(t('desk.delPage'))}">✕</button></div>`;
+    let el = old.get(p.id);
+    if (el) old.delete(p.id);
+    if (!el || el._h !== h) {
+      const fresh = document.createElement('div');
+      fresh.className = 'pg'; fresh.dataset.id = p.id; fresh.setAttribute('role', 'option'); fresh.tabIndex = 0;
+      fresh.innerHTML = h; fresh._h = h;
+      if (el) { unwatch(el); el.replaceWith(fresh); if (at === el) at = fresh; }
+      el = fresh;
+      const th = el.firstElementChild; if (!getThumb(th.dataset.key)) io.observe(th);
+    }
+    const on = store.sel.has(p.id), hit = store.hits.has(p.id);
+    if (el.classList.contains('sel') !== on) { el.classList.toggle('sel', on); el.setAttribute('aria-selected', on); }
+    if (el.classList.contains('hit') !== hit) el.classList.toggle('hit', hit);
+    if (el !== at) grid.insertBefore(el, at); else at = at.nextElementSibling;
+  });
+  for (const el of old.values()) { unwatch(el); el.remove(); } // trang đã bị xoá
   for (const p of store.pages) if (p.ov?.length && !comp.has(compKey(p))) makeComposite(p, compKey(p));
   const n = store.pages.length, k = store.sel.size;
   $('stat').textContent = n ? t('stat.pages', { n }) + (k ? ' · ' + t('stat.selected', { k }) : '') : '';
 }
 
+const unwatch = el => { const th = el.querySelector('.th'); if (th) { io.unobserve(th); cancelThumb(th.dataset.key); } };
 const io = new IntersectionObserver(entries => {
   for (const e of entries) { // vào vùng nhìn: xin vẽ; ra khỏi trước khi tới lượt: huỷ (đã có ảnh thì thôi theo dõi)
     if (getThumb(e.target.dataset.key)) { io.unobserve(e.target); continue; }
