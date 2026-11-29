@@ -110,3 +110,17 @@ test('OCR then accent-insensitive search', async ({ page }) => {
   await expect(page.locator('#find [data-sum]')).toContainText('1 match');
   await expect(page.locator('#find .hit-row')).toContainText('HỢP ĐỒNG');
 });
+
+test('New session: saves the current one to History and clears the desk', async ({ page }) => {
+  await addFiles(page, 'a.pdf');
+  const btn = page.locator('[data-act=clear]');
+  await expect(btn).toContainText('New session');
+  await btn.click();
+  await expect(page.locator('.pg')).toHaveCount(0);
+  await expect(page.locator('#toast')).toContainText('History');
+  await expect(page.locator('[data-act=undo]')).toBeDisabled();       // không lẫn với phiên cũ
+  await expect(page.locator('#empty .recent')).toHaveCount(1);        // phiên cũ hiện ở "Phiên gần đây"
+  await addFiles(page, 'b.pdf');
+  await page.locator('[data-act=clear]').click();
+  await expect(page.locator('#empty .recent')).toHaveCount(2);        // 2 phiên riêng biệt
+});

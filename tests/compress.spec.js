@@ -14,9 +14,11 @@ test.beforeEach(async ({ page }) => { await openApp(page); });
 test('compress keeps text, shrinks photos, keeps transparency', async ({ page }) => {
   await addFiles(page, 'photo-report.pdf');
   await openTool(page, 'compress');
+  await expect(page.locator('#compress [data-now]')).toContainText('KB');          // dung lượng trước khi nén
   const out = await download(page, () => page.click('#compress [data-action=go]'));
   await waitIdle(page);
-  await expect(page.locator('#compress [data-result]')).toContainText('→');
+  await expect(page.locator('#compress .cz-row')).toHaveCount(2);                   // Trước / Sau
+  await expect(page.locator('#compress .cz-row em')).toContainText('%');
   expect(out.bytes.length).toBeLessThan(1_000_000 * .5);                // ~0,9 MB -> < 0,5 MB
   expect(await pageCount(out.bytes)).toBe(1);
   expect(await pageText(out.bytes, 0)).toContain('RAPPORT AVEC PHOTO'); // chữ vẫn là chữ

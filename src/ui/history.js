@@ -1,7 +1,7 @@
 // Giao diện lịch sử phiên: tự lưu, "Phiên gần đây" ở màn hình đầu, hộp thoại quản lý.
 import { store, subscribe, getSetting, setSetting } from '../core/store.js';
 import { t, onLangChange, getLang } from '../core/i18n.js';
-import { esc } from '../core/util.js';
+import { esc, fmtSize } from '../core/util.js';
 import {
   historyAvailable, session, saveSession, listSessions, openSession, deleteSession, renameSession,
   clearAll, purgeOld, storageInfo, newSession, saveLibrary, loadLibrary,
@@ -10,7 +10,6 @@ import { restoreSignature } from '../core/signature.js';
 import { openSheet } from './sheet.js';
 import { run, toast } from './feedback.js';
 
-const fmtSize = b => !b ? '0 KB' : b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const fmtDate = ms => new Date(ms).toLocaleString({ vi: 'vi-VN', fr: 'fr-FR' }[getLang()] || 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export async function mountHistory() {

@@ -13,7 +13,7 @@
 // mô tả nằm trong tooltip để bảng không phải cuộn.
 // Đổi ngôn ngữ -> bảng được dựng lại, các ô nhập giữ nguyên giá trị đã lưu.
 import { store, subscribe, getSetting, setSetting, hasPages, hasSelection } from '../core/store.js';
-import { esc } from '../core/util.js';
+import { esc, fmtSize } from '../core/util.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { tools } from '../tools/index.js';
 import { ctx } from './context.js';
@@ -91,7 +91,7 @@ function render(openOverride) {
     const used = new Map(); store.pages.forEach(p => used.set(p.src, (used.get(p.src) || 0) + 1));
     const list = [...store.sources].filter(([id, s]) => used.has(id) && s.kind !== 'blank');
     document.getElementById('files').innerHTML = list.length
-      ? list.map(([id, s]) => `<div><span class="dot" style="background:${s.color}"></span><span title="${esc(s.name)}">${esc(s.name)}</span><em>${used.get(id)}/${s.count}</em></div>`).join('')
+      ? list.map(([id, s]) => `<div><span class="dot" style="background:${s.color}"></span><span title="${esc(s.name)}">${esc(s.name)}</span><em>${used.get(id)}/${s.count}${s.bytes?.length ? ' · ' + fmtSize(s.bytes.length) : ''}</em></div>`).join('')
       : `<span class="info">${esc(t('panel.noFiles'))}</span>`;
   };
   cleanups.push(subscribe(refresh)); refresh();

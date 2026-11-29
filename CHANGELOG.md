@@ -2,6 +2,17 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.12.1] - 2026-11-29
+### Added
+- Nén PDF:
+  - Hiện dung lượng hiện tại (nếu lưu ngay) trước khi nén.
+  - Sau khi nén, hiện khung "Trước khi nén / Sau khi nén", kèm % giảm và thanh so sánh.
+- Danh sách "File đã mở" hiện dung lượng của từng file.
+### Changed
+- Nút "Xoá bàn" thành **"Phiên mới"**, có chữ, đặt cạnh nút Lưu PDF. Bấm vào thì phiên hiện tại được lưu vào Lịch sử trước khi dọn bàn; lịch sử hoàn tác được làm mới để không lẫn với phiên cũ. Nếu Lịch sử đang tắt thì nút chỉ xoá bàn, Ctrl+Z vẫn lấy lại được.
+### Fixed
+- Trước đây, xoá bàn ngay sau một thao tác có thể làm phiên cũ trong Lịch sử thiếu thao tác cuối cùng.
+
 ## [0.12.0] - 2026-11-29
 ### Added
 - Nén PDF, cho các trang web giới hạn dung lượng file.

@@ -32,3 +32,6 @@ export function rotatedCanvas(w, h, rot, draw) {
   draw?.(g, w, h);
   return c;
 }
+
+/** Dung lượng dễ đọc: 83 KB, 1.4 MB */
+export const fmtSize = b => !b ? '0 KB' : b >= 1e6 ? (b / 1e6).toFixed(b >= 1e7 ? 0 : 1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';

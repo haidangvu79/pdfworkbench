@@ -1,12 +1,13 @@
 // Thao tác trên trang (thanh công cụ + phím tắt). Thêm thao tác mới = thêm một mục.
 // label / title là KHOÁ dịch trong core/i18n.js.
-import { store, commit, update, undo, redo, canUndo, canRedo, hasPages, hasSelection, newPageId } from '../core/store.js';
+import { store, commit, update, undo, redo, canUndo, canRedo, hasPages, hasSelection, newPageId, resetHistory, getSetting } from '../core/store.js';
 import { blankSourceId } from '../core/importers.js';
 import { toast } from './feedback.js';
 import { t } from '../core/i18n.js';
 import { saveAllPdf } from './save-all.js';
 import { openScanner } from './scanner.js';
 import { openHistory, startNewSession } from './history.js';
+import { saveSession } from '../core/history.js';
 import { openPageEditor } from './page-editor.js';
 import { openXfaForm, currentXfaSource } from './xfa-form.js';
 
@@ -38,8 +39,14 @@ export const actions = [
       commit(s => { s.pages.splice(lastSelectedIndex() + 1, 0, np); s.sel = new Set([np.id]); });
     } },
   { id: 'rev', svg: 'reverse', label: 'act.rev', title: 'act.rev.t', enabled: hasPages, run: () => commit(s => s.pages.reverse()) },
-  { id: 'clear', svg: 'clear', label: 'act.clear', title: 'act.clear.t', end: true, enabled: hasPages,
-    run: () => { commit(s => { s.pages = []; }); startNewSession(); toast(t('act.cleared')); } },
+  // Phiên mới: lưu phiên hiện tại vào Lịch sử rồi dọn bàn. Lịch sử tắt -> chỉ xoá bàn (Ctrl+Z lấy lại được).
+  { id: 'clear', svg: 'newSession', label: 'act.new', title: 'act.new.t', end: true, wideLabel: 'always', enabled: hasPages,
+    run: async () => {
+      const kept = getSetting('hist.on', true) && await saveSession().then(() => true, () => false);
+      commit(s => { s.pages = []; s.sel.clear(); });
+      startNewSession();
+      if (kept) { resetHistory(); update(() => {}); toast(t('act.newDone'), 6000); } else toast(t('act.cleared'));
+    } },
   { id: 'save', svg: 'save', wideLabel: 'always', label: 'act.save', title: 'act.save.t', keys: ['ctrl+s'], end: true, primary: true, enabled: hasPages, run: saveAllPdf },
 ];
 

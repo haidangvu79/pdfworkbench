@@ -399,3 +399,10 @@ html.apple{--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter UI",s
 .pg.dragging{opacity:.3;transform:scale(.97)}
 .drag-ghost{transition:none;will-change:transform}
 @media(pointer:fine){.pg{cursor:grab}}
+.cz-now{font-size:13px;color:var(--mute)}.cz-now b{color:var(--ink)}
+.cz-result{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:4px}
+.cz-row{display:flex;align-items:baseline;gap:8px;font-size:14px}.cz-row span{color:var(--mute);min-width:96px}.cz-row b{font-size:16px}
+.cz-row em{font-style:normal;color:var(--ok);font-weight:700}
+.cz-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.cz-bar i{display:block;height:100%;background:var(--ok)}
+.cz-result .hint{margin:4px 0 0}
+@media(max-width:820px){#actionsEnd .lbl{display:none}#actionsEnd .seg>button{width:40px;padding:0}}

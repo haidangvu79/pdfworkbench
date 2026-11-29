@@ -16,6 +16,7 @@ const P = {
   blank: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
   reverse: '<path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/>',
   clear: '<path d="M20 20H9L4 15a1.5 1.5 0 0 1 0-2.1L13 4a1.5 1.5 0 0 1 2.1 0l4.9 4.9a1.5 1.5 0 0 1 0 2.1L11.5 19.5"/><path d="M8.5 9.5l6 6"/>',
+  newSession: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>',
   save: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
 };
 export const icon = name => P[name]
