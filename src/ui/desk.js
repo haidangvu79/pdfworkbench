@@ -1,6 +1,6 @@
 // Bàn làm việc: lưới thumbnail, chọn trang, kéo thả xếp lại, thả file từ máy, xem lớn.
 import { store, subscribe, commit, update } from '../core/store.js';
-import { thumbKey, getThumb, requestThumb, onThumb } from '../core/thumbs.js';
+import { thumbKey, getThumb, requestThumb, onThumb, setThumbSize, thumbSize, aspectOf, onAspect } from '../core/thumbs.js';
 import { importFiles, acceptAttr } from '../core/importers.js';
 import { pageToCanvas } from '../core/output.js';
 import { esc } from '../core/util.js';
@@ -17,11 +17,11 @@ const $ = id => document.getElementById(id);
 const finePointer = matchMedia('(pointer: fine)').matches; // chuột: dùng kéo thả HTML5; cảm ứng: touch-drag.js
 // Trang đã ký: thumbnail được vẽ lại KÈM chữ ký (và góc xoay) để nhìn thấy ngay là đã ký.
 const comp = new Map(), compPending = new Set();
-const compKey = p => p.id + '|' + p.rot + '|' + JSON.stringify(p.ov) + '|' + p.ov.map(o => store.signatures.get(o.sig)?.v || 0).join(',');
+const compKey = p => thumbSize() + '|' + p.id + '|' + p.rot + '|' + JSON.stringify(p.ov) + '|' + p.ov.map(o => store.signatures.get(o.sig)?.v || 0).join(',');
 async function makeComposite(p, ck) {
   if (compPending.has(ck)) return; compPending.add(ck);
   try {
-    const c = await pageToCanvas(p, 45), k = Math.min(1, 300 / Math.max(c.width, c.height));
+    const sz = thumbSize(), c = await pageToCanvas(p, 45 * sz / 260), k = Math.min(1, sz * 1.15 / Math.max(c.width, c.height));
     const t2 = document.createElement('canvas'); t2.width = Math.round(c.width * k); t2.height = Math.round(c.height * k);
     t2.getContext('2d').drawImage(c, 0, 0, t2.width, t2.height);
     if (comp.size > 150) comp.delete(comp.keys().next().value);
@@ -35,7 +35,20 @@ async function makeComposite(p, ck) {
 /** Trang có chữ ký thật (không tính chữ, con dấu, số trang…) */
 const isSigned = p => p.ov.some(o => o.type === 'sig' && [undefined, 'sig'].includes(store.signatures.get(o.sig)?.kind));
 
-const imgStyle = rot => `transform:rotate(${rot}deg)${rot % 180 ? ' scale(.72)' : ''}`;
+// Ô thumbnail có tỉ lệ BOX_AR (rộng/cao) = tỉ lệ phổ biến của các trang, nên trang dọc không bị thừa 2 bên.
+let BOX_AR = 1 / Math.SQRT2;
+/** Trang xoay 90°: thu nhỏ ảnh để vừa ô sau khi xoay. r = tỉ lệ rộng/cao của ảnh gốc. */
+const imgStyle = (rot, r) => {
+  if (!(rot % 180)) return `transform:rotate(${rot}deg)`;
+  r ||= 1 / Math.SQRT2;
+  const h = Math.min(BOX_AR / r, 1), w = r * h; // cỡ ảnh khi chưa xoay (ô cao = 1)
+  return `transform:rotate(${rot}deg) scale(${Math.min(BOX_AR / h, 1 / w).toFixed(3)})`;
+};
+const pageAr = p => aspectOf(p.src, p.idx);
+function boxAspect() {
+  const a = store.pages.map(p => { const r = pageAr(p); return r && (p.rot % 180 ? 1 / r : r); }).filter(Boolean).sort((x, y) => x - y);
+  return a.length ? Math.min(1.6, Math.max(.5, a[a.length >> 1])) : 1 / Math.SQRT2;
+}
 let dragIds = null;
 let lastClick = { id: null, t: 0 }; // lưới vẽ lại sau mỗi click nên tự nhận nháy đúp
 let lastPointer = 'mouse';          // chạm (touch/pen): chạm = bật/tắt chọn, không bỏ các trang khác
@@ -59,14 +72,41 @@ export async function addFiles(list) {
   else if (r.added) toast(t('desk.added', { n: r.added }));
 }
 
+// Cỡ thumbnail tự co giãn: chọn cỡ lớn nhất mà mọi trang vẫn vừa khung nhìn (1 trang → to, ở giữa).
+// Nhiều trang quá thì quay về lưới cỡ tối thiểu và cuộn.
+const CARD_X = 20, CARD_Y = 54; // phần viền + dòng tên quanh ô ảnh
+function layout() {
+  BOX_AR = boxAspect();
+  const desk = $('desk'), grid = $('grid'), n = store.pages.length;
+  const cs = getComputedStyle(desk), px = k => parseFloat(cs[k]) || 0;
+  const W = desk.clientWidth - px('paddingLeft') - px('paddingRight');
+  const H = desk.clientHeight - px('paddingTop') - px('paddingBottom') - 6;
+  const gap = parseFloat(getComputedStyle(grid).columnGap) || 18;
+  const min = innerWidth <= 820 ? 88 : 130, max = 1400;
+  let best = 0;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c);
+    const s = Math.min((W - gap * (c - 1)) / c - CARD_X, ((H - gap * (r - 1)) / r - CARD_Y) * BOX_AR, max); // s = bề rộng ô ảnh
+    if ((W - gap * (c - 1)) / c - CARD_X < min) break;
+    best = Math.max(best, s);
+  }
+  const fit = n > 0 && best >= min;
+  grid.classList.toggle('fit', fit);
+  grid.style.setProperty('--ar', BOX_AR.toFixed(3));
+  if (fit) grid.style.setProperty('--tw', Math.floor(best + CARD_X) + 'px'); else grid.style.removeProperty('--tw');
+  const side = (fit ? best : min * 1.4) * Math.max(1, 1 / BOX_AR); // cạnh dài của ô
+  return setThumbSize(side * (devicePixelRatio || 1));
+}
+
 function render() {
   const grid = $('grid');
+  layout();
   $('empty').hidden = store.pages.length > 0;
   grid.innerHTML = store.pages.map((p, n) => {
     const s = store.sources.get(p.src), key = thumbKey(p), url = getThumb(key), on = store.sel.has(p.id);
     const ck = p.ov?.length ? compKey(p) : null, curl = ck && comp.get(ck);
     return `<div class="pg${on ? ' sel' : ''}${store.hits.has(p.id) ? ' hit' : ''}" draggable="${finePointer}" data-id="${p.id}" role="option" aria-selected="${on}" tabindex="0">
-      <div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot)}">` : '<span class="ph">…</span>'}</div>
+      <div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot, pageAr(p))}">` : '<span class="ph">…</span>'}</div>
       <div class="meta"><span class="dot" style="background:${s.color}"></span><span class="num">${n + 1}</span><span class="src" title="${esc(s.name)}">${esc(s.name)} · ${t('desk.pageAbbr')}${p.idx + 1}</span></div>
       ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">✎ ${esc(t('desk.editedBadge'))}</span>`) : ''}
       <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">✍</button><button data-pa="rot" title="${esc(t('act.rotr'))}">⟳</button><button data-pa="del" title="${esc(t('desk.delPage'))}">✕</button></div>
@@ -168,8 +208,29 @@ export function mountDesk() {
   bindDrag(grid);
   bindFileDrop();
   onThumb((key, url) => document.querySelectorAll(`.th[data-key="${key}"]:not([data-comp])`).forEach(el => {
-    el.innerHTML = `<img src="${url}" alt="" style="${imgStyle(+el.dataset.rot)}">`;
+    const p = store.pages.find(x => x.id === el.closest('.pg')?.dataset.id);
+    el.innerHTML = `<img src="${url}" alt="" style="${imgStyle(+el.dataset.rot, p && pageAr(p))}">`;
   }));
+  // biết thêm tỉ lệ trang → có thể đổi tỉ lệ ô; gom lại 1 lần mỗi khung hình
+  let arTimer = 0;
+  onAspect(() => {
+    if (arTimer) return;
+    arTimer = requestAnimationFrame(() => {
+      arTimer = 0;
+      if (Math.abs(boxAspect() - BOX_AR) > .02) render();
+      else document.querySelectorAll('.th:not([data-comp]) img').forEach(img => {
+        const el = img.parentElement, p = store.pages.find(x => x.id === el.closest('.pg')?.dataset.id);
+        if (p) img.style.cssText = imgStyle(p.rot, pageAr(p));
+      });
+    });
+  });
+  let lastW = 0, lastH = 0;
+  new ResizeObserver(([e]) => {
+    const { width, height } = e.contentRect;
+    if (Math.abs(width - lastW) < 2 && Math.abs(height - lastH) < 2) return;
+    lastW = width; lastH = height;
+    if (layout()) render(); // đổi độ phân giải → vẽ lại thumbnail nét hơn
+  }).observe($('desk'));
   subscribe(render);
   onLangChange(render);
   render();

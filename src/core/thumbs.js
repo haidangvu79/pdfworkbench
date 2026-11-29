@@ -2,7 +2,16 @@
 import { store } from './store.js';
 import { kinds } from './kinds.js';
 
-const SIZE = 260;
+// Độ phân giải thumbnail theo cỡ hiển thị (ít trang → thumbnail to → vẽ nét hơn).
+const BUCKETS = [260, 520, 1040, 2080];
+let size = BUCKETS[0];
+/** Đặt cỡ cần (px thật trên màn hình). Trả về true nếu đổi mức độ phân giải. */
+export function setThumbSize(px) {
+  const b = BUCKETS.find(x => x >= px) ?? BUCKETS[BUCKETS.length - 1];
+  if (b === size) return false;
+  size = b; return true;
+}
+export const thumbSize = () => size;
 // Giới hạn số thumbnail giữ trong bộ nhớ (điện thoại ít RAM). Cái cũ nhất bị bỏ, khi cuộn tới sẽ vẽ lại.
 const MAX = matchMedia('(pointer: coarse)').matches ? 250 : 2000;
 const cache = new Map(); // "src:idx" -> dataURL | 'pending'
@@ -10,7 +19,8 @@ const queue = [];
 const listeners = new Set();
 let running = 0;
 
-export const thumbKey = p => p.src + ':' + p.idx;
+export const thumbKey = p => `${p.src}:${p.idx}@${size}`;
+const parse = key => { const m = /^(.*):(\d+)@(\d+)$/.exec(key); return { s: store.sources.get(m[1]), idx: +m[2], sz: +m[3] }; };
 export const getThumb = key => {
   const v = cache.get(key); if (!v || v === 'pending') return null;
   cache.delete(key); cache.set(key, v); // đánh dấu vừa dùng
@@ -23,21 +33,33 @@ function remember(key, url) {
 }
 export const onThumb = fn => listeners.add(fn);
 
+// Tỉ lệ rộng/cao của từng trang (chưa xoay), đo từ thumbnail đã vẽ: "src:idx" -> số
+const aspects = new Map(), aspectListeners = new Set();
+export const aspectOf = (src, idx) => aspects.get(src + ':' + idx);
+export const onAspect = fn => aspectListeners.add(fn);
+function measure(key, url) {
+  const k = key.replace(/@\d+$/, ''); if (aspects.has(k)) return;
+  const im = new Image();
+  im.onload = () => { if (im.naturalWidth && im.naturalHeight) { aspects.set(k, im.naturalWidth / im.naturalHeight); aspectListeners.forEach(fn => fn(k)); } };
+  im.src = url;
+}
+
 export function requestThumb(key) {
   if (cache.has(key)) return;
-  const [sid, idx] = key.split(':'), s = store.sources.get(sid);
-  const r = kinds[s.kind].thumb(s, +idx, SIZE);
-  if (typeof r === 'string') { remember(key, r); listeners.forEach(fn => fn(key, r)); return; } // có sẵn, không cần hàng đợi
+  const { s, idx, sz } = parse(key); if (!s) return;
+  const r = kinds[s.kind].thumb(s, idx, sz);
+  if (typeof r === 'string') { remember(key, r); measure(key, r); listeners.forEach(fn => fn(key, r)); return; } // có sẵn, không cần hàng đợi
   cache.set(key, 'pending');
   queue.push(key); pump();
 }
 
 function pump() {
   while (running < 3 && queue.length) {
-    const key = queue.shift(), [sid, idx] = key.split(':'), s = store.sources.get(sid);
+    const key = queue.shift(), { s, idx, sz } = parse(key);
+    if (!s) { cache.delete(key); continue; }
     running++;
-    Promise.resolve(kinds[s.kind].thumb(s, +idx, SIZE))
-      .then(url => { remember(key, url); listeners.forEach(fn => fn(key, url)); })
+    Promise.resolve(kinds[s.kind].thumb(s, idx, sz))
+      .then(url => { remember(key, url); measure(key, url); listeners.forEach(fn => fn(key, url)); })
       .catch(e => { console.error(e); cache.delete(key); })
       .finally(() => { running--; pump(); });
   }

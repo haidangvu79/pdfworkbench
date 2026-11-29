@@ -44,6 +44,7 @@ export default {
       });
       el.querySelector('[data-list]').hidden = el.querySelector('[data-apply]').hidden = true;
       el._found = [];
+      el.querySelector('[data-sum]').textContent = t('red.done', { n: chosen.length }); // không để lại câu "Tìm thấy… bỏ chọn…"
       ctx.toast(t('red.done', { n: chosen.length }), 7000);
     },
   },

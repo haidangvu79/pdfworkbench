@@ -2,6 +2,14 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.9.2] - 2026-11-29
+### Changed
+- Thumbnail tự đổi cỡ theo số trang: chọn cỡ lớn nhất mà mọi trang vẫn vừa màn hình, lưới căn giữa (1 trang → to, nằm giữa). Quá nhiều trang thì quay về lưới cỡ nhỏ và cuộn.
+- Ô thumbnail theo tỉ lệ phổ biến của các trang (A4 dọc → ô dọc), không còn khoảng trống hai bên.
+- Thumbnail được vẽ lại ở độ phân giải cao hơn khi hiển thị to.
+### Fixed
+- Che thông tin nhạy cảm: sau khi che, dòng "Tìm thấy N mục. Bỏ chọn…" được thay bằng thông báo đã che.
+
 ## [0.9.1] - 2026-11-29
 ### Added
 - Hoàn tác / làm lại ngay trong trình chỉnh sửa trang: nút ↶ ↷ và phím Ctrl+Z, Ctrl+Y (hoặc Ctrl+Shift+Z). Áp dụng cho mọi thao tác: thêm, kéo, đổi cỡ, xoay, độ đậm, sửa chữ, xoá. Lịch sử giữ tối đa 200 bước mỗi lần mở trình sửa.
