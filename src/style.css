@@ -133,7 +133,8 @@ select.lang{width:auto;min-height:38px;font-size:14px;padding:0 8px}
 .drag-ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.35);opacity:.92}
 .drag-ghost .tools{display:none!important}
 .drag-count{position:absolute;top:-10px;right:-10px;background:var(--acc);color:#fff;font-weight:700;font-size:13px;min-width:26px;height:26px;border-radius:13px;display:grid;place-items:center;padding:0 6px}
-body.touch-dragging{user-select:none;-webkit-user-select:none}
+body.page-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+body.page-dragging *{cursor:grabbing!important}
 @media(hover:none){.pg .tools{display:none!important}}
 #bInstall{font-weight:600}
 .save-file{display:flex;justify-content:space-between;gap:12px;margin:0;font-size:15px}.save-file b{overflow-wrap:anywhere}.save-file span{color:var(--mute);white-space:nowrap}
@@ -393,3 +394,8 @@ html.apple{--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter UI",s
 .zoom-ctl button:first-child{border-radius:8px 0 0 8px;margin-left:0}.zoom-ctl button:last-child{border-radius:0 8px 8px 0}
 .zoom-ctl [data-zlvl]{font-size:13px;min-width:58px;font-variant-numeric:tabular-nums}
 @media(max-width:820px){.stage-wrap>.stage{min-height:0}}
+.drop-bar{position:absolute;width:4px;border-radius:2px;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent);pointer-events:none;z-index:6;transition:left .08s,top .08s}
+.drop-bar[hidden]{display:none}
+.pg.dragging{opacity:.3;transform:scale(.97)}
+.drag-ghost{transition:none;will-change:transform}
+@media(pointer:fine){.pg{cursor:grab}}

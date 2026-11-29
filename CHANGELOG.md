@@ -2,6 +2,17 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.6] - 2026-11-29
+### Fixed
+- Kéo thả để xếp lại trang, viết lại:
+  - Một cơ chế dùng chung cho chuột và cảm ứng, không còn dùng kéo thả HTML5 của trình duyệt.
+  - Vị trí thả tính theo hàng và khe gần nhất. Trước đây thả vào khe giữa hai trang làm trang nhảy về cuối, nay chèn đúng chỗ, kể cả khi thả ở lề hoặc sau trang cuối.
+  - Có vạch đỏ báo chỗ sẽ chèn. Ảnh trang đi theo con trỏ.
+  - Các trang trượt mượt sang vị trí mới.
+  - Bàn tự cuộn khi kéo gần mép trên hoặc dưới. Bấm Esc để huỷ.
+  - Lưới không bị dựng lại giữa chừng khi đang kéo; trước đây thumbnail vừa tải xong có thể làm hỏng thao tác kéo.
+  - Chỉ chặn cú click ngay sau khi thả, nên không còn nuốt mất lần bấm tiếp theo.
+
 ## [0.10.5] - 2026-11-29
 ### Added
 - Thu phóng trong trình sửa trang, từ 100% đến 400%:

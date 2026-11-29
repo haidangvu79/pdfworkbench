@@ -8,14 +8,13 @@ import { toast, run } from './feedback.js';
 import { openSigEditor } from './page-editor.js';
 import { openXfaForm } from './xfa-form.js';
 import { t, onLangChange } from '../core/i18n.js';
-import { bindTouchDrag } from './touch-drag.js';
+import { bindPageDrag } from './page-drag.js';
 import { openScanner } from './scanner.js';
 import { toDesk } from '../core/textlayer.js';
 
 const p_hasOv = id => !!store.pages.find(p => p.id === id)?.ov?.length;
 
 const $ = id => document.getElementById(id);
-const finePointer = matchMedia('(pointer: fine)').matches; // chuột: dùng kéo thả HTML5; cảm ứng: touch-drag.js
 // Trang đã ký: thumbnail được vẽ lại KÈM chữ ký (và góc xoay) để nhìn thấy ngay là đã ký.
 const comp = new Map(), compPending = new Set();
 const compKey = p => thumbSize() + '|' + (store.sources.get(p.src)?.v || 0) + '|' + p.id + '|' + p.rot + '|' + JSON.stringify(p.ov) + '|' + p.ov.map(o => store.signatures.get(o.sig)?.v || 0).join(',');
@@ -50,18 +49,37 @@ function boxAspect() {
   const a = store.pages.map(p => { const r = pageAr(p); return r && (p.rot % 180 ? 1 / r : r); }).filter(Boolean).sort((x, y) => x - y);
   return a.length ? Math.min(1.6, Math.max(.5, a[a.length >> 1])) : 1 / Math.SQRT2;
 }
-let dragIds = null;
 let lastClick = { id: null, t: 0 }; // lưới vẽ lại sau mỗi click nên tự nhận nháy đúp
 let lastPointer = 'mouse';          // chạm (touch/pen): chạm = bật/tắt chọn, không bỏ các trang khác
 
 /** Chuyển các trang ids tới trước/sau trang target (null = cuối). */
-function moveIds(ids, target, after) {
+/** Hiệu ứng FLIP: các trang trượt từ chỗ cũ sang chỗ mới thay vì nhảy (trang vừa thả: từ chỗ con trỏ) */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateFrom(before) {
+  if (reduceMotion) return;
+  const els = [...$('grid').querySelectorAll('.pg')];
+  for (const el of els) {
+    const a = before.get(el.dataset.id); if (!a) continue;
+    const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    el.style.transition = 'none'; el.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+  requestAnimationFrame(() => requestAnimationFrame(() => els.forEach(el => {
+    if (!el.style.transform) return;
+    el.style.transition = 'transform .22s cubic-bezier(.2,.7,.3,1)'; el.style.transform = '';
+    el.addEventListener('transitionend', () => { el.style.transition = ''; }, { once: true });
+  })));
+}
+
+function moveIds(ids, target, after, from) {
   if (target && ids.has(target)) return render();
+  const before = new Map([...$('grid').querySelectorAll('.pg')].map(el => [el.dataset.id, ids.has(el.dataset.id) && from ? from : el.getBoundingClientRect()]));
   commit(s => {
     const moving = s.pages.filter(p => ids.has(p.id)), rest = s.pages.filter(p => !ids.has(p.id));
     const at = target ? rest.findIndex(p => p.id === target) + (after ? 1 : 0) : rest.length;
     rest.splice(at, 0, ...moving); s.pages = rest;
   });
+  animateFrom(before);
 }
 
 export async function addFiles(list) {
@@ -100,14 +118,16 @@ function layout() {
   return setThumbSize(side * (devicePixelRatio || 1));
 }
 
+let dragging = false; // đang kéo trang: không dựng lại lưới (phần tử đang kéo phải còn)
 function render() {
+  if (dragging) return; // vẽ lại khi thả (end)
   const grid = $('grid');
   layout();
   $('empty').hidden = store.pages.length > 0;
   grid.innerHTML = store.pages.map((p, n) => {
     const s = store.sources.get(p.src), key = thumbKey(p), url = getThumb(key), on = store.sel.has(p.id);
     const ck = p.ov?.length ? compKey(p) : null, curl = ck && comp.get(ck);
-    return `<div class="pg${on ? ' sel' : ''}${store.hits.has(p.id) ? ' hit' : ''}" draggable="${finePointer}" data-id="${p.id}" role="option" aria-selected="${on}" tabindex="0">
+    return `<div class="pg${on ? ' sel' : ''}${store.hits.has(p.id) ? ' hit' : ''}" data-id="${p.id}" role="option" aria-selected="${on}" tabindex="0">
       <div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot, pageAr(p))}">` : '<span class="ph">…</span>'}</div>
       <div class="meta"><span class="dot" style="background:${s.color}"></span><span class="num">${n + 1}</span><span class="src" title="${esc(s.name)}">${esc(s.name)} · ${t('desk.pageAbbr')}${p.idx + 1}</span></div>
       ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">✎ ${esc(t('desk.editedBadge'))}</span>`) : ''}
@@ -160,40 +180,27 @@ async function preview(id, rects = []) {
 }
 
 function bindDrag(grid) {
-  grid.addEventListener('dragstart', e => {
-    const card = e.target.closest('.pg'); if (!card) return;
-    const id = card.dataset.id;
-    if (!store.sel.has(id)) { store.sel.clear(); store.sel.add(id); }
-    dragIds = new Set(store.sel);
-    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-page', id);
-    requestAnimationFrame(() => grid.querySelectorAll('.pg').forEach(c => { if (dragIds?.has(c.dataset.id)) c.classList.add('dragging', 'sel'); }));
-  });
-  grid.addEventListener('dragover', e => {
-    if (!dragIds) return; e.preventDefault();
-    grid.querySelectorAll('.drop-l,.drop-r').forEach(c => c.classList.remove('drop-l', 'drop-r'));
-    const card = e.target.closest('.pg');
-    if (card) { const r = card.getBoundingClientRect(); card.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-l' : 'drop-r'); }
-  });
-  grid.addEventListener('drop', e => {
-    if (!dragIds) return; e.preventDefault(); e.stopPropagation();
-    const card = e.target.closest('.pg'), ids = dragIds; dragIds = null;
-    moveIds(ids, card?.dataset.id, card ? card.classList.contains('drop-r') : true);
-  });
-  grid.addEventListener('dragend', () => { if (dragIds) { dragIds = null; render(); } });
-
   grid.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; }, true);
-  bindTouchDrag(grid, $('desk'), {
-    // không vẽ lại lúc bắt đầu kéo: phần tử đang được chạm phải còn trong DOM
-    begin: id => { store.sel.add(id); grid.querySelector(`.pg[data-id="${id}"]`)?.classList.add('sel'); return new Set(store.sel); },
-    drop: (ids, target, after) => target ? moveIds(ids, target, after) : render(),
+  bindPageDrag(grid, $('desk'), {
+    // không vẽ lại lúc bắt đầu kéo: phần tử đang được nhấn phải còn trong DOM
+    begin: (id, type) => {
+      if (!store.sel.has(id)) {
+        if (type === 'mouse') { store.sel.clear(); grid.querySelectorAll('.pg.sel').forEach(c => c.classList.remove('sel')); }
+        store.sel.add(id); grid.querySelector(`.pg[data-id="${id}"]`)?.classList.add('sel');
+      }
+      dragging = true;
+      return new Set(store.sel);
+    },
+    end: () => { dragging = false; render(); },
+    drop: (ids, target, after, from) => moveIds(ids, target, after, from),
   });
 }
 
 function bindFileDrop() {
   const body = document.body;
-  body.addEventListener('dragover', e => { if (!dragIds && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); body.classList.add('over'); } });
+  body.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); body.classList.add('over'); } });
   body.addEventListener('dragleave', e => { if (!e.relatedTarget) body.classList.remove('over'); });
-  body.addEventListener('drop', e => { body.classList.remove('over'); if (dragIds || !e.dataTransfer.files.length) return; e.preventDefault(); addFiles(e.dataTransfer.files); });
+  body.addEventListener('drop', e => { body.classList.remove('over'); if (!e.dataTransfer.files.length) return; e.preventDefault(); addFiles(e.dataTransfer.files); });
   const input = $('fileIn');
   input.accept = acceptAttr();
   $('bAdd').onclick = $('bAdd2').onclick = () => input.click();
@@ -204,7 +211,7 @@ function bindFileDrop() {
 export function mountDesk() {
   const grid = $('grid');
   grid.addEventListener('click', onClick);
-  $('desk').addEventListener('click', e => { if (e.target.id === 'desk' || e.target.id === 'grid') update(s => s.sel.clear()); });
+  $('desk').addEventListener('click', e => { if (grid.dataset.suppressClick) return; if (e.target.id === 'desk' || e.target.id === 'grid') update(s => s.sel.clear()); });
   $('modal').addEventListener('click', () => $('modal').classList.remove('on'));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.body.dataset.modal) { $('modal').classList.remove('on'); update(s => s.sel.clear()); } });
   bindDrag(grid);
