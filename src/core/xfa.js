@@ -5,7 +5,7 @@
 //   - rasterXfa():     chụp trang thành canvas (SVG foreignObject) để dùng như trang ảnh
 //   - saveXfa():       ghi giá trị đã sửa vào lại form (vẫn là form Adobe)
 import { PDFDocument, PDFName } from 'pdf-lib';
-import { pdfjsLib } from './pdfjs.js';
+import { pdfjsLib, openPdf } from './pdfjs.js';
 import xfaCss from './xfa.css?raw';
 
 // bản chụp: bỏ nền xanh của ô nhập, viền "bắt buộc", thanh cuộn
@@ -18,7 +18,7 @@ function ensureStyle() {
   const st = document.createElement('style'); st.textContent = xfaCss; document.head.append(st); styled = true;
 }
 
-export const openXfaDoc = bytes => pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false, enableXfa: true }).promise;
+export const openXfaDoc = bytes => openPdf({ data: bytes.slice(), enableXfa: true });
 
 /** Danh sách chọn do script Adobe nạp (pdf.js không chạy script) -> rỗng.
  *  Ô rỗng: đổi thành ô chữ để vẫn thấy và sửa được giá trị; giá trị lạ: thêm vào danh sách. */

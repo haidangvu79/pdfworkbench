@@ -6,7 +6,7 @@ import { zipStore } from './zip.js';
 import { safeName, dataURLToBytes } from './util.js';
 import { t } from './i18n.js';
 import { drawOverlaysPdf, drawOverlaysCanvas, hasRedaction } from './overlays.js';
-import { pdfjsLib } from './pdfjs.js';
+import { openPdf } from './pdfjs.js';
 import { contentFrame } from './kinds.js';
 import { ocrCache, hasNativeText } from './textlayer.js';
 
@@ -37,7 +37,7 @@ const FLATTEN_DPI = 200;
 /** Trang có ô che đen: vẽ lại cả trang thành ảnh -> chữ, ảnh, lớp chữ OCR bên dưới bị xoá thật,
  *  không thể copy hay bóc lớp ra được. Các trang khác giữ nguyên. */
 async function flattenPages(bytes, indices) {
-  const js = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+  const js = await openPdf({ data: bytes.slice() });
   const src = await PDFDocument.load(bytes), fin = await PDFDocument.create();
   for (let i = 0; i < src.getPageCount(); i++) {
     if (!indices.has(i)) { const [cp] = await fin.copyPages(src, [i]); fin.addPage(cp); continue; }
