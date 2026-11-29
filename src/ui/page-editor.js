@@ -85,6 +85,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
           <label class="f" data-only="img">${t('ed.angle')} <output data-o="angle"></output><input type="range" min="-30" max="30" step="1" data-k="angle"></label>
           <label class="f">${t('ed.opacity')} <output data-o="opacity"></output><input type="range" min="10" max="100" step="1" data-k="opacity"></label>
           <label class="f" data-only="img">${t('ed.size')} <output data-o="w"></output><input type="range" min="2" max="90" step="1" data-k="w"></label>
+          <label class="chk" data-decoall-row hidden><input type="checkbox" data-decoall checked> <span data-decoall-txt></span></label>
           <button data-del>✕ ${t('ed.delItem')}</button>
         </div>
         ${others.length ? `<label class="chk"><input type="checkbox" data-all checked> ${t('ed.all', { n: others.length })}</label>` : ''}
@@ -181,6 +182,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       const img = o.type !== 'rect', s = sigOf(o);
       $$('[data-only="img"]').forEach(x => { x.hidden = !img; });
       const editable = s && (s.kind === 'text' || s.kind === 'stamp') && s.text != null;
+      $('[data-decoall-row]').hidden = !o.deco || store.pages.length < 2;
+      if (o.deco) $('[data-decoall-txt]').textContent = t(o.deco === 'wm' ? 'ed.decoAllWm' : 'ed.decoAllNum');
       $('[data-edittext]').hidden = !editable;
       if (editable && document.activeElement !== $('[data-edittext]')) $('[data-edittext]').value = s.text;
       const v = { angle: o.angle || 0, opacity: Math.round((o.opacity ?? (img ? .95 : RECT_STYLE[o.mode].opacity)) * 100), w: Math.round(o.w * 100) };
@@ -377,17 +380,37 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     clearTimeout(editTimer);
     const all = sh.$('[data-all]')?.checked ? others : [];
     const hasSig = work.some(o => { const s = sigOf(o); return s && (s.kind === undefined || s.kind === 'sig'); });
-    commit(s => { for (const q of s.pages) if (q.id === pageId || all.includes(q.id)) q.ov = work.map(o => ({ ...o })); });
+    commit(s => { for (const q of s.pages) if (q.id === pageId || all.includes(q.id)) q.ov = work.map(o => ({ ...o })); spreadDeco(s); });
     ro.disconnect(); sh.close();
     if (save) await saveAllPdf();
     else if (work.some(o => o.type === 'rect' && o.mode === 'redact')) toast(t('ed.redactNote'), 7000);
     else toast(hasSig ? t('ed.signed', { n: 1 + all.length }) : work.length ? t('ed.saved') : t('ed.removed'), 6000);
   };
+  // Watermark / số trang được dời hoặc đổi cỡ trên trang này -> áp dụng cùng vị trí cho các trang khác
+  // (watermark: vị trí, cỡ, góc, độ đậm; số trang: chỉ vị trí — mỗi trang một con số nên bề rộng khác nhau)
+  const spreadDeco = s => {
+    if (!sh.$('[data-decoall]')?.checked) return;
+    const before = JSON.parse(ov0);
+    for (const kind of ['wm', 'num']) {
+      const a = before.find(o => o.deco === kind), b = work.find(o => o.deco === kind); if (!a || !b) continue;
+      const keys = kind === 'wm' ? ['cx', 'cy', 'w', 'angle', 'opacity'] : ['cx', 'cy'];
+      if (keys.every(k => a[k] === b[k])) continue;
+      let n = 0;
+      for (const q of s.pages) {
+        if (q.id === pageId) continue;
+        const d = q.ov?.find(o => o.deco === kind); if (!d) continue;
+        for (const k of keys) d[k] = b[k];
+        n++;
+      }
+      if (n) setTimeout(() => toast(t(kind === 'wm' ? 'ed.decoSpreadWm' : 'ed.decoSpreadNum', { n: n + 1 }), 5000), 50);
+    }
+  };
+
   // sang trang khác: lưu trang này (nếu có thay đổi) rồi mở trang kia, giữ công cụ đang dùng
   const goto = d => {
     const q = store.pages[store.pages.findIndex(x => x.id === pageId) + d]; if (!q) return;
     clearTimeout(editTimer);
-    if (JSON.stringify(work) !== ov0) commit(s => { const pp = s.pages.find(x => x.id === pageId); if (pp) pp.ov = work.map(o => ({ ...o })); });
+    if (JSON.stringify(work) !== ov0) commit(s => { const pp = s.pages.find(x => x.id === pageId); if (pp) pp.ov = work.map(o => ({ ...o })); spreadDeco(s); });
     ro.disconnect(); sh.close();
     openPageEditor(q.id, { mode: st.mode });
   };

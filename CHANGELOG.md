@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.7] - 2026-11-29
+### Fixed
+- Watermark và số trang: dời hoặc đổi cỡ trong trình sửa trang thì vị trí mới được áp dụng cho mọi trang. Trước đây chỉ trang đang sửa thay đổi, các trang khác vẫn ở giữa. Có ô "Áp dụng vị trí này cho mọi trang", bật sẵn.
+### Added
+- Tuỳ chọn vị trí watermark: Giữa, Trên hoặc Dưới.
+
 ## [0.10.6] - 2026-11-29
 ### Fixed
 - Kéo thả để xếp lại trang, viết lại:

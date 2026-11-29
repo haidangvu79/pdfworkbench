@@ -13,7 +13,7 @@ const POS = {
 
 /**
  * @param pages  [{ id, src, idx, rot, ov }] (trên bàn hoặc bản sao tạm)
- * @param o      { numbers: { pos, fmt, start, size } | null, watermark: { text, opacity, diagonal, color } | null }
+ * @param o      { numbers: { pos, fmt, start, size } | null, watermark: { text, opacity, diagonal, color, pos: 'center'|'top'|'bottom' } | null }
  * @returns Map pageId -> ov mới (đã bỏ số trang / watermark cũ cùng loại)
  */
 export async function decorate(pages, o) {
@@ -30,8 +30,10 @@ export async function decorate(pages, o) {
       ov.push({ type: 'sig', sig: id, deco: 'num', ...(POS[o.numbers.pos] || POS['bottom-center'])(w, hh), w, angle: 0, opacity: 1 });
     }
     if (wmId) {
-      const diag = o.watermark.diagonal !== false, w = diag ? Math.min(.95, .85 * Math.min(1, ratio)) : .7;
-      ov.push({ type: 'sig', sig: wmId, deco: 'wm', cx: .5, cy: .5, w, angle: diag ? -Math.atan(ratio) * 180 / Math.PI : 0, opacity: +o.watermark.opacity || .2 });
+      const diag = o.watermark.diagonal !== false, cy = { top: .2, bottom: .8 }[o.watermark.pos] || .5;
+      let w = diag ? Math.min(.95, .85 * Math.min(1, ratio)) : .7;
+      if (cy !== .5) w = Math.min(w, diag ? .55 : .6); // ở trên / dưới: nhỏ lại để không tràn ra ngoài trang
+      ov.push({ type: 'sig', sig: wmId, deco: 'wm', cx: .5, cy, w, angle: diag ? -Math.atan(ratio) * 180 / Math.PI : 0, opacity: +o.watermark.opacity || .2 });
     }
     out.set(p.id, ov);
   }

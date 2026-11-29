@@ -183,3 +183,29 @@ test('zoom in the page editor keeps drawing positions right', async ({ page }) =
   await expect(lvl).toHaveText('100%');
   expect(Math.abs((await paper.boundingBox()).width - w1)).toBeLessThan(2);
 });
+
+test('moving the watermark in the editor moves it on every page', async ({ page }) => {
+  await addFiles(page, 'bail.pdf');
+  await page.locator('[data-tile=pagenum]').click();
+  await page.fill('#pagenum [data-opt=wmtext]', 'CONFIDENTIEL');
+  await page.selectOption('#pagenum [data-opt=wmpos]', 'top');
+  await page.click('#pagenum [data-action=watermark]');
+  await expect(page.locator('.pg .badge')).toHaveCount(2);
+  await page.locator('.pg').first().click();
+  await page.click('[data-act=edit]');
+  const ov = page.locator('.sheet .ov').first();
+  expect(await ov.evaluate(e => parseFloat(e.style.top))).toBeCloseTo(20, 0);     // tuỳ chọn "Trên"
+  const b = await ov.boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 + 60, b.y + b.height / 2 + 200, { steps: 8 }); await page.mouse.up();
+  await expect(page.locator('[data-decoall]')).toBeChecked();
+  const top = await ov.evaluate(e => parseFloat(e.style.top)), left = await ov.evaluate(e => parseFloat(e.style.left));
+  await page.click('[data-ok]');
+  await expect(page.locator('#toast')).toContainText('2');
+  // trang 2 cũng đã dời
+  await page.locator('.pg').nth(1).click();
+  await page.click('[data-act=edit]');
+  const ov2 = page.locator('.sheet .ov').first();
+  expect(await ov2.evaluate(e => parseFloat(e.style.top))).toBeCloseTo(top, 1);
+  expect(await ov2.evaluate(e => parseFloat(e.style.left))).toBeCloseTo(left, 1);
+});
