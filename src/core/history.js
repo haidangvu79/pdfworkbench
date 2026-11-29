@@ -81,7 +81,7 @@ export async function saveSession() {
     sources[sid] = meta;
   }
   const sigIds = new Set(store.pages.flatMap(p => (p.ov || []).map(o => o.sig))), sigs = {};
-  for (const gid of sigIds) { const g = store.signatures.get(gid); if (g) { sigs[gid] = { id: gid, url: g.url, aspect: g.aspect, kind: g.kind || 'sig', params: g.params, name: g.name || '' }; size += g.url.length * .75; } }
+  for (const gid of sigIds) { const g = store.signatures.get(gid); if (g) { sigs[gid] = { id: gid, url: g.url, aspect: g.aspect, kind: g.kind || 'sig', params: g.params, name: g.name || '', text: g.text, style: g.style }; size += g.url.length * .75; } }
   const ocr = {};
   for (const p of store.pages) { const k = p.src + ':' + p.idx; if (ocrCache.has(k)) ocr[k] = ocrCache.get(k); }
   const rec = { id, name: session.name || sessionName(), created: session.created || now, updated: now, pages: store.pages, sources, sigs, ocr, size, pageCount: store.pages.length, thumb: await makeThumb() };

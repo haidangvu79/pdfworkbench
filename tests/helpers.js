@@ -39,3 +39,24 @@ export async function imagesOnPage(bytes, index) {
 
 export const pageCount = async bytes => (await PDFDocument.load(bytes)).getPageCount();
 export const pageSize = async (bytes, i = 0) => (await PDFDocument.load(bytes)).getPage(i).getSize();
+
+/** Chữ trích được từ một trang PDF (dùng pdf.js bản Node) */
+export async function pageText(bytes, index) {
+  const m = await import('pdfjs-dist/legacy/build/pdf.js'), pdfjs = m.getDocument ? m : m.default;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise;
+  const tc = await (await doc.getPage(index + 1)).getTextContent();
+  return tc.items.map(i => i.str).join(' ');
+}
+
+/** Kéo chuột trên "tờ giấy" của trình chỉnh sửa, toạ độ 0..1 */
+export async function dragOnPaper(page, x0, y0, x1, y1) {
+  const b = await page.locator('.sheet .paper').boundingBox();
+  await page.mouse.move(b.x + b.width * x0, b.y + b.height * y0);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(b.x + b.width * (x0 + (x1 - x0) * i / 8), b.y + b.height * (y0 + (y1 - y0) * i / 8));
+  await page.mouse.up();
+}
+export async function clickOnPaper(page, x, y) {
+  const b = await page.locator('.sheet .paper').boundingBox();
+  await page.mouse.click(b.x + b.width * x, b.y + b.height * y);
+}

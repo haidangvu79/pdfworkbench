@@ -7,6 +7,7 @@ import { t } from '../core/i18n.js';
 import { saveAllPdf } from './save-all.js';
 import { openScanner } from './scanner.js';
 import { openHistory, startNewSession } from './history.js';
+import { openPageEditor } from './page-editor.js';
 
 const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) p.rot = ((p.rot + d) % 360 + 360) % 360; }));
 const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.id) ? i : m, store.pages.length - 1);
@@ -20,6 +21,7 @@ export const actions = [
     run: () => update(s => s.pages.forEach(p => s.sel.add(p.id))) },
   { id: 'rotl', icon: '⟲', label: 'act.rotl', keys: ['shift+r'], enabled: hasSelection, run: () => rotate(-90) },
   { id: 'rotr', icon: '⟳', label: 'act.rotr', keys: ['r'], enabled: hasSelection, run: () => rotate(90) },
+  { id: 'edit', icon: '✎', label: 'act.edit', title: 'act.edit.t', keys: ['e'], enabled: hasSelection, run: () => openPageEditor(store.pages.find(p => store.sel.has(p.id)).id) },
   { id: 'dup', icon: '⧉', label: 'act.dup', title: 'act.dup.t', keys: ['ctrl+d'], enabled: hasSelection,
     run: () => commit(s => {
       const copies = s.pages.filter(p => s.sel.has(p.id)).map(p => ({ ...p, id: newPageId(), ov: p.ov?.map(o => ({ ...o })) }));

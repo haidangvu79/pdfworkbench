@@ -5,7 +5,7 @@ import { importFiles, acceptAttr } from '../core/importers.js';
 import { pageToCanvas } from '../core/output.js';
 import { esc } from '../core/util.js';
 import { toast, run } from './feedback.js';
-import { openSigEditor } from './sig-editor.js';
+import { openSigEditor } from './page-editor.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { bindTouchDrag } from './touch-drag.js';
 import { openScanner } from './scanner.js';

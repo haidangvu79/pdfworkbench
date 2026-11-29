@@ -3,9 +3,10 @@ import { PDFDocument, degrees } from 'pdf-lib';
 import { store, getSetting } from './store.js';
 import { kinds } from './kinds.js';
 import { zipStore } from './zip.js';
-import { safeName } from './util.js';
+import { safeName, dataURLToBytes } from './util.js';
 import { t } from './i18n.js';
-import { drawOverlaysPdf, drawOverlaysCanvas } from './overlays.js';
+import { drawOverlaysPdf, drawOverlaysCanvas, hasRedaction } from './overlays.js';
+import { pdfjsLib } from './pdfjs.js';
 import { contentFrame } from './kinds.js';
 import { ocrCache, hasNativeText } from './textlayer.js';
 
@@ -28,7 +29,29 @@ export async function buildPdf(pages, opts = layoutOptions()) {
     if (p.ov?.length) await drawOverlaysPdf(out, page, p.ov, cache);
   }
   out.setProducer('PDF Workbench (local)');
-  return out.save();
+  const redacted = new Set(pages.map((p, i) => hasRedaction(p) ? i : -1).filter(i => i >= 0));
+  return redacted.size ? flattenPages(await out.save(), redacted) : out.save();
+}
+
+const FLATTEN_DPI = 200;
+/** Trang có ô che đen: vẽ lại cả trang thành ảnh -> chữ, ảnh, lớp chữ OCR bên dưới bị xoá thật,
+ *  không thể copy hay bóc lớp ra được. Các trang khác giữ nguyên. */
+async function flattenPages(bytes, indices) {
+  const js = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+  const src = await PDFDocument.load(bytes), fin = await PDFDocument.create();
+  for (let i = 0; i < src.getPageCount(); i++) {
+    if (!indices.has(i)) { const [cp] = await fin.copyPages(src, [i]); fin.addPage(cp); continue; }
+    const pg = await js.getPage(i + 1), vp1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: FLATTEN_DPI / 72 });
+    const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: g, viewport: vp }).promise;
+    const img = await fin.embedJpg(dataURLToBytes(c.toDataURL('image/jpeg', .9)));
+    c.width = c.height = 0;
+    fin.addPage([vp1.width, vp1.height]).drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+  }
+  await js.destroy();
+  fin.setProducer('PDF Workbench (local)');
+  return fin.save();
 }
 
 export async function pageToCanvas(p, dpi = 150, { overlays = true } = {}) {

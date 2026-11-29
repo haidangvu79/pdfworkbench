@@ -53,8 +53,8 @@ function render(openOverride) {
     });
     el.addEventListener('input', e => { const k = e.target.dataset.opt; if (k) { setSetting(settingKey(tool, k), e.target.value); sync(); } });
     el.addEventListener('click', e => {
-      const name = e.target.closest('[data-action]')?.dataset.action;
-      if (name) tool.actions[name](ctx, optionsOf(tool), el);
+      const btn = e.target.closest('[data-action]'), name = btn?.dataset.action;
+      if (name) tool.actions[name](ctx, { ...optionsOf(tool), ...btn.dataset }, el);
     });
     el.addEventListener('toggle', () => {
       if (!el.open) return;

@@ -1,10 +1,19 @@
-// Lớp phủ trên trang (hiện có: chữ ký). Toạ độ lưu theo trang ĐANG HIỂN THỊ
-// (đã tính cả góc xoay), chuẩn hoá 0..1, gốc trên-trái:
-//   { type:'sig', sig, cx, cy, w, angle, opacity }  — cx,cy: tâm; w: bề rộng / bề rộng trang
-import { degrees, BlendMode } from 'pdf-lib';
+// Lớp phủ trên trang. Toạ độ theo trang ĐANG HIỂN THỊ (đã tính góc xoay), chuẩn hoá 0..1, gốc trên-trái.
+//   { type:'sig',  sig, cx, cy, w, angle, opacity }      ảnh: chữ ký, chữ, con dấu, nét vẽ (store.signatures)
+//   { type:'rect', cx, cy, w, h, mode, opacity }         mode: 'highlight' | 'white' | 'redact'
+//   w: bề rộng / bề rộng trang; h (rect): chiều cao / chiều cao trang
+// Trang có ô 'redact' được chuyển thành ảnh khi xuất (xem output.js) để chữ bên dưới bị xoá thật.
+import { degrees, BlendMode, rgb } from 'pdf-lib';
 import { store } from './store.js';
 import { loadImg } from './util.js';
 import { contentFrame } from './kinds.js';
+
+export const RECT_STYLE = {
+  highlight: { color: [1, .88, .2], css: '#ffe033', opacity: .45, blend: 'multiply' },
+  white: { color: [1, 1, 1], css: '#ffffff', opacity: 1, blend: 'normal' },
+  redact: { color: [0, 0, 0], css: '#000000', opacity: 1, blend: 'normal' },
+};
+export const hasRedaction = p => !!p.ov?.some(o => o.type === 'rect' && o.mode === 'redact');
 
 // Điểm (dx,dy) trên trang hiển thị -> toạ độ PDF (chưa xoay, gốc dưới-trái) của trang xoay R độ
 export function toUser(dx, dy, R, W, H) {
@@ -16,21 +25,31 @@ export function toUser(dx, dy, R, W, H) {
   }
 }
 
+/** góc dưới-trái (trên trang hiển thị) của khung w×h tâm (cx,cy), nghiêng a độ */
+function bottomLeft(cx, cy, w, h, a) {
+  const rad = a * Math.PI / 180, ox = -w / 2, oy = h / 2;
+  return [cx + ox * Math.cos(rad) - oy * Math.sin(rad), cy + ox * Math.sin(rad) + oy * Math.cos(rad)];
+}
+
 export async function drawOverlaysPdf(out, page, ov, cache) {
   const R = ((page.getRotation().angle % 360) + 360) % 360;
   // toạ độ lớp phủ tính theo vùng nội dung (trang ảnh có lề: chỉ vùng ảnh), khớp với bản xem trước
   const box = contentFrame.get(page)?.box || page.getCropBox(), W = box.width, H = box.height;
   const [Dw, Dh] = R % 180 ? [H, W] : [W, H];
   for (const o of ov) {
+    const a = o.angle || 0;
+    if (o.type === 'rect') {
+      const st = RECT_STYLE[o.mode] || RECT_STYLE.highlight, w = o.w * Dw, h = o.h * Dh;
+      const [ux, uy] = toUser(...bottomLeft(o.cx * Dw, o.cy * Dh, w, h, a), R, W, H);
+      page.drawRectangle({ x: box.x + ux, y: box.y + uy, width: w, height: h, rotate: degrees(R - a),
+        color: rgb(...st.color), opacity: o.opacity ?? st.opacity, blendMode: st.blend === 'multiply' ? BlendMode.Multiply : BlendMode.Normal });
+      continue;
+    }
     const s = store.signatures.get(o.sig); if (!s) continue;
     const key = 'sig:' + o.sig;
     if (!cache.has(key)) cache.set(key, await out.embedPng(s.bytes));
-    const w = o.w * Dw, h = w / s.aspect, a = o.angle || 0, rad = a * Math.PI / 180;
-    // góc dưới-trái của ảnh (trên trang hiển thị, trục y hướng xuống) sau khi nghiêng a độ
-    const ox = -w / 2, oy = h / 2;
-    const dx = o.cx * Dw + ox * Math.cos(rad) - oy * Math.sin(rad);
-    const dy = o.cy * Dh + ox * Math.sin(rad) + oy * Math.cos(rad);
-    const [ux, uy] = toUser(dx, dy, R, W, H);
+    const w = o.w * Dw, h = w / s.aspect;
+    const [ux, uy] = toUser(...bottomLeft(o.cx * Dw, o.cy * Dh, w, h, a), R, W, H);
     page.drawImage(cache.get(key), {
       x: box.x + ux, y: box.y + uy, width: w, height: h,
       rotate: degrees(R - a), opacity: o.opacity ?? .95, blendMode: BlendMode.Multiply,
@@ -41,12 +60,20 @@ export async function drawOverlaysPdf(out, page, ov, cache) {
 export async function drawOverlaysCanvas(c, ov) {
   const g = c.getContext('2d'), W = c.width, H = c.height;
   for (const o of ov) {
-    const s = store.signatures.get(o.sig); if (!s) continue;
-    const img = await loadImg(s.url), w = o.w * W, h = w / s.aspect;
     g.save();
-    g.globalAlpha = o.opacity ?? .95; g.globalCompositeOperation = 'multiply';
     g.translate(o.cx * W, o.cy * H); g.rotate((o.angle || 0) * Math.PI / 180);
-    g.drawImage(img, -w / 2, -h / 2, w, h);
+    if (o.type === 'rect') {
+      const st = RECT_STYLE[o.mode] || RECT_STYLE.highlight;
+      g.globalAlpha = o.opacity ?? st.opacity; g.globalCompositeOperation = st.blend === 'multiply' ? 'multiply' : 'source-over';
+      g.fillStyle = st.css; g.fillRect(-o.w * W / 2, -o.h * H / 2, o.w * W, o.h * H);
+    } else {
+      const s = store.signatures.get(o.sig);
+      if (s) {
+        const img = await loadImg(s.url), w = o.w * W, h = w / s.aspect;
+        g.globalAlpha = o.opacity ?? .95; g.globalCompositeOperation = 'multiply';
+        g.drawImage(img, -w / 2, -h / 2, w, h);
+      }
+    }
     g.restore();
   }
   return c;

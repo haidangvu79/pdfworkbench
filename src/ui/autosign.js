@@ -8,7 +8,7 @@ import { hasNativeText, ocrCache } from '../core/textlayer.js';
 import { addSignatureFromFile } from '../core/signature.js';
 import { openSheet } from './sheet.js';
 import { openSigPad } from './sig-pad.js';
-import { openSigEditor } from './sig-editor.js';
+import { openSigEditor } from './page-editor.js';
 import { saveAllPdf } from './save-all.js';
 import { run, toast } from './feedback.js';
 

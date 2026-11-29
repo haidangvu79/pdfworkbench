@@ -7,5 +7,6 @@ import pdf2img from './pdf2img.js';
 import sign from './sign.js';
 import scan from './scan.js';
 import find from './find.js';
+import annotate from './annotate.js';
 
-export const tools = [merge, split, sign, find, scan, img2pdf, pdf2img];
+export const tools = [merge, split, sign, annotate, find, scan, img2pdf, pdf2img];

@@ -1,0 +1,309 @@
+// Trình chỉnh sửa trang: chữ ký, ô chữ, tô sáng, vẽ tay, che trắng, che đen, con dấu.
+// Mọi thứ là "lớp phủ" (core/overlays.js): kéo để di chuyển, kéo chấm đỏ để đổi cỡ.
+// Bấm "Xong" = 1 bước hoàn tác.
+import { store, commit, getSetting, setSetting } from '../core/store.js';
+import { pageToCanvas } from '../core/output.js';
+import { RECT_STYLE } from '../core/overlays.js';
+import { makeTextImage, registerInkImage } from '../core/textimg.js';
+import { addSignatureFromFile } from '../core/signature.js';
+import { t, getLang } from '../core/i18n.js';
+import { esc } from '../core/util.js';
+import { openSheet } from './sheet.js';
+import { toast, run } from './feedback.js';
+import { openSigPad } from './sig-pad.js';
+import { saveAllPdf } from './save-all.js';
+
+const NEW_SIG = { cx: .72, cy: .84, w: .26, angle: -3, opacity: .95 };
+const MODES = [
+  ['select', '↖'], ['sig', '✍'], ['text', 'T'], ['highlight', '▬'], ['draw', '✎'], ['white', '◻'], ['redact', '■'], ['stamp', '◉'],
+];
+const RECT_MODES = new Set(['highlight', 'white', 'redact']);
+const COLORS = { black: '#18181c', blue: '#1c3f94', red: '#c8322b', green: '#1f7a4d' };
+const STAMPS = {
+  en: ['PAID', 'APPROVED', 'RECEIVED', 'COPY', 'CONFIDENTIAL', 'DRAFT'],
+  fr: ['PAYÉ', 'APPROUVÉ', 'REÇU', 'COPIE CONFORME', 'CONFIDENTIEL', 'BROUILLON'],
+  vi: ['ĐÃ THANH TOÁN', 'ĐÃ DUYỆT', 'ĐÃ NHẬN', 'BẢN SAO', 'MẬT', 'BẢN NHÁP'],
+};
+const today = () => new Date().toLocaleDateString(getLang() === 'en' ? 'en-GB' : getLang() === 'fr' ? 'fr-FR' : 'vi-VN');
+const colorChips = (attr, cur) => Object.entries(COLORS).map(([k, v]) => `<button class="swatch${k === cur ? ' on' : ''}" data-${attr}="${k}" style="--c:${v}" aria-label="${k}"></button>`).join('');
+
+/** Giữ tên cũ cho phần ký tên */
+export const openSigEditor = (pageId, opts = {}) => openPageEditor(pageId, { ...opts, mode: 'sig' });
+
+/**
+ * @param opts.mode     công cụ mở sẵn
+ * @param opts.add      (chế độ ký) thêm ngay chữ ký đang chọn
+ * @param opts.alsoIds  các trang khác có thể áp dụng cùng bố trí
+ */
+export async function openPageEditor(pageId, { mode = 'select', add = false, alsoIds = [] } = {}) {
+  const p = store.pages.find(x => x.id === pageId); if (!p) return;
+  const work = (p.ov || []).map(o => ({ ...o }));
+  let cur = -1;
+  if (mode === 'sig' && add && store.activeSig) { work.push({ type: 'sig', sig: store.activeSig, ...NEW_SIG }); cur = work.length - 1; }
+  const others = alsoIds.filter(id => id !== pageId);
+  const base = await pageToCanvas(p, 120, { overlays: false });
+  const ratio = base.height / base.width; // cao / rộng
+  const st = { mode, textColor: getSetting('ed.textColor', 'black'), font: getSetting('ed.font', 'sans'), inkColor: getSetting('ed.inkColor', 'blue'), inkW: +getSetting('ed.inkW', 3), stampColor: getSetting('ed.stampColor', 'red'), stampDate: getSetting('ed.stampDate', true) };
+
+  const sh = openSheet({ title: t('ed.title2', { n: store.pages.indexOf(p) + 1 }), wide: true, html: `
+    <div class="sig-layout">
+      <div class="stage"><div class="paper" data-mode="${mode}"><canvas class="ink-layer" hidden></canvas></div></div>
+      <div class="sig-side">
+        <div class="ed-modes" role="toolbar">${MODES.map(([m, i]) => `<button data-m="${m}" title="${esc(t('ed.m.' + m))}"><span aria-hidden="true">${i}</span><small>${t('ed.m.' + m)}</small></button>`).join('')}</div>
+        <div data-panel="sig">
+          <div class="need-sig" data-need hidden>
+            <p>${t('ed.noSig')}</p>
+            <div class="row"><button class="primary" data-mk="photo">📷 ${t('sign.photo')}</button><button class="primary" data-mk="draw">✎ ${t('sign.draw')}</button></div>
+            <input type="file" accept="image/*" hidden data-mkfile>
+          </div>
+          <button data-add>＋ ${t('ed.add')}</button>
+        </div>
+        <div data-panel="text">
+          <textarea data-newtext rows="2" placeholder="${esc(t('ed.textPh'))}"></textarea>
+          <div class="row"><select data-font><option value="sans">${t('ed.f.sans')}</option><option value="serif">${t('ed.f.serif')}</option><option value="hand">${t('ed.f.hand')}</option></select></div>
+          <div class="swatches">${colorChips('tc', st.textColor)}</div>
+          <p class="hint">${t('ed.textHint')}</p>
+        </div>
+        <div data-panel="draw">
+          <div class="swatches">${colorChips('ic', st.inkColor)}</div>
+          <label class="f">${t('ed.inkW')}<input type="range" min="1" max="10" data-inkw></label>
+          <p class="hint">${t('ed.drawHint')}</p>
+        </div>
+        <div data-panel="rect"><p class="hint" data-recthint></p></div>
+        <div data-panel="stamp">
+          <div class="stamps">${(STAMPS[getLang()] || STAMPS.en).map(s => `<button data-stamp="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+          <div class="row"><input type="text" data-stamptext placeholder="${esc(t('ed.stampPh'))}"><button data-stampcustom>＋</button></div>
+          <label class="chk"><input type="checkbox" data-stampdate> ${t('ed.stampDate')}</label>
+          <div class="swatches">${colorChips('sc', st.stampColor)}</div>
+        </div>
+        <div class="sig-ctl" data-ctl hidden>
+          <textarea data-edittext rows="2" hidden></textarea>
+          <label class="f" data-only="img">${t('ed.angle')} <output data-o="angle"></output><input type="range" min="-30" max="30" step="1" data-k="angle"></label>
+          <label class="f">${t('ed.opacity')} <output data-o="opacity"></output><input type="range" min="10" max="100" step="1" data-k="opacity"></label>
+          <label class="f" data-only="img">${t('ed.size')} <output data-o="w"></output><input type="range" min="2" max="90" step="1" data-k="w"></label>
+          <button data-del>✕ ${t('ed.delItem')}</button>
+        </div>
+        ${others.length ? `<label class="chk"><input type="checkbox" data-all checked> ${t('ed.all', { n: others.length })}</label>` : ''}
+        <span class="grow"></span>
+        <div class="row ed-actions"><button data-close>${t('ed.cancel')}</button><button data-ok>${t('ed.ok')}</button><button class="primary" data-oksave>⤓ ${t('ed.okSave')}</button></div>
+      </div>
+    </div>` });
+  const $ = q => sh.$(q), $$ = q => sh.$$(q);
+  const paper = $('.paper'), stage = $('.stage'), ink = $('.ink-layer');
+  base.className = 'base'; paper.prepend(base);
+  const fit = () => {
+    const r = stage.getBoundingClientRect(), k = Math.min(r.width / base.width, r.height / base.height);
+    paper.style.width = base.width * k + 'px'; paper.style.height = base.height * k + 'px';
+  };
+  const ro = new ResizeObserver(fit); ro.observe(stage);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const sigOf = o => o.type === 'sig' ? store.signatures.get(o.sig) : null;
+
+  // ---------- vẽ các lớp phủ ----------
+  const place = (el, o) => {
+    el.style.left = o.cx * 100 + '%'; el.style.top = o.cy * 100 + '%'; el.style.width = o.w * 100 + '%';
+    if (o.type === 'rect') el.style.height = o.h * 100 + '%';
+    el.style.transform = `translate(-50%,-50%) rotate(${o.angle || 0}deg)`;
+    el.style.opacity = o.opacity ?? (o.type === 'rect' ? RECT_STYLE[o.mode].opacity : .95);
+  };
+  const draw = () => {
+    paper.querySelectorAll('.ov').forEach(n => n.remove());
+    work.forEach((o, i) => {
+      const el = document.createElement('div');
+      el.className = 'ov' + (i === cur ? ' on' : '') + (o.type === 'rect' ? ' rect ' + o.mode : ''); el.dataset.i = i;
+      if (o.type === 'rect') el.style.background = RECT_STYLE[o.mode].css;
+      else { const s = sigOf(o); if (!s) return; el.innerHTML = `<img src="${s.url}" alt="" draggable="false">`; }
+      el.insertAdjacentHTML('beforeend', `<span class="hdl" title="${esc(t('ed.resize'))}"></span>`);
+      place(el, o); paper.appendChild(el);
+    });
+    const o = work[cur];
+    $('[data-ctl]').hidden = !o;
+    if (o) {
+      const img = o.type !== 'rect', s = sigOf(o);
+      $$('[data-only="img"]').forEach(x => { x.hidden = !img; });
+      const editable = s && (s.kind === 'text' || s.kind === 'stamp') && s.text != null;
+      $('[data-edittext]').hidden = !editable;
+      if (editable && document.activeElement !== $('[data-edittext]')) $('[data-edittext]').value = s.text;
+      const v = { angle: o.angle || 0, opacity: Math.round((o.opacity ?? (img ? .95 : RECT_STYLE[o.mode].opacity)) * 100), w: Math.round(o.w * 100) };
+      for (const k in v) { $(`[data-k="${k}"]`).value = v[k]; $(`[data-o="${k}"]`).textContent = k === 'angle' ? v[k] + '°' : v[k] + '%'; }
+    }
+  };
+
+  // ---------- chọn công cụ ----------
+  const setMode = m => {
+    st.mode = m; paper.dataset.mode = m;
+    $$('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    $$('[data-panel]').forEach(x => { x.hidden = !(x.dataset.panel === m || (x.dataset.panel === 'rect' && RECT_MODES.has(m))); });
+    if (RECT_MODES.has(m)) $('[data-recthint]').textContent = t('ed.rectHint.' + m);
+    if (m === 'sig') showNeed(!store.activeSig);
+  };
+  $('.ed-modes').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m) setMode(m); };
+
+  // ---------- chữ ký ----------
+  const addCurrent = () => {
+    if (!store.activeSig) { showNeed(true); return; }
+    work.push({ type: 'sig', sig: store.activeSig, ...NEW_SIG, cy: NEW_SIG.cy - .06 * (work.length % 4) });
+    cur = work.length - 1; showNeed(false); draw();
+  };
+  const showNeed = on => { $('[data-need]').hidden = !on; $('[data-add]').hidden = on; };
+  $('[data-add]').onclick = addCurrent;
+  const mkFile = $('[data-mkfile]');
+  $('[data-mk="photo"]').onclick = () => mkFile.click();
+  $('[data-mk="draw"]').onclick = () => openSigPad(addCurrent);
+  mkFile.onchange = async () => {
+    const f = mkFile.files[0]; mkFile.value = ''; if (!f) return;
+    await run(t('sign.busy'), async () => { await addSignatureFromFile(f); addCurrent(); });
+  };
+
+  // ---------- chữ ----------
+  $('[data-font]').value = st.font;
+  $('[data-font]').onchange = e => { st.font = e.target.value; setSetting('ed.font', st.font); };
+  const pickChip = (attr, key, setting) => e => {
+    const v = e.target.closest(`[data-${attr}]`)?.dataset[attr]; if (!v) return;
+    st[key] = v; setSetting(setting, v);
+    e.currentTarget.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
+  };
+  $('[data-panel="text"] .swatches').onclick = pickChip('tc', 'textColor', 'ed.textColor');
+  $('[data-panel="draw"] .swatches').onclick = pickChip('ic', 'inkColor', 'ed.inkColor');
+  $('[data-panel="stamp"] .swatches').onclick = pickChip('sc', 'stampColor', 'ed.stampColor');
+  $('[data-inkw]').value = st.inkW; $('[data-inkw]').oninput = e => { st.inkW = +e.target.value; setSetting('ed.inkW', st.inkW); };
+
+  const TEXT_H = .026; // chiều cao 1 dòng chữ so với trang
+  async function addText(cx, cy) {
+    const text = $('[data-newtext]').value.trim() || t('ed.textDefault');
+    const id = await makeTextImage(text, { font: st.font, color: COLORS[st.textColor] });
+    const s = store.signatures.get(id), lines = text.split('\n').length;
+    const w = Math.min(.9, TEXT_H * lines * ratio * s.aspect); // cao = TEXT_H × số dòng
+    work.push({ type: 'sig', sig: id, cx: clamp(cx + w / 2, w / 2, 1 - w / 2), cy, w, angle: 0, opacity: 1 });
+    cur = work.length - 1; draw(); setMode('select');
+  }
+  // sửa chữ của lớp phủ đang chọn: tạo ảnh mới, giữ nguyên chiều cao chữ
+  let editTimer;
+  $('[data-edittext]').addEventListener('input', e => {
+    clearTimeout(editTimer);
+    editTimer = setTimeout(async () => {
+      const o = work[cur], s = sigOf(o), text = e.target.value.trim(); if (!s || !text) return;
+      const id = await makeTextImage(text, s.style || {}), n = store.signatures.get(id);
+      o.w = Math.min(.95, o.w * n.aspect / s.aspect); o.sig = id; draw();
+    }, 300);
+  });
+
+  // ---------- con dấu ----------
+  $('[data-stampdate]').checked = st.stampDate;
+  $('[data-stampdate]').onchange = e => { st.stampDate = e.target.checked; setSetting('ed.stampDate', st.stampDate); };
+  async function addStamp(label) {
+    const text = st.stampDate ? `${label}\n${today()}` : label;
+    const id = await makeTextImage(text, { stamp: true, kind: 'stamp', color: COLORS[st.stampColor] });
+    work.push({ type: 'sig', sig: id, cx: .5, cy: .3, w: .32, angle: -8, opacity: .85 });
+    cur = work.length - 1; draw(); setMode('select');
+  }
+  $('.stamps').onclick = e => { const s = e.target.closest('[data-stamp]')?.dataset.stamp; if (s) addStamp(s); };
+  $('[data-stampcustom]').onclick = () => { const v = $('[data-stamptext]').value.trim(); if (v) addStamp(v.toUpperCase()); };
+
+  // ---------- con trỏ trên trang ----------
+  let drag = null, stroke = null;
+  const rel = e => { const r = paper.getBoundingClientRect(); return { r, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+
+  paper.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.ov'), m = st.mode;
+    e.preventDefault(); paper.setPointerCapture(e.pointerId);
+    if (m === 'draw') { // vẽ tay: nét vẽ trên lớp canvas phủ kín trang
+      ink.hidden = false; ink.width = base.width; ink.height = base.height;
+      const g = ink.getContext('2d'); g.clearRect(0, 0, ink.width, ink.height);
+      g.strokeStyle = COLORS[st.inkColor]; g.lineCap = g.lineJoin = 'round'; g.lineWidth = st.inkW * base.width / 600;
+      const { x, y } = rel(e); stroke = { pts: [[x * ink.width, y * ink.height]], g };
+      return;
+    }
+    if (el) { // chọn / kéo / đổi cỡ lớp phủ có sẵn
+      cur = +el.dataset.i; const o = work[cur], { r } = rel(e);
+      const cxp = r.left + o.cx * r.width, cyp = r.top + o.cy * r.height;
+      drag = { mode: e.target.classList.contains('hdl') ? 'size' : 'move', x: e.clientX, y: e.clientY, o: { ...o }, r, d0: Math.hypot(e.clientX - cxp, e.clientY - cyp) || 1, cxp, cyp };
+      draw(); return;
+    }
+    const { x, y, r } = rel(e);
+    if (RECT_MODES.has(m)) { // tạo ô mới bằng cách kéo
+      work.push({ type: 'rect', mode: m, cx: x, cy: y, w: 0, h: 0 }); cur = work.length - 1;
+      drag = { mode: 'new', x0: x, y0: y, r }; draw(); return;
+    }
+    if (m === 'text') { addText(x, y); return; }
+    cur = -1; draw();
+  });
+
+  paper.addEventListener('pointermove', e => {
+    if (stroke) {
+      const { x, y } = rel(e), pt = [x * ink.width, y * ink.height], last = stroke.pts[stroke.pts.length - 1];
+      stroke.g.beginPath(); stroke.g.moveTo(...last); stroke.g.lineTo(...pt); stroke.g.stroke(); stroke.pts.push(pt);
+      return;
+    }
+    if (!drag) return;
+    const o = work[cur], { r } = drag;
+    if (drag.mode === 'new') {
+      const { x, y } = rel(e);
+      o.cx = (drag.x0 + x) / 2; o.cy = (drag.y0 + y) / 2; o.w = Math.abs(x - drag.x0); o.h = Math.abs(y - drag.y0);
+    } else if (drag.mode === 'move') {
+      o.cx = clamp(drag.o.cx + (e.clientX - drag.x) / r.width, 0, 1);
+      o.cy = clamp(drag.o.cy + (e.clientY - drag.y) / r.height, 0, 1);
+    } else if (o.type === 'rect') { // ô chữ nhật: đổi rộng và cao riêng
+      o.w = clamp(Math.abs(e.clientX - drag.cxp) * 2 / r.width, .01, 1);
+      o.h = clamp(Math.abs(e.clientY - drag.cyp) * 2 / r.height, .005, 1);
+    } else o.w = clamp(drag.o.w * Math.hypot(e.clientX - drag.cxp, e.clientY - drag.cyp) / drag.d0, .02, .95);
+    place(paper.querySelector(`.ov[data-i="${cur}"]`), o);
+  });
+
+  const up = () => {
+    if (stroke) { finishStroke(); return; }
+    if (drag?.mode === 'new') {
+      const o = work[cur];
+      if (o.w < .008 || o.h < .004) { work.splice(cur, 1); cur = -1; } // chỉ là một cú chạm
+    }
+    drag = null; draw();
+  };
+  paper.addEventListener('pointerup', up); paper.addEventListener('pointercancel', up);
+
+  function finishStroke() {
+    const pts = stroke.pts, lw = stroke.g.lineWidth; stroke = null;
+    ink.hidden = true;
+    if (pts.length < 2) return;
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), pad = lw * 2;
+    const x0 = Math.max(0, Math.min(...xs) - pad), y0 = Math.max(0, Math.min(...ys) - pad);
+    const x1 = Math.min(ink.width, Math.max(...xs) + pad), y1 = Math.min(ink.height, Math.max(...ys) + pad);
+    const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(x1 - x0)); c.height = Math.max(2, Math.round(y1 - y0));
+    c.getContext('2d').drawImage(ink, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    const id = registerInkImage(c);
+    work.push({ type: 'sig', sig: id, cx: (x0 + x1) / 2 / ink.width, cy: (y0 + y1) / 2 / ink.height, w: (x1 - x0) / ink.width, angle: 0, opacity: 1 });
+    cur = -1; draw();
+  }
+
+  // ---------- điều chỉnh lớp phủ đang chọn ----------
+  $('[data-ctl]').addEventListener('input', e => {
+    const k = e.target.dataset.k; if (!k || cur < 0) return;
+    const v = +e.target.value, o = work[cur];
+    if (k === 'angle') o.angle = v; else if (k === 'opacity') o.opacity = v / 100; else o.w = v / 100;
+    place(paper.querySelector(`.ov[data-i="${cur}"]`), o);
+    $(`[data-o="${k}"]`).textContent = k === 'angle' ? v + '°' : v + '%';
+  });
+  $('[data-del]').onclick = () => { if (cur >= 0) { work.splice(cur, 1); cur = -1; draw(); } };
+  sh.el.addEventListener('keydown', e => {
+    if (cur < 0 || e.target.matches('input, textarea, select')) return;
+    const o = work[cur], d = e.shiftKey ? .02 : .004;
+    const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+    if (mv) { e.preventDefault(); o.cx = clamp(o.cx + mv[0], 0, 1); o.cy = clamp(o.cy + mv[1], 0, 1); draw(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); work.splice(cur, 1); cur = -1; draw(); }
+  });
+  sh.el.tabIndex = -1; sh.el.focus();
+
+  // ---------- xong ----------
+  const finish = async save => {
+    const all = sh.$('[data-all]')?.checked ? others : [];
+    const hasSig = work.some(o => { const s = sigOf(o); return s && (s.kind === undefined || s.kind === 'sig'); });
+    commit(s => { for (const q of s.pages) if (q.id === pageId || all.includes(q.id)) q.ov = work.map(o => ({ ...o })); });
+    ro.disconnect(); sh.close();
+    if (save) await saveAllPdf();
+    else if (work.some(o => o.type === 'rect' && o.mode === 'redact')) toast(t('ed.redactNote'), 7000);
+    else toast(hasSig ? t('ed.signed', { n: 1 + all.length }) : work.length ? t('ed.saved') : t('ed.removed'), 6000);
+  };
+  $('[data-ok]').onclick = () => finish(false);
+  $('[data-oksave]').onclick = () => finish(true);
+
+  setMode(mode); fit(); draw();
+}

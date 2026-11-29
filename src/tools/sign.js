@@ -3,7 +3,7 @@ import { addSignatureFromFile, reprocess, removeSignature } from '../core/signat
 import { subscribe, getSetting, setSetting } from '../core/store.js';
 import { t } from '../core/i18n.js';
 import { openSigPad } from '../ui/sig-pad.js';
-import { openSigEditor } from '../ui/sig-editor.js';
+import { openSigEditor } from '../ui/page-editor.js';
 import { openAutoSign } from '../ui/autosign.js';
 
 export default {
