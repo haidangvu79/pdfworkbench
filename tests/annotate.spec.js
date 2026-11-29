@@ -46,3 +46,17 @@ test('redaction really removes the hidden text', async ({ page }) => {
   expect(await pageText(out.bytes, 1)).toBe('');                     // trang đã thành ảnh: không còn chữ nào
   expect(await pageText(out.bytes, 0)).toContain('CONTRAT');         // trang khác giữ nguyên
 });
+
+test('detects and blacks out sensitive data', async ({ page }) => {
+  await addFiles(page, 'sensitive.pdf');
+  await page.locator('#redact summary').click();
+  await page.fill('#redact [data-opt=terms]', 'Dupont');
+  await page.click('#redact [data-action=scan]');
+  const rows = page.locator('#redact [data-list] .chk');
+  await expect(rows).toHaveCount(8);   // 2 IBAN (cả số gõ nhầm), NIR, thẻ, email, 2 SĐT, "Dupont"
+  const kinds = await rows.locator('em').allTextContents();
+  expect(kinds.sort()).toEqual(['Card numbers', 'Custom', 'E-mails', 'IBAN', 'IBAN', 'Phone numbers', 'Phone numbers', 'Social security no. (FR)'].sort());
+  await page.click('#redact [data-apply]');
+  const out = await download(page, () => page.click('[data-act=save]'));
+  expect(await pageText(out.bytes, 0)).toBe('');
+});

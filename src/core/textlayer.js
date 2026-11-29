@@ -59,4 +59,29 @@ export function toDesk(r, rot) {
 }
 
 /** So khớp không dấu, không phân biệt hoa thường (đ -> d). */
-export const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); // giữ nguyên độ dài chuỗi
+
+// Vị trí tương đối của ký tự thứ i trong dòng: đo bằng độ rộng chữ thật (dấu chấm hẹp hơn chữ cái nhiều)
+let ctx2d = null;
+function frac(str, i) {
+  ctx2d ??= document.createElement('canvas').getContext('2d');
+  ctx2d.font = '20px Helvetica, Arial, sans-serif';
+  const full = ctx2d.measureText(str).width;
+  return full ? ctx2d.measureText(str.slice(0, i)).width / full : i / str.length;
+}
+
+/** Toạ độ x (khung trang gốc, 0..1) của ký tự thứ i trong dòng.
+ *  Dòng từ OCR có vị trí từng từ -> chính xác; dòng từ PDF -> ước theo độ rộng chữ. */
+export function xAt(l, i) {
+  if (l.words?.length) {
+    let off = 0;
+    for (const w of l.words) {
+      const start = l.str.indexOf(w.str, off);
+      if (start < 0) break;
+      if (i <= start + w.str.length) return w.x + w.w * frac(w.str, Math.max(0, i - start));
+      off = start + w.str.length;
+    }
+  }
+  return l.x + l.w * frac(l.str, i);
+}
+

@@ -8,5 +8,6 @@ import sign from './sign.js';
 import scan from './scan.js';
 import find from './find.js';
 import annotate from './annotate.js';
+import redact from './redact.js';
 
-export const tools = [merge, split, sign, annotate, find, scan, img2pdf, pdf2img];
+export const tools = [merge, split, sign, annotate, redact, find, scan, img2pdf, pdf2img];

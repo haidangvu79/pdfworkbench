@@ -8,6 +8,13 @@ export const LANGS = [['en', 'English'], ['fr', 'Français'], ['vi', 'Tiếng Vi
 const dict = {
   en: {
     'app.pre': 'PDF', 'app.word': 'Workbench',
+    'redact.title': 'Hide sensitive data', 'redact.desc': 'Find and black out IBAN, social security no., cards, e-mails, phones…',
+    'red.c.iban': 'IBAN', 'red.c.nir': 'Social security no. (FR)', 'red.c.card': 'Card numbers', 'red.c.email': 'E-mails', 'red.c.phone': 'Phone numbers', 'red.c.date': 'Dates', 'red.c.custom': 'Custom',
+    'red.terms': 'Also hide these words', 'red.termsPh': 'e.g. a name, an address — separated by commas', 'red.scan': 'Find sensitive data', 'red.scanning': 'Searching…',
+    'red.found': p => `Found ${p.n} item${p.n === 1 ? '' : 's'}. Untick what should stay visible:`, 'red.none': 'Nothing found.',
+    'red.noText': p => `${p.n} page${p.n === 1 ? ' has' : 's have'} no text — run OCR first to check them.`,
+    'red.apply': 'Black out the ticked items', 'red.done': p => `${p.n} area${p.n === 1 ? '' : 's'} blacked out — check them with ✎ Edit page, then ⤓ Save PDF (those pages become images).`,
+    'red.hint': 'Detection helps but can miss things: always check the pages. For anything else, use Annotate → Redact.',
     'annotate.title': 'Annotate', 'annotate.desc': 'Text, highlight, drawing, stamps, white-out, redaction', 'annotate.hint': 'Select a page first. Everything stays editable until you save the PDF.', 'act.edit': 'Edit page', 'act.edit.t': 'Annotate / sign the selected page',
     'ed.title2': 'Edit page {n}', 'ed.m.select': 'Select', 'ed.m.sig': 'Signature', 'ed.m.text': 'Text', 'ed.m.highlight': 'Highlight', 'ed.m.draw': 'Draw',
     'ed.m.white': 'White-out', 'ed.m.redact': 'Redact', 'ed.m.stamp': 'Stamp',
@@ -156,6 +163,13 @@ const dict = {
 
   fr: {
     'app.pre': 'Atelier', 'app.word': 'PDF',
+    'redact.title': 'Masquer les données sensibles', 'redact.desc': 'Trouver et caviarder IBAN, n° de sécu, cartes, e-mails, téléphones…',
+    'red.c.iban': 'IBAN', 'red.c.nir': 'N° de sécurité sociale', 'red.c.card': 'Numéros de carte', 'red.c.email': 'E-mails', 'red.c.phone': 'Téléphones', 'red.c.date': 'Dates', 'red.c.custom': 'Personnalisé',
+    'red.terms': 'Masquer aussi ces mots', 'red.termsPh': 'ex. un nom, une adresse — séparés par des virgules', 'red.scan': 'Chercher les données sensibles', 'red.scanning': 'Recherche…',
+    'red.found': p => `${p.n} élément${p.n > 1 ? 's' : ''} trouvé${p.n > 1 ? 's' : ''}. Décochez ce qui doit rester visible :`, 'red.none': 'Rien trouvé.',
+    'red.noText': p => `${p.n} page${p.n > 1 ? 's' : ''} sans texte — lancez d’abord l’OCR pour les vérifier.`,
+    'red.apply': 'Caviarder les éléments cochés', 'red.done': p => `${p.n} zone${p.n > 1 ? 's' : ''} caviardée${p.n > 1 ? 's' : ''} — vérifiez avec ✎ Modifier la page, puis ⤓ Enregistrer (ces pages deviennent des images).`,
+    'red.hint': 'La détection aide mais peut oublier des éléments : vérifiez toujours les pages. Pour le reste, utilisez Annoter → Caviarder.',
     'annotate.title': 'Annoter', 'annotate.desc': 'Texte, surlignage, dessin, tampons, blanc, caviardage', 'annotate.hint': 'Sélectionnez d’abord une page. Tout reste modifiable jusqu’à l’enregistrement du PDF.', 'act.edit': 'Modifier la page', 'act.edit.t': 'Annoter / signer la page sélectionnée',
     'ed.title2': 'Modifier la page {n}', 'ed.m.select': 'Sélection', 'ed.m.sig': 'Signature', 'ed.m.text': 'Texte', 'ed.m.highlight': 'Surligner', 'ed.m.draw': 'Dessin',
     'ed.m.white': 'Blanc', 'ed.m.redact': 'Caviarder', 'ed.m.stamp': 'Tampon',
@@ -293,6 +307,13 @@ const dict = {
 
   vi: {
     'app.pre': 'PDF', 'app.word': 'Bàn Làm Việc',
+    'redact.title': 'Che thông tin nhạy cảm', 'redact.desc': 'Tìm và che đen IBAN, số sécu, số thẻ, email, số điện thoại…',
+    'red.c.iban': 'IBAN', 'red.c.nir': 'Số sécu (Pháp)', 'red.c.card': 'Số thẻ', 'red.c.email': 'Email', 'red.c.phone': 'Số điện thoại', 'red.c.date': 'Ngày tháng', 'red.c.custom': 'Tuỳ chọn',
+    'red.terms': 'Che thêm các từ này', 'red.termsPh': 'vd: họ tên, địa chỉ — cách nhau bằng dấu phẩy', 'red.scan': 'Tìm thông tin nhạy cảm', 'red.scanning': 'Đang tìm…',
+    'red.found': 'Tìm thấy {n} mục. Bỏ chọn những mục cần giữ lại:', 'red.none': 'Không tìm thấy gì.',
+    'red.noText': '{n} trang chưa có chữ — chạy OCR trước để kiểm tra các trang đó.',
+    'red.apply': 'Che đen các mục đã chọn', 'red.done': 'Đã che {n} vùng — kiểm tra lại bằng ✎ Sửa trang, rồi ⤓ Lưu PDF (các trang đó sẽ thành ảnh).',
+    'red.hint': 'Tự dò chỉ là hỗ trợ, có thể sót: luôn xem lại các trang. Chỗ khác thì dùng Chú thích → Che đen.',
     'annotate.title': 'Chú thích', 'annotate.desc': 'Chữ, tô sáng, vẽ tay, con dấu, che trắng, che đen', 'annotate.hint': 'Chọn một trang trước. Mọi thứ vẫn sửa được cho tới khi lưu PDF.', 'act.edit': 'Sửa trang', 'act.edit.t': 'Chú thích / ký trang đang chọn',
     'ed.title2': 'Chỉnh sửa trang {n}', 'ed.m.select': 'Chọn', 'ed.m.sig': 'Chữ ký', 'ed.m.text': 'Chữ', 'ed.m.highlight': 'Tô sáng', 'ed.m.draw': 'Vẽ tay',
     'ed.m.white': 'Che trắng', 'ed.m.redact': 'Che đen', 'ed.m.stamp': 'Con dấu',

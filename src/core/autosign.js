@@ -1,20 +1,11 @@
 // Ký tự động: tìm chỗ ký trong văn bản (lớp chữ PDF hoặc OCR) rồi đề xuất cách đặt
 //   chữ ký + lời ghi ("Lu et approuvé") + "Fait à <nơi>, le <ngày>"  — đúng thói quen giấy tờ ở Pháp.
 import { store } from './store.js';
-import { pageLines, toDesk, fold } from './textlayer.js';
+import { pageLines, toDesk, fold, xAt } from './textlayer.js';
 
 const SIGN_RE = /(signature|\bsigne\b|signataire|chu ky|ky ten|ky va ghi|ky, ghi|signed by|sign here|\bsign\b)/;
 const FAITA_RE = /\bfait\s*a(?![a-z])/; // chịu được OCR dính chữ: "Faita…"
 const LE_RE = /\ble\b/;
-
-// Vị trí tương đối của ký tự thứ i trong dòng: đo bằng độ rộng chữ thật (dấu chấm hẹp hơn chữ cái nhiều)
-let ctx2d = null;
-function frac(str, i) {
-  ctx2d ??= document.createElement('canvas').getContext('2d');
-  ctx2d.font = '20px Helvetica, Arial, sans-serif';
-  const full = ctx2d.measureText(str).width;
-  return full ? ctx2d.measureText(str.slice(0, i)).width / full : i / str.length;
-}
 
 /** Tỉ lệ cao/rộng của trang như đang hiển thị trên bàn. */
 export async function pageAspect(p) {
@@ -26,21 +17,6 @@ export async function pageAspect(p) {
   }
   const r = s.kind === 'image' ? s.h / s.w : 842 / 595;
   return side ? 1 / r : r;
-}
-
-/** Toạ độ x (khung trang gốc, 0..1) của ký tự thứ i trong dòng.
- *  Dòng từ OCR có vị trí từng từ -> chính xác; dòng từ PDF -> ước theo độ rộng chữ. */
-function xAt(l, i) {
-  if (l.words?.length) {
-    let off = 0;
-    for (const w of l.words) {
-      const start = l.str.indexOf(w.str, off);
-      if (start < 0) break;
-      if (i <= start + w.str.length) return w.x + w.w * frac(w.str, Math.max(0, i - start));
-      off = start + w.str.length;
-    }
-  }
-  return l.x + l.w * frac(l.str, i);
 }
 
 const FR_DOC = /(fait a|lu et approuve|signature du|le bailleur|le locataire|precede|soussigne)/;
