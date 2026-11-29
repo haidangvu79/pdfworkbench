@@ -1,0 +1,31 @@
+import './style.css';
+import '@fontsource/dancing-script/400.css'; // chữ viết tay cho "Lu et approuvé", "Fait à…"
+import './core/pdfjs.js';
+import { LANGS, getLang, setLang, onLangChange, applyStatic, t } from './core/i18n.js';
+import { mountDesk, addFiles } from './ui/desk.js';
+import { mountToolbar } from './ui/toolbar.js';
+import { mountPanel } from './ui/panel.js';
+import { mountMobile } from './ui/mobile.js';
+import { mountSaver } from './ui/save.js';
+import { toast } from './ui/feedback.js';
+import { setupPwa } from './core/pwa.js';
+import { emit } from './core/store.js';
+import { mountHistory } from './ui/history.js';
+
+// Chọn ngôn ngữ (nhớ trong cài đặt; mặc định tiếng Anh)
+const sel = document.getElementById('lang');
+sel.innerHTML = LANGS.map(([code, name]) => `<option value="${code}">${name}</option>`).join('');
+sel.value = getLang();
+sel.addEventListener('change', () => setLang(sel.value));
+const applyChrome = () => { applyStatic(); document.title = t('app.pre') + ' ' + t('app.word'); };
+onLangChange(applyChrome);
+applyChrome();
+
+mountDesk();
+mountToolbar();
+mountPanel();
+mountMobile();
+mountSaver();
+setupPwa({ onSharedFiles: addFiles, toast });
+emit();
+mountHistory(); // lịch sử phiên + thư viện chữ ký đã nhớ (chạy nền)

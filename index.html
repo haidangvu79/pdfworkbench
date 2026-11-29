@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Workbench</title>
+</head>
+<body>
+<header>
+  <h1><span data-i18n="app.pre">PDF</span> <b data-i18n="app.word">Workbench</b></h1>
+  <button id="bAdd" class="primary" data-i18n-title="add.title">＋ <span data-i18n="add.btn">Add files</span></button>
+  <input id="fileIn" type="file" multiple hidden>
+  <span class="sep"></span>
+  <nav id="actions" class="actions" aria-label="Page actions"></nav>
+  <span class="grow"></span>
+  <span id="stat" class="info"></span>
+  <nav id="actionsEnd" class="actions"></nav>
+  <button id="bInstall" hidden></button>
+  <select id="lang" class="lang" data-i18n-title="lang.label"></select>
+</header>
+<main>
+  <div id="desk">
+    <div id="empty"><div>
+      <div class="stack"><i></i><i></i><i></i></div>
+      <h2 data-i18n="empty.title"></h2>
+      <p data-i18n="empty.desc"></p>
+      <p class="empty-btns"><button id="bAdd2" class="primary" data-i18n="empty.choose"></button><button id="bScan2">📷 <span data-i18n="empty.scan"></span></button></p>
+    </div></div>
+    <div id="grid" role="listbox" aria-multiselectable="true"></div>
+  </div>
+  <aside id="panel"></aside>
+</main>
+<div id="toast" role="status"></div>
+<div id="busy"><div id="busyMsg"></div></div>
+<div id="modal"><div><img id="mImg" alt=""><p id="mCap"></p></div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

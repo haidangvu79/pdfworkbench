@@ -1,0 +1,45 @@
+// Thao tác trên trang (thanh công cụ + phím tắt). Thêm thao tác mới = thêm một mục.
+// label / title là KHOÁ dịch trong core/i18n.js.
+import { store, commit, update, undo, redo, canUndo, canRedo, hasPages, hasSelection, newPageId } from '../core/store.js';
+import { blankSourceId } from '../core/importers.js';
+import { toast } from './feedback.js';
+import { t } from '../core/i18n.js';
+import { saveAllPdf } from './save-all.js';
+import { openScanner } from './scanner.js';
+import { openHistory, startNewSession } from './history.js';
+
+const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) p.rot = ((p.rot + d) % 360 + 360) % 360; }));
+const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.id) ? i : m, store.pages.length - 1);
+
+export const actions = [
+  { id: 'scan', icon: '📷', label: 'act.scan', title: 'act.scan.t', enabled: () => true, run: openScanner },
+  { id: 'history', icon: '🕘', label: 'act.history', title: 'act.history.t', enabled: () => true, run: openHistory, sepAfter: true },
+  { id: 'undo', icon: '↶', label: 'act.undo', iconOnly: true, keys: ['ctrl+z'], enabled: canUndo, run: undo },
+  { id: 'redo', icon: '↷', label: 'act.redo', iconOnly: true, keys: ['ctrl+y', 'ctrl+shift+z'], enabled: canRedo, run: redo, sepAfter: true },
+  { id: 'all', icon: '☐', label: 'act.all', title: 'act.all.t', keys: ['ctrl+a'], enabled: hasPages,
+    run: () => update(s => s.pages.forEach(p => s.sel.add(p.id))) },
+  { id: 'rotl', icon: '⟲', label: 'act.rotl', keys: ['shift+r'], enabled: hasSelection, run: () => rotate(-90) },
+  { id: 'rotr', icon: '⟳', label: 'act.rotr', keys: ['r'], enabled: hasSelection, run: () => rotate(90) },
+  { id: 'dup', icon: '⧉', label: 'act.dup', title: 'act.dup.t', keys: ['ctrl+d'], enabled: hasSelection,
+    run: () => commit(s => {
+      const copies = s.pages.filter(p => s.sel.has(p.id)).map(p => ({ ...p, id: newPageId(), ov: p.ov?.map(o => ({ ...o })) }));
+      s.pages.splice(lastSelectedIndex() + 1, 0, ...copies);
+      s.sel = new Set(copies.map(p => p.id));
+    }) },
+  { id: 'del', icon: '✕', label: 'act.del', title: 'act.del.t', keys: ['delete', 'backspace'], enabled: hasSelection,
+    run: () => commit(s => { s.pages = s.pages.filter(p => !s.sel.has(p.id)); }) },
+  { id: 'blank', icon: '▭', label: 'act.blank', title: 'act.blank.t', enabled: () => true,
+    run: () => {
+      const np = { id: newPageId(), src: blankSourceId(), idx: 0, rot: 0 };
+      commit(s => { s.pages.splice(lastSelectedIndex() + 1, 0, np); s.sel = new Set([np.id]); });
+    } },
+  { id: 'rev', icon: '⇅', label: 'act.rev', title: 'act.rev.t', enabled: hasPages, run: () => commit(s => s.pages.reverse()) },
+  { id: 'clear', icon: '⌫', label: 'act.clear', title: 'act.clear.t', end: true, enabled: hasPages,
+    run: () => { commit(s => { s.pages = []; }); startNewSession(); toast(t('act.cleared')); } },
+  { id: 'save', icon: '⤓', label: 'act.save', title: 'act.save.t', keys: ['ctrl+s'], end: true, primary: true, enabled: hasPages, run: saveAllPdf },
+];
+
+/** Chuỗi phím dạng "ctrl+shift+z" từ sự kiện bàn phím. */
+export function keyCombo(e) {
+  return [(e.ctrlKey || e.metaKey) && 'ctrl', e.shiftKey && 'shift', e.altKey && 'alt', e.key.toLowerCase()].filter(Boolean).join('+');
+}

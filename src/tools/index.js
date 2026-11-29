@@ -1,0 +1,11 @@
+// Danh sách công cụ hiện trong bảng bên phải, theo đúng thứ tự này.
+// Thêm tính năng mới: tạo file trong thư mục này rồi thêm vào mảng dưới.
+import merge from './merge.js';
+import split from './split.js';
+import img2pdf from './img2pdf.js';
+import pdf2img from './pdf2img.js';
+import sign from './sign.js';
+import scan from './scan.js';
+import find from './find.js';
+
+export const tools = [merge, split, sign, find, scan, img2pdf, pdf2img];

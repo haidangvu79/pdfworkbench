@@ -1,0 +1,75 @@
+# PDF Workbench
+
+Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file lên server. Có hai cách dùng: một file HTML duy nhất (mở bằng `file://`, chạy được trên máy không có mạng), hoặc PWA cài lên điện thoại và máy tính.
+
+**Tính năng:** ghép, tách, sắp xếp, xoay, nhân bản trang · ký tên (từ ảnh chụp hoặc vẽ tay, xử lý cho giống mực thật) · ký tự động ("Lu et approuvé", "Fait à …, le …") · scan giấy tờ bằng camera · OCR tiếng Việt, Pháp, Anh và tìm kiếm không dấu · chuyển ảnh ↔ PDF · lịch sử phiên làm việc · giao diện Anh, Pháp, Việt.
+
+## Bắt đầu
+
+```bash
+npm install
+npm run dev          # http://localhost:5173 — có hot reload
+npm run build        # dist/pdf-workbench-v<phiên bản>.html  (1 file, không có OCR)
+npm run build:pwa    # dist-pwa/  (PWA đầy đủ, có OCR) — đưa lên hosting tĩnh có HTTPS
+npm run lint         # ESLint
+npm test             # test end-to-end bằng Playwright (tự build bản PWA và chạy server)
+```
+
+Yêu cầu: Node 18 trở lên. Lần đầu chạy test cần cài trình duyệt cho Playwright: `npx playwright install chromium`.
+
+Với VS Code: mở thư mục này, cài các extension được gợi ý (ESLint, Playwright). `Ctrl+Shift+B` để chạy dev server; vào "Run and Debug" chọn **Debug app (Chrome)** để đặt breakpoint.
+
+## Phát hành
+
+- **Phiên bản:** sửa `"version"` trong `package.json`, ghi lại thay đổi vào `CHANGELOG.md`, rồi tạo tag `vX.Y.Z`.
+- **GitHub Actions:**
+  - `ci.yml`: chạy lint, build cả hai bản và chạy test cho mỗi lần push hoặc pull request. Bản build được đính kèm vào kết quả chạy (artifact).
+  - `pages.yml`: tự deploy bản PWA lên **GitHub Pages** mỗi khi push lên `main`. Để bật: vào Settings → Pages → Source: *GitHub Actions*. Khi đó link app có dạng `https://<user>.github.io/<repo>/`.
+- **Netlify:** vẫn dùng được, kéo thả thư mục `dist-pwa/` vào tab Deploys.
+
+## Cài lên điện thoại
+
+`dist-pwa/` gồm `index.html`, `sw.js` (service worker), `manifest.webmanifest` và các icon. Cần đưa lên một chỗ có **HTTPS**, vì service worker không chạy được với `file://`. Có 3 cách miễn phí:
+
+- **GitHub Pages:** tạo repo, đưa nội dung `dist-pwa/` lên, vào Settings → Pages → chọn nhánh.
+- **Cloudflare Pages:** Create project → Direct upload → kéo thư mục `dist-pwa`.
+- **Netlify:** kéo thư mục `dist-pwa` vào app.netlify.com/drop.
+
+Mở link trên điện thoại:
+
+- **Android (Chrome):** bấm nút "Cài app" trên thanh trên cùng, hoặc vào menu ⋮ → "Cài đặt ứng dụng". App cài xong còn hiện trong danh sách "Chia sẻ" của Android: chia sẻ một file PDF từ app khác là file mở thẳng trong app.
+- **iPhone (Safari):** bấm Chia sẻ → "Thêm vào MH chính". Lần đầu mở, app tự hiện hướng dẫn này một lần.
+
+Cách app hoạt động sau khi cài:
+
+- **Cập nhật và offline:** mở app khi có mạng thì luôn lấy bản mới nhất; khi mất mạng thì dùng bản đã lưu. Muốn phát hành bản mới, chỉ cần build lại rồi đưa lên đè thư mục cũ.
+- **Riêng tư:** file vẫn xử lý 100% trên máy, không có gì được tải lên server.
+- **Giao diện cảm ứng:**
+  - Chạm để chọn trang, có thể chọn nhiều trang.
+  - Nhấn giữ khoảng 0,35 giây rồi kéo để xếp lại; gần mép trên hoặc dưới thì bàn tự cuộn.
+  - Chạm đúp để xem lớn.
+  - Các công cụ nằm trong ngăn kéo, mở bằng nút "Công cụ".
+- **Lưu file:** trên điện thoại có Web Share, app hỏi "Chia sẻ / Lưu vào Tệp" hoặc "Tải về".
+- **Giới hạn bộ nhớ:** điện thoại chỉ giữ 250 thumbnail trong bộ nhớ, và app cảnh báo khi file lớn hơn 80 MB.
+
+Sau khi đã `npm install` một lần, máy chỉ cần Node 18+ để build. Lệnh build không cần mạng.
+
+## Giới hạn hiện tại
+
+- **PDF có mật khẩu:** loại cần mật khẩu để mở thì chưa hỗ trợ. Loại chỉ khoá chỉnh sửa (mật khẩu chủ sở hữu) thì mở được, nhưng các trang của nó được xuất dưới dạng ảnh, không chọn được chữ.
+- **Chữ ký:** là chữ ký hình ảnh (giống ký tay rồi scan), không phải chữ ký số có chứng thư. Chữ ký chỉ giữ trong phiên làm việc, không lưu lại.
+- **Nén:** chưa có nén lossless.
+- **Ảnh HEIC:** chỉ đọc được trên Safari.
+- **Hiệu năng:** pdf.js chạy trên luồng chính (để chạy được ở mọi nơi), nên với file vài trăm trang giao diện có thể khựng lúc vẽ thumbnail.
+- **Lưu file:** tải file về chỉ hoạt động khi mở bằng trình duyệt thật. Khung preview trong các ứng dụng khác thường chặn việc này.
+
+## Tài liệu
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cấu trúc mã nguồn, cách thêm tool, quy ước i18n, ghi chú kỹ thuật.
+- [docs/ROADMAP.md](docs/ROADMAP.md): các việc dự kiến làm tiếp.
+- [CHANGELOG.md](CHANGELOG.md): lịch sử các phiên bản.
+- [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): giấy phép của các thư viện và font đi kèm.
+
+## Giấy phép
+
+Chưa chọn giấy phép (`UNLICENSED`): mã nguồn thuộc quyền tác giả, chưa cho phép người khác dùng lại. Nếu muốn mở mã nguồn, hãy thêm file `LICENSE`, ví dụ MIT. Các thư viện bên thứ ba có giấy phép riêng, xem file THIRD_PARTY_LICENSES.md.

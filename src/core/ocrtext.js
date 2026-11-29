@@ -1,0 +1,34 @@
+// Lớp chữ ẩn cho trang đã OCR: chữ trong suốt đặt đúng vị trí từng từ, để PDF xuất ra
+// tìm kiếm / chọn / copy được. Font Noto Sans (có tiếng Việt), chỉ nhúng các ký tự dùng tới.
+import { degrees } from 'pdf-lib';
+import { toUser } from './overlays.js';
+
+let fontBytes = null;
+
+async function getFont(out) {
+  if (!out.__ocrFont) {
+    const fontkit = (await import('@pdf-lib/fontkit')).default;
+    out.registerFontkit(fontkit);
+    fontBytes ??= new Uint8Array(await (await fetch(new URL('./ocr/NotoSans-Regular.ttf', location.href))).arrayBuffer());
+    out.__ocrFont = await out.embedFont(fontBytes, { subset: true });
+  }
+  return out.__ocrFont;
+}
+
+/** frame: { box: {x,y,width,height} vùng nội dung (toạ độ PDF), R: góc xoay của nội dung } */
+export async function drawTextLayer(out, page, frame, lines) {
+  const font = await getFont(out), { box, R } = frame;
+  const W = box.width, H = box.height, [Dw, Dh] = R % 180 ? [H, W] : [W, H];
+  for (const line of lines) {
+    const words = line.words?.length ? line.words : [line];
+    words.forEach((wd, i) => {
+      const w = wd.w * Dw, h = wd.h * Dh, unit = font.widthOfTextAtSize(wd.str, 1);
+      if (!unit || w <= 0 || h <= 0) return;
+      const size = Math.min(h * 1.1, w / unit);
+      const [ux, uy] = toUser(wd.x * Dw, wd.y * Dh + h * .82, R, W, H);
+      const str = i < words.length - 1 ? wd.str + ' ' : wd.str; // dấu cách để công cụ đọc PDF tách từ
+      try { page.drawText(str, { x: box.x + ux, y: box.y + uy, size, font, opacity: 0, rotate: degrees(R) }); }
+      catch { /* ký tự font không có: bỏ qua từ này */ }
+    });
+  }
+}

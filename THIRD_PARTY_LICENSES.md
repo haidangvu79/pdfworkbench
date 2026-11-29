@@ -1,0 +1,13 @@
+# Giấy phép bên thứ ba
+
+
+- [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT)
+- [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0)
+- [Tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1 + dữ liệu ngôn ngữ tessdata (Apache-2.0) — chỉ bản PWA
+- [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) (MIT), font Noto Sans (OFL) — lớp chữ OCR
+- Font Dancing Script qua @fontsource (OFL) — chữ viết tay giả lập
+- Vite + vite-plugin-singlefile (chỉ dùng lúc build)
+- [Vite](https://vitejs.dev), vite-plugin-singlefile (MIT): chỉ dùng lúc build, không nằm trong app
+- [Playwright](https://playwright.dev) (Apache-2.0), [ESLint](https://eslint.org) (MIT): chỉ dùng khi phát triển
+
+Bản build có nhúng: pdf-lib, pdf.js, font Dancing Script, và riêng bản PWA còn có Tesseract.js, tesseract.js-core, dữ liệu ngôn ngữ, fontkit, font Noto Sans. Khi phân phối app, cần giữ thông báo giấy phép của các thành phần này. Giấy phép Apache-2.0 còn yêu cầu giữ file NOTICE nếu thư viện có kèm.

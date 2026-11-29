@@ -1,0 +1,85 @@
+// Nhập file vào bàn. Mỗi importer nhận một loại file và tạo ra một "nguồn" (source).
+// Thêm định dạng mới = thêm một importer vào mảng `importers`.
+import { PDFDocument } from 'pdf-lib';
+import { pdfjsLib } from './pdfjs.js';
+import { normalizeImage } from './image.js';
+import { store, commit, newPageId, newSourceId } from './store.js';
+import { t } from './i18n.js';
+import { dataURLToBytes } from './util.js';
+
+const COLORS = ['#c8322b', '#2364aa', '#1f7a4d', '#b7791f', '#7b3fa0', '#0f8b8d', '#a33d6d', '#5c6b2f'];
+let colorIdx = 0;
+
+export const importers = [
+  {
+    id: 'pdf',
+    accept: 'application/pdf,.pdf',
+    match: f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
+    async load(f, bytes) {
+      let encrypted = false;
+      try { await PDFDocument.load(bytes, { updateMetadata: false }); }
+      catch (e) { if (/encrypt/i.test(e.message)) encrypted = true; else throw e; }
+      const js = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+      return {
+        kind: 'pdf', bytes, js, count: js.numPages, encrypted,
+        warn: encrypted ? t('imp.encrypted', { name: f.name }) : null,
+      };
+    },
+  },
+  {
+    id: 'image',
+    accept: 'image/*',
+    match: f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name),
+    async load(f, bytes) {
+      const im = await normalizeImage(bytes, f.type);
+      return { kind: 'image', bytes: im.bytes, mime: im.mime, w: im.w, h: im.h, url: im.url, count: 1 };
+    },
+  },
+];
+
+export const acceptAttr = () => importers.map(i => i.accept).join(',');
+
+/** Nhập danh sách File, trả về { added, warnings, errors }. */
+const BIG_MOBILE = 80e6; // điện thoại: file > 80 MB dễ làm trình duyệt hết RAM
+const coarse = matchMedia('(pointer: coarse)').matches;
+
+export async function importFiles(files) {
+  const added = [], warnings = [], errors = [];
+  for (const f of files) {
+    if (coarse && f.size > BIG_MOBILE) warnings.push(t('imp.bigMobile', { name: f.name, mb: Math.round(f.size / 1e6) }));
+    const imp = importers.find(i => i.match(f));
+    if (!imp) { errors.push(t('imp.unsupported', { name: f.name })); continue; }
+    try {
+      const src = await imp.load(f, new Uint8Array(await f.arrayBuffer()));
+      const id = newSourceId();
+      store.sources.set(id, { name: f.name, color: COLORS[colorIdx++ % COLORS.length], ...src });
+      if (src.warn) warnings.push(src.warn);
+      for (let i = 0; i < src.count; i++) added.push({ id: newPageId(), src: id, idx: i, rot: 0 });
+    } catch (e) {
+      console.error(e);
+      errors.push(t(/password/i.test(e.name + e.message) ? 'imp.password' : 'imp.failed', { name: f.name }));
+    }
+  }
+  if (added.length) commit(s => s.pages.push(...added));
+  return { added: added.length, warnings, errors };
+}
+
+/** Thêm các trang ảnh đã xử lý sẵn (vd: từ máy scan). items: [{ canvas, name }] */
+export function addCanvasPages(items, { scan = false } = {}) {
+  const added = [];
+  for (const { canvas, name } of items) {
+    const url = canvas.toDataURL('image/jpeg', .85), id = newSourceId();
+    store.sources.set(id, { name, kind: 'image', bytes: dataURLToBytes(url), mime: 'image/jpeg', w: canvas.width, h: canvas.height, url, count: 1, scan, color: COLORS[colorIdx++ % COLORS.length] });
+    added.push({ id: newPageId(), src: id, idx: 0, rot: 0 });
+  }
+  if (added.length) commit(s => s.pages.push(...added));
+  return added.length;
+}
+
+/** Nguồn "trang trắng" dùng chung. */
+export function blankSourceId() {
+  for (const [id, s] of store.sources) if (s.kind === 'blank') return id;
+  const id = newSourceId();
+  store.sources.set(id, { name: t('blank.name'), kind: 'blank', color: '#9a9da3', count: 1 });
+  return id;
+}

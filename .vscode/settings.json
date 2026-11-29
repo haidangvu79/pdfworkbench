@@ -1,0 +1,8 @@
+{
+  "editor.tabSize": 2,
+  "files.eol": "\n",
+  "eslint.useFlatConfig": true,
+  "search.exclude": { "dist": true, "dist-pwa": true, "package-lock.json": true },
+  "files.watcherExclude": { "**/dist/**": true, "**/dist-pwa/**": true },
+  "cSpell.words": ["pdfjs", "tesseract", "homography", "Otsu", "fontkit", "approuvé"]
+}

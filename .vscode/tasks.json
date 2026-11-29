@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "dev", "type": "npm", "script": "dev", "isBackground": true, "problemMatcher": [], "group": { "kind": "build", "isDefault": true } },
+    { "label": "build (1 file)", "type": "npm", "script": "build", "problemMatcher": [] },
+    { "label": "build:pwa", "type": "npm", "script": "build:pwa", "problemMatcher": [] },
+    { "label": "lint", "type": "npm", "script": "lint", "problemMatcher": ["$eslint-stylish"] },
+    { "label": "test", "type": "npm", "script": "test", "problemMatcher": [] }
+  ]
+}
