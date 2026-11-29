@@ -2,6 +2,16 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.10.0] - 2026-11-29
+### Added
+- Mở được form Adobe XFA "động" (LiveCycle; vd: formulaire de demande d'habilitation). Trước đây chỉ thấy trang "Please wait…". Nay:
+  - Trang form được dựng lại (pdf.js) và chụp thành ảnh trên bàn làm việc: ký, chú thích, ghép, xuất như trang thường.
+  - 📝 Điền form: sửa trực tiếp các ô. Danh sách chọn do script Adobe nạp (pdf.js không chạy được) được đổi thành ô chữ, giữ nguyên giá trị.
+  - "Lưu form đã điền": vẫn là form Adobe, giá trị được ghi vào dữ liệu của form. Chữ ký quyền mở rộng (/Perms) bị bỏ vì nó không còn hợp lệ sau khi sửa.
+  - "In / Lưu thành PDF": bản in có chữ nét, chọn được chữ.
+### Fixed
+- Kiểu ô nhập và nút của app không còn đè lên ô của form XFA.
+
 ## [0.9.2] - 2026-11-29
 ### Changed
 - Thumbnail tự đổi cỡ theo số trang: chọn cỡ lớn nhất mà mọi trang vẫn vừa màn hình, lưới căn giữa (1 trang → to, nằm giữa). Quá nhiều trang thì quay về lưới cỡ nhỏ và cuộn.

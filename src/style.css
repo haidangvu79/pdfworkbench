@@ -12,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
 h1{font-size:17px;margin:0 12px 0 0;letter-spacing:-.01em}
 h1 b{color:var(--acc)}
-button,.btn{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:where(:not(.xfaLayer *)),.btn{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 button:hover:not(:disabled){border-color:var(--ink)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -48,7 +48,7 @@ aside{border-left:1px solid var(--line);padding:16px;overflow:auto;display:flex;
 aside h3{font-size:14px;margin:0 0 8px}
 aside section{display:flex;flex-direction:column;gap:8px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-input[type=text],input[type=number],select{font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+input:is([type=text],[type=number]):where(:not(.xfaLayer *)),select:where(:not(.xfaLayer *)){font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .files{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .files div{display:flex;gap:8px;align-items:center}
@@ -287,7 +287,7 @@ button.link{border:0;background:none;color:var(--acc);text-decoration:underline;
 .ed-modes button small{font-size:10.5px;color:var(--mute);line-height:1.15;white-space:normal;text-align:center}
 .ed-modes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ed-modes button.on small{color:var(--bg)}
 [data-panel]{display:flex;flex-direction:column;gap:8px}
-textarea{font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;resize:vertical}
+textarea:where(:not(.xfaLayer *)){font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;resize:vertical}
 .swatches{display:flex;gap:8px}
 .swatch{width:32px;min-height:32px;padding:0;border-radius:50%;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .swatch.on{box-shadow:0 0 0 2px var(--ink)}
@@ -333,3 +333,17 @@ del{color:#b42318;text-decoration:line-through}ins{color:#157a3c;text-decoration
 @media(max-width:820px){.sig-side>.ed-hist{order:-1}}
 #grid.fit{grid-template-columns:repeat(auto-fill,var(--tw));justify-content:center;align-content:center;min-height:100%}
 #grid.fit .pg{width:var(--tw)}
+/* Form XFA */
+.xfa-wrap{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.xfa-pages{flex:1;min-height:0;overflow:auto;background:var(--desk);border-radius:10px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.xfa-page{position:relative;flex:none;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);overflow:hidden}
+.xfa-bar{flex-wrap:wrap;align-items:center}.xfa-bar .hint{margin:0;max-width:560px;font-size:13px}
+#xfaPrint{display:none}
+@media print{
+  body.print-xfa{display:block;height:auto;overflow:visible;background:#fff}
+  body.print-xfa>*:not(#xfaPrint){display:none!important}
+  body.print-xfa #xfaPrint{display:block}
+  #xfaPrint .xfa-pp{position:relative;overflow:hidden;break-after:page;page-break-after:always}
+  @page{margin:0}
+}
+@media(max-width:820px){.xfa-pages{padding:6px}.xfa-bar .hint{display:none}}

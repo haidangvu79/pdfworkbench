@@ -1,11 +1,11 @@
 // Nhập file vào bàn. Mỗi importer nhận một loại file và tạo ra một "nguồn" (source).
 // Thêm định dạng mới = thêm một importer vào mảng `importers`.
 import { PDFDocument } from 'pdf-lib';
-import { pdfjsLib } from './pdfjs.js';
 import { normalizeImage } from './image.js';
 import { store, commit, newPageId, newSourceId } from './store.js';
 import { t } from './i18n.js';
 import { dataURLToBytes } from './util.js';
+import { openXfaDoc } from './xfa.js';
 
 const COLORS = ['#c8322b', '#2364aa', '#1f7a4d', '#b7791f', '#7b3fa0', '#0f8b8d', '#a33d6d', '#5c6b2f'];
 let colorIdx = 0;
@@ -19,7 +19,8 @@ export const importers = [
       let encrypted = false;
       try { await PDFDocument.load(bytes, { updateMetadata: false }); }
       catch (e) { if (/encrypt/i.test(e.message)) encrypted = true; else throw e; }
-      const js = await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
+      const js = await openXfaDoc(bytes); // enableXfa chỉ có tác dụng với form XFA "thuần"
+      if (js.isPureXfa) return { kind: 'xfa', bytes, js, count: js.numPages, warn: t('imp.xfa', { name: f.name }) };
       return {
         kind: 'pdf', bytes, js, count: js.numPages, encrypted,
         warn: encrypted ? t('imp.encrypted', { name: f.name }) : null,
@@ -51,7 +52,7 @@ export async function loadFile(f) {
     const src = await imp.load(f, new Uint8Array(await f.arrayBuffer()));
     const id = newSourceId();
     store.sources.set(id, { name: f.name, color: COLORS[colorIdx++ % COLORS.length], ...src });
-    return { sourceId: id, warn: src.warn, pages: Array.from({ length: src.count }, (_, i) => ({ id: newPageId(), src: id, idx: i, rot: 0 })) };
+    return { sourceId: id, kind: src.kind, warn: src.warn, pages: Array.from({ length: src.count }, (_, i) => ({ id: newPageId(), src: id, idx: i, rot: 0 })) };
   } catch (e) {
     console.error(e);
     throw new Error(t(/password/i.test(e.name + e.message) ? 'imp.password' : 'imp.failed', { name: f.name }));
@@ -59,17 +60,18 @@ export async function loadFile(f) {
 }
 
 export async function importFiles(files) {
-  const added = [], warnings = [], errors = [];
+  const added = [], warnings = [], errors = [], xfa = [];
   for (const f of files) {
     if (coarse && f.size > BIG_MOBILE) warnings.push(t('imp.bigMobile', { name: f.name, mb: Math.round(f.size / 1e6) }));
     try {
       const r = await loadFile(f);
       if (r.warn) warnings.push(r.warn);
+      if (r.kind === 'xfa') xfa.push(r.sourceId);
       added.push(...r.pages);
     } catch (e) { errors.push(e.message); }
   }
   if (added.length) commit(s => s.pages.push(...added));
-  return { added: added.length, warnings, errors };
+  return { added: added.length, warnings, errors, xfa };
 }
 
 /** Thêm các trang ảnh đã xử lý sẵn (vd: từ máy scan). items: [{ canvas, name }] */

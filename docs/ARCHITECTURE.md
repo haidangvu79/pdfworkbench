@@ -10,7 +10,7 @@ src/
 ├── core/              # logic, không đụng tới giao diện
 │   ├── store.js       # trạng thái chung, undo/redo, cài đặt (localStorage)
 │   ├── i18n.js        # ĐA NGÔN NGỮ: từ điển en / fr / vi, t('khoá'), nhớ lựa chọn (mặc định en)
-│   ├── kinds.js       # LOẠI TRANG: pdf / image / blank — thumbnail, chèn vào PDF, vẽ ra canvas
+│   ├── kinds.js       # LOẠI TRANG: pdf / xfa / image / blank — thumbnail, chèn vào PDF, vẽ ra canvas
 │   ├── importers.js   # NHẬP FILE: mỗi định dạng đầu vào là một importer
 │   ├── output.js      # buildPdf, pageToCanvas, tải file, gói zip
 │   ├── overlays.js    # LỚP PHỦ trên trang (chữ ký…): vẽ vào PDF và canvas, xử lý trang xoay/crop
@@ -29,6 +29,7 @@ src/
 │   ├── pagecheck.js   # trang trắng, bookmark, dòng tiêu đề (tách thông minh)
 │   ├── compare.js     # so sánh chữ (Myers) và hình (điểm ảnh)
 │   ├── batch.js       # chạy công thức cho nhiều file
+│   ├── xfa.js         # form Adobe XFA: dựng HTML (pdf.js), chụp thành ảnh, lưu giá trị
 │   ├── thumbs.js      # bộ đệm + hàng đợi vẽ thumbnail
 │   ├── image.js       # chuẩn hoá ảnh, sửa xoay EXIF
 │   ├── zip.js         # tạo .zip (không nén)
@@ -44,6 +45,7 @@ src/
 │   ├── sheet.js       # hộp thoại dùng chung cho tool cần không gian lớn
 │   ├── page-editor.js # trình chỉnh sửa trang: chữ ký, chữ, tô sáng, vẽ, che trắng/đen, con dấu
 │   ├── compare-view.js# xem kết quả so sánh cạnh nhau
+│   ├── xfa-form.js    # cửa sổ điền form XFA, in
 │   ├── sig-pad.js     # bảng vẽ chữ ký tay
 │   ├── scanner.js     # giao diện máy scan (chụp, chỉnh góc, bộ lọc, nhiều trang)
 │   ├── autosign.js    # hộp thoại Ký tự động

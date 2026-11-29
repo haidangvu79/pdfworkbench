@@ -1,0 +1,127 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+/AcroForm <<
+/Fields [ ]
+/XFA [ (xdp\072xdp) 7 0 R (config) 8 0 R (template) 9 0 R (datasets) 10 0 R (\074\057xdp\072xdp\076) 11 0 R ]
+>>
+/NeedsRendering true
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 595.28 841.89 ]
+/Parent 2 0 R
+/Contents 6 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+>>
+endobj
+6 0 obj
+<<
+/Length 79
+>>
+stream
+BT /F1 12 Tf 50 780 Td (Please wait... this document needs Adobe Reader.) Tj ET
+endstream
+endobj
+7 0 obj
+<<
+/Length 46
+>>
+stream
+<xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/">
+endstream
+endobj
+8 0 obj
+<<
+/Length 112
+>>
+stream
+<config xmlns="http://www.xfa.org/schema/xci/3.0/"><present><pdf><version>1.7</version></pdf></present></config>
+endstream
+endobj
+9 0 obj
+<<
+/Length 1493
+>>
+stream
+
+<template xmlns="http://www.xfa.org/schema/xfa-template/3.3/">
+<subform name="form1" layout="tb" locale="fr_FR">
+ <pageSet><pageArea name="Page1" id="Page1"><contentArea x="0.5in" y="0.5in" w="7.27in" h="10.69in"/><medium stock="a4" short="210mm" long="297mm"/></pageArea></pageSet>
+ <subform name="p1" w="7.27in" h="10in" layout="position">
+   <draw name="Title" x="0in" y="0.2in" w="6in" h="0.5in"><ui><textEdit/></ui><value><text>DEMANDE TEST XFA</text></value><font typeface="Arial" size="18pt"/></draw>
+   <field name="Nom" x="0in" y="1in" w="5in" h="0.4in"><ui><textEdit/></ui><font typeface="Arial" size="11pt"/><caption reserve="1.2in"><value><text>Nom</text></value></caption><border><edge/></border></field>
+   <field name="Pays" x="0in" y="1.7in" w="5in" h="0.4in"><ui><choiceList open="onEntry"/></ui><font typeface="Arial" size="11pt"/><caption reserve="1.2in"><value><text>Pays</text></value></caption><border><edge/></border></field>
+   <field name="Niveau" x="0in" y="2.4in" w="5in" h="0.4in"><ui><choiceList open="onEntry"/></ui><font typeface="Arial" size="11pt"/><caption reserve="1.2in"><value><text>Niveau</text></value></caption><items><text>Confidentiel</text><text>Secret</text></items><border><edge/></border></field>
+   <field name="Urgent" x="0in" y="3.1in" w="2in" h="0.3in"><ui><checkButton/></ui><items><integer>1</integer><integer>0</integer></items><caption reserve="1.2in"><value><text>Urgent</text></value></caption></field>
+ </subform>
+</subform></template>
+endstream
+endobj
+10 0 obj
+<<
+/Length 203
+>>
+stream
+<xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data><form1><p1><Nom>DUPONT</Nom><Pays>FRANCE</Pays><Niveau>Secret</Niveau><Urgent>0</Urgent></p1></form1></xfa:data></xfa:datasets>
+endstream
+endobj
+11 0 obj
+<<
+/Length 10
+>>
+stream
+</xdp:xdp>
+endstream
+endobj
+xref
+0 12
+0000000000 65535 f 
+0000000015 00000 n 
+0000000054 00000 n 
+0000000113 00000 n 
+0000000321 00000 n 
+0000000459 00000 n 
+0000000529 00000 n 
+0000000658 00000 n 
+0000000754 00000 n 
+0000000917 00000 n 
+0000002462 00000 n 
+0000002717 00000 n 
+trailer
+<<
+/Size 12
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+2778
+%%EOF

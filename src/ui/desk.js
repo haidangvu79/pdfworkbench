@@ -6,6 +6,7 @@ import { pageToCanvas } from '../core/output.js';
 import { esc } from '../core/util.js';
 import { toast, run } from './feedback.js';
 import { openSigEditor } from './page-editor.js';
+import { openXfaForm } from './xfa-form.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { bindTouchDrag } from './touch-drag.js';
 import { openScanner } from './scanner.js';
@@ -17,7 +18,7 @@ const $ = id => document.getElementById(id);
 const finePointer = matchMedia('(pointer: fine)').matches; // chuột: dùng kéo thả HTML5; cảm ứng: touch-drag.js
 // Trang đã ký: thumbnail được vẽ lại KÈM chữ ký (và góc xoay) để nhìn thấy ngay là đã ký.
 const comp = new Map(), compPending = new Set();
-const compKey = p => thumbSize() + '|' + p.id + '|' + p.rot + '|' + JSON.stringify(p.ov) + '|' + p.ov.map(o => store.signatures.get(o.sig)?.v || 0).join(',');
+const compKey = p => thumbSize() + '|' + (store.sources.get(p.src)?.v || 0) + '|' + p.id + '|' + p.rot + '|' + JSON.stringify(p.ov) + '|' + p.ov.map(o => store.signatures.get(o.sig)?.v || 0).join(',');
 async function makeComposite(p, ck) {
   if (compPending.has(ck)) return; compPending.add(ck);
   try {
@@ -68,8 +69,9 @@ export async function addFiles(list) {
   const r = await run(t('desk.opening'), () => importFiles(files));
   if (!r) return;
   const msgs = [...r.warnings, ...r.errors];
-  if (msgs.length) toast(msgs.join(' · '), 6000);
+  if (msgs.length) toast(msgs.join(' · '), 8000);
   else if (r.added) toast(t('desk.added', { n: r.added }));
+  if (r.xfa?.length === 1 && files.length === 1) openXfaForm(r.xfa[0]); // mở 1 form XFA -> vào thẳng chế độ điền
 }
 
 // Cỡ thumbnail tự co giãn: chọn cỡ lớn nhất mà mọi trang vẫn vừa khung nhìn (1 trang → to, ở giữa).

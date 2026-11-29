@@ -32,6 +32,8 @@ function remember(key, url) {
   for (const [k, v] of cache) { if (cache.size <= MAX) break; if (v !== 'pending' && k !== key) cache.delete(k); }
 }
 export const onThumb = fn => listeners.add(fn);
+/** Quên thumbnail của một nguồn (nội dung đã đổi, vd: form vừa điền). */
+export function forgetThumbs(src) { for (const k of [...cache.keys()]) if (k.startsWith(src + ':') && cache.get(k) !== 'pending') cache.delete(k); }
 
 // Tỉ lệ rộng/cao của từng trang (chưa xoay), đo từ thumbnail đã vẽ: "src:idx" -> số
 const aspects = new Map(), aspectListeners = new Set();

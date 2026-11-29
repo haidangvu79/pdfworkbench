@@ -11,6 +11,7 @@ Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file
 - **So sánh 2 phiên bản PDF.**
 - **Công thức xử lý hàng loạt.**
 - **Chuyển đổi:** ảnh ↔ PDF.
+- **Form Adobe XFA** (LiveCycle): xem, điền, lưu lại dạng form Adobe, hoặc chuyển thành trang thường.
 - **Khác:** lịch sử phiên làm việc; giao diện Anh, Pháp, Việt.
 
 ## Bắt đầu

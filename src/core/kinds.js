@@ -5,6 +5,8 @@
 // Thêm loại mới (vd: trang văn bản, DOCX…) = thêm một mục vào object này.
 import { PDFDocument } from 'pdf-lib';
 import { A4, LETTER, loadImg, rotatedCanvas, dataURLToBytes } from './util.js';
+import { rasterXfa, XfaRasterError } from './xfa.js';
+import { t } from './i18n.js';
 
 const PT_PER_PX = 0.75; // 96 dpi
 
@@ -35,6 +37,11 @@ async function addRasterPage(out, s, idx) {
   pdfPage.drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
   contentFrame.set(pdfPage, { box: { x: 0, y: 0, width: vp1.width, height: vp1.height }, R: 0 });
   return pdfPage;
+}
+
+async function xfaCanvas(s, idx, scale) {
+  try { return await rasterXfa(s, idx, scale); }
+  catch (e) { throw e instanceof XfaRasterError ? new Error(t('xfa.noRaster')) : e; }
 }
 
 export const kinds = {
@@ -87,6 +94,33 @@ export const kinds = {
     async toCanvas(s, idx, rot) { // ảnh gốc: giữ nguyên độ phân giải
       const img = await loadImg(s.url);
       return rotatedCanvas(img.naturalWidth, img.naturalHeight, rot, g => g.drawImage(img, 0, 0));
+    },
+  },
+
+  // Form XFA (Adobe LiveCycle): trang được dựng từ HTML rồi chụp thành ảnh (xem core/xfa.js)
+  xfa: {
+    async thumb(s, idx, size) {
+      const v = (await s.js.getPage(idx + 1)).getViewport({ scale: 1 });
+      try { return (await rasterXfa(s, idx, size / Math.max(v.width, v.height))).toDataURL('image/jpeg', .85); }
+      catch (e) {
+        if (!(e instanceof XfaRasterError)) throw e;
+        const c = rotatedCanvas(Math.round(v.width / 3), Math.round(v.height / 3), 0, g => { g.fillStyle = '#555'; g.font = '14px sans-serif'; g.fillText('XFA', 12, 24); });
+        return c.toDataURL();
+      }
+    },
+    async addToPdf(out, s, idx) {
+      const v = (await s.js.getPage(idx + 1)).getViewport({ scale: 1 });
+      const c = await xfaCanvas(s, idx, RASTER_DPI / 72);
+      const img = await out.embedJpg(dataURLToBytes(c.toDataURL('image/jpeg', .9)));
+      c.width = c.height = 0;
+      const page = out.addPage([v.width, v.height]);
+      page.drawImage(img, { x: 0, y: 0, width: v.width, height: v.height });
+      contentFrame.set(page, { box: { x: 0, y: 0, width: v.width, height: v.height }, R: 0 });
+      return page;
+    },
+    async toCanvas(s, idx, rot, dpi) {
+      const c = await xfaCanvas(s, idx, dpi / 72);
+      return rot % 360 ? rotatedCanvas(c.width, c.height, rot, g => g.drawImage(c, 0, 0)) : c;
     },
   },
 
