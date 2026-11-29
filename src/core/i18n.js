@@ -8,6 +8,13 @@ export const LANGS = [['en', 'English'], ['fr', 'Français'], ['vi', 'Tiếng Vi
 const dict = {
   en: {
     'app.pre': 'PDF', 'app.word': 'Workbench',
+    'compare.title': 'Compare two versions', 'compare.desc': 'What changed between two PDFs (text or appearance)',
+    'cmp.a': 'Old version (A)', 'cmp.b': 'New version (B)', 'cmp.how': 'Compare', 'cmp.h.text': 'Text (words added / removed)', 'cmp.h.visual': 'Appearance (pixel by pixel)',
+    'cmp.go': 'Compare', 'cmp.hint': 'Open both PDFs on the desk first. Text mode needs text (scans: run OCR). Appearance mode also catches changed images, signatures, layout.',
+    'cmp.pick2': 'Choose two different files', 'cmp.running': 'Comparing…', 'cmp.noText': 'One of the files has no text — run OCR or use “Appearance”.', 'cmp.tooMany': 'Too many differences to compare by text — try “Appearance”.',
+    'cmp.title': 'Comparison', 'cmp.sumText': p => `${p.n} change${p.n === 1 ? '' : 's'}: ${p.add} added, ${p.del} removed, ${p.mod} modified`,
+    'cmp.sumVisual': '{n} of {total} page(s) differ', 'cmp.l.del': 'removed', 'cmp.l.add': 'added', 'cmp.l.mod': 'modified', 'cmp.l.visual': 'Red areas differ between A and B.',
+    'cmp.same': 'No difference found.', 'cmp.missing': 'page missing in one version', 'cmp.pixels': '{pct}% of the page differs', 'cmp.noPage': 'No page',
     'split.smart': 'Smart split', 'split.m.blank': 'At blank separator pages', 'split.m.text': 'When a page contains…', 'split.m.bookmarks': 'By bookmarks (table of contents)',
     'split.blankHint': 'Put a blank sheet between documents when scanning a stack: the blank pages mark the cuts and are removed.',
     'split.pattern': 'Words that start a new document', 'split.textHint': 'Separate alternatives with |, accents and case are ignored. Scanned pages need OCR first.',
@@ -175,6 +182,13 @@ const dict = {
 
   fr: {
     'app.pre': 'Atelier', 'app.word': 'PDF',
+    'compare.title': 'Comparer deux versions', 'compare.desc': 'Ce qui a changé entre deux PDF (texte ou apparence)',
+    'cmp.a': 'Ancienne version (A)', 'cmp.b': 'Nouvelle version (B)', 'cmp.how': 'Comparer', 'cmp.h.text': 'Le texte (mots ajoutés / supprimés)', 'cmp.h.visual': 'L’apparence (pixel par pixel)',
+    'cmp.go': 'Comparer', 'cmp.hint': 'Ouvrez d’abord les deux PDF sur le bureau. Le mode texte nécessite du texte (scans : OCR). Le mode apparence détecte aussi images, signatures, mise en page.',
+    'cmp.pick2': 'Choisissez deux fichiers différents', 'cmp.running': 'Comparaison…', 'cmp.noText': 'Un des fichiers n’a pas de texte — lancez l’OCR ou utilisez « Apparence ».', 'cmp.tooMany': 'Trop de différences pour comparer le texte — essayez « Apparence ».',
+    'cmp.title': 'Comparaison', 'cmp.sumText': p => `${p.n} modification${p.n > 1 ? 's' : ''} : ${p.add} ajout(s), ${p.del} suppression(s), ${p.mod} changement(s)`,
+    'cmp.sumVisual': '{n} page(s) sur {total} diffèrent', 'cmp.l.del': 'supprimé', 'cmp.l.add': 'ajouté', 'cmp.l.mod': 'modifié', 'cmp.l.visual': 'Les zones rouges diffèrent entre A et B.',
+    'cmp.same': 'Aucune différence.', 'cmp.missing': 'page absente d’une version', 'cmp.pixels': '{pct} % de la page diffère', 'cmp.noPage': 'Pas de page',
     'split.smart': 'Division intelligente', 'split.m.blank': 'Aux pages blanches de séparation', 'split.m.text': 'Quand une page contient…', 'split.m.bookmarks': 'Par signets (table des matières)',
     'split.blankHint': 'Glissez une feuille blanche entre les documents en scannant une pile : les pages blanches marquent les coupures et sont supprimées.',
     'split.pattern': 'Mots qui commencent un nouveau document', 'split.textHint': 'Séparez les variantes par |, accents et majuscules ignorés. Les pages scannées nécessitent d’abord l’OCR.',
@@ -331,6 +345,13 @@ const dict = {
 
   vi: {
     'app.pre': 'PDF', 'app.word': 'Bàn Làm Việc',
+    'compare.title': 'So sánh 2 phiên bản', 'compare.desc': 'Chỗ nào đã thay đổi giữa 2 PDF (chữ hoặc hình)',
+    'cmp.a': 'Bản cũ (A)', 'cmp.b': 'Bản mới (B)', 'cmp.how': 'So sánh theo', 'cmp.h.text': 'Chữ (từ thêm / bớt)', 'cmp.h.visual': 'Hình (từng điểm ảnh)',
+    'cmp.go': 'So sánh', 'cmp.hint': 'Mở cả 2 PDF lên bàn trước. So theo chữ cần có chữ (bản scan: chạy OCR). So theo hình bắt được cả thay đổi ở hình, chữ ký, bố cục.',
+    'cmp.pick2': 'Chọn 2 file khác nhau', 'cmp.running': 'Đang so sánh…', 'cmp.noText': 'Một trong hai file chưa có chữ — chạy OCR hoặc chọn “Hình”.', 'cmp.tooMany': 'Khác nhau quá nhiều để so theo chữ — thử “Hình”.',
+    'cmp.title': 'Kết quả so sánh', 'cmp.sumText': '{n} thay đổi: {add} thêm, {del} xoá, {mod} sửa',
+    'cmp.sumVisual': '{n}/{total} trang khác nhau', 'cmp.l.del': 'bị xoá', 'cmp.l.add': 'được thêm', 'cmp.l.mod': 'bị sửa', 'cmp.l.visual': 'Vùng đỏ là chỗ A và B khác nhau.',
+    'cmp.same': 'Không thấy khác biệt.', 'cmp.missing': 'một bản thiếu trang này', 'cmp.pixels': '{pct}% trang khác nhau', 'cmp.noPage': 'Không có trang',
     'split.smart': 'Tách thông minh', 'split.m.blank': 'Tại trang trắng ngăn cách', 'split.m.text': 'Khi trang có chữ…', 'split.m.bookmarks': 'Theo bookmark (mục lục)',
     'split.blankHint': 'Khi scan cả xấp giấy, chèn một tờ giấy trắng giữa các tài liệu: trang trắng đánh dấu chỗ tách và bị bỏ đi.',
     'split.pattern': 'Chữ bắt đầu một tài liệu mới', 'split.textHint': 'Nhiều lựa chọn cách nhau bằng |, không phân biệt dấu và hoa thường. Trang scan cần chạy OCR trước.',
