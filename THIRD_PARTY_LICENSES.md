@@ -2,7 +2,7 @@
 
 
 - [pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 (MIT)
-- [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0)
+- [pdf.js](https://github.com/mozilla/pdf.js) 3.11.174 (Apache-2.0), kể cả phần CSS trích từ `web/pdf_viewer.css` (`src/core/xfa.css`, `src/core/annot.css`)
 - [Tesseract.js](https://github.com/naptha/tesseract.js) 5.1.1 + dữ liệu ngôn ngữ tessdata (Apache-2.0) — chỉ bản PWA
 - [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) (MIT), font Noto Sans (OFL) — lớp chữ OCR
 - Font Dancing Script qua @fontsource (OFL) — chữ viết tay giả lập
