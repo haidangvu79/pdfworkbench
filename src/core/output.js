@@ -9,6 +9,7 @@ import { drawOverlaysPdf, drawOverlaysCanvas, hasRedaction } from './overlays.js
 import { openPdf } from './pdfjs.js';
 import { contentFrame } from './kinds.js';
 import { ocrCache, hasNativeText } from './textlayer.js';
+import { applyCanvas, applyPdf, hasCropFit } from './crop.js';
 
 // Việc dài (nhiều trang): báo tiến độ và nhường luồng giao diện ~60 ms một lần để app không đơ.
 let onProgress = null;
@@ -40,6 +41,7 @@ export async function buildPdf(pages, opts = layoutOptions()) {
     }
     if (p.rot) page.setRotation(degrees((page.getRotation().angle + p.rot) % 360));
     if (p.ov?.length) await drawOverlaysPdf(out, page, p.ov, cache);
+    if (hasCropFit(p)) await applyPdf(out, page, p, contentFrame.get(page)); // cắt lề / đổi khổ: sau cùng
   }
   out.setProducer('PDF Workbench (local)');
   const redacted = new Set(pages.map((p, i) => hasRedaction(p) ? i : -1).filter(i => i >= 0));
@@ -68,10 +70,12 @@ async function flattenPages(bytes, indices) {
   return fin.save();
 }
 
-export async function pageToCanvas(p, dpi = 150, { overlays = true } = {}) {
+/** crop = false: trang đầy đủ, không cắt lề / đổi khổ (trình sửa trang cần toạ độ theo trang đầy đủ) */
+export async function pageToCanvas(p, dpi = 150, { overlays = true, crop = true } = {}) {
   const s = store.sources.get(p.src);
-  const c = await kinds[s.kind].toCanvas(s, p.idx, p.rot, dpi);
-  return overlays && p.ov?.length ? drawOverlaysCanvas(c, p.ov) : c;
+  let c = await kinds[s.kind].toCanvas(s, p.idx, p.rot, dpi);
+  if (overlays && p.ov?.length) c = drawOverlaysCanvas(c, p.ov);
+  return crop && hasCropFit(p) ? applyCanvas(c, p, dpi) : c;
 }
 
 export const baseName = () => safeName(getSetting('outName', '')) || t('out.default');

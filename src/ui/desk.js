@@ -17,7 +17,9 @@ const p_hasOv = id => !!store.pages.find(p => p.id === id)?.ov?.length;
 const $ = id => document.getElementById(id);
 // Trang đã ký: thumbnail được vẽ lại KÈM chữ ký (và góc xoay) để nhìn thấy ngay là đã ký.
 const comp = new Map(), compPending = new Set();
-const compKey = p => thumbSize() + '|' + (store.sources.get(p.src)?.v || 0) + '|' + p.id + '|' + p.rot + '|' + JSON.stringify(p.ov) + '|' + p.ov.map(o => store.signatures.get(o.sig)?.v || 0).join(',');
+// cũng dùng cho trang đã cắt lề / đổi khổ
+const needsComp = p => !!(p.ov?.length || p.crop || p.fit);
+const compKey = p => thumbSize() + '|' + (store.sources.get(p.src)?.v || 0) + '|' + p.id + '|' + p.rot + '|' + JSON.stringify([p.ov, p.crop, p.fit]) + '|' + (p.ov || []).map(o => store.signatures.get(o.sig)?.v || 0).join(',');
 async function makeComposite(p, ck) {
   if (compPending.has(ck)) return; compPending.add(ck);
   try {
@@ -27,7 +29,7 @@ async function makeComposite(p, ck) {
     if (comp.size > 150) comp.delete(comp.keys().next().value);
     comp.set(ck, t2.toDataURL('image/jpeg', .85));
     const cur = store.pages.find(x => x.id === p.id);
-    const el = cur?.ov?.length && compKey(cur) === ck && document.querySelector(`.pg[data-id="${p.id}"] .th`);
+    const el = cur && needsComp(cur) && compKey(cur) === ck && document.querySelector(`.pg[data-id="${p.id}"] .th`);
     if (el) { el.innerHTML = `<img src="${comp.get(ck)}" alt="">`; el.dataset.comp = '1'; }
   } catch (e) { console.error(e); } finally { compPending.delete(ck); }
 }
@@ -130,7 +132,7 @@ function render() {
   let at = grid.firstElementChild;
   store.pages.forEach((p, n) => {
     const s = store.sources.get(p.src), key = thumbKey(p), url = getThumb(key);
-    const ck = p.ov?.length ? compKey(p) : null, curl = ck && comp.get(ck);
+    const ck = needsComp(p) ? compKey(p) : null, curl = ck && comp.get(ck);
     const h = `<div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot, pageAr(p))}">` : '<span class="ph">…</span>'}</div>
       <div class="meta"><span class="dot" style="background:${s.color}"></span><span class="num">${n + 1}</span><span class="src" title="${esc(s.name)}">${esc(s.name)} · ${t('desk.pageAbbr')}${p.idx + 1}</span></div>
       ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">✎ ${esc(t('desk.editedBadge'))}</span>`) : ''}
@@ -151,7 +153,7 @@ function render() {
     if (el !== at) grid.insertBefore(el, at); else at = at.nextElementSibling;
   });
   for (const el of old.values()) { unwatch(el); el.remove(); } // trang đã bị xoá
-  for (const p of store.pages) if (p.ov?.length && !comp.has(compKey(p))) makeComposite(p, compKey(p));
+  for (const p of store.pages) if (needsComp(p) && !comp.has(compKey(p))) makeComposite(p, compKey(p));
   const n = store.pages.length, k = store.sel.size;
   $('stat').textContent = n ? t('stat.pages', { n }) + (k ? ' · ' + t('stat.selected', { k }) : '') : '';
 }

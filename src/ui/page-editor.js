@@ -4,6 +4,7 @@
 import { store, commit, getSetting, setSetting } from '../core/store.js';
 import { pageToCanvas } from '../core/output.js';
 import { RECT_STYLE } from '../core/overlays.js';
+import { rotRect, unrotRect } from '../core/crop.js';
 import { makeTextImage, registerInkImage } from '../core/textimg.js';
 import { addSignatureFromFile } from '../core/signature.js';
 import { t, getLang } from '../core/i18n.js';
@@ -15,9 +16,12 @@ import { saveAllPdf } from './save-all.js';
 
 const NEW_SIG = { cx: .72, cy: .84, w: .26, angle: -3, opacity: .95 };
 const MODES = [
-  ['select', '↖'], ['sig', '✍'], ['text', 'T'], ['highlight', '▬'], ['draw', '✎'], ['white', '◻'], ['redact', '■'], ['stamp', '◉'],
+  ['select', '↖'], ['sig', '✍'], ['text', 'T'], ['highlight', '▬'], ['draw', '✎'], ['white', '◻'], ['redact', '■'], ['stamp', '◉'], ['crop', '⛶'],
 ];
-const RECT_MODES = new Set(['highlight', 'white', 'redact']);
+const RECT_MODES = new Set(['highlight', 'white', 'redact', 'crop']);
+// 'crop' = khung cắt lề: nằm chung trong `work` (để có hoàn tác, kéo, đổi cỡ) nhưng khi lưu thì tách ra p.crop
+const CROP_STYLE = { css: 'transparent', opacity: 1 };
+const rstyle = m => m === 'crop' ? CROP_STYLE : RECT_STYLE[m];
 const COLORS = { black: '#18181c', blue: '#1c3f94', red: '#c8322b', green: '#1f7a4d' };
 const STAMPS = {
   en: ['PAID', 'APPROVED', 'RECEIVED', 'COPY', 'CONFIDENTIAL', 'DRAFT'],
@@ -38,11 +42,12 @@ export const openSigEditor = (pageId, opts = {}) => openPageEditor(pageId, { ...
 export async function openPageEditor(pageId, { mode = 'select', add = false, alsoIds = [] } = {}) {
   const p = store.pages.find(x => x.id === pageId); if (!p) return;
   const work = (p.ov || []).map(o => ({ ...o }));
+  if (p.crop) work.push({ type: 'rect', mode: 'crop', ...rotRect(p.crop, p.rot) });
   let cur = -1;
   if (mode === 'sig' && add && store.activeSig) { work.push({ type: 'sig', sig: store.activeSig, ...NEW_SIG }); cur = work.length - 1; }
   const others = alsoIds.filter(id => id !== pageId);
-  const pos = store.pages.indexOf(p), total = store.pages.length, ov0 = JSON.stringify(p.ov || []);
-  const base = await pageToCanvas(p, 120, { overlays: false });
+  const pos = store.pages.indexOf(p), total = store.pages.length, ov0 = JSON.stringify(work);
+  const base = await pageToCanvas(p, 120, { overlays: false, crop: false });
   const ratio = base.height / base.width; // cao / rộng
   const st = { mode, textColor: getSetting('ed.textColor', 'black'), font: getSetting('ed.font', 'sans'), inkColor: getSetting('ed.inkColor', 'blue'), inkW: +getSetting('ed.inkW', 3), stampColor: getSetting('ed.stampColor', 'red'), stampDate: getSetting('ed.stampDate', true) };
 
@@ -114,7 +119,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   async function sharpen(w) { // vẽ lại trang ở độ phân giải đủ cho cỡ đang hiển thị
     const need = Math.min(300, Math.ceil(w * (devicePixelRatio || 1) / (base.width / baseDpi) / 10) * 10);
     if (need <= baseDpi * 1.1) return;
-    const c = await pageToCanvas(p, need, { overlays: false });
+    const c = await pageToCanvas(p, need, { overlays: false, crop: false });
     if (!sh.el.isConnected) return;
     baseDpi = need; base.width = c.width; base.height = c.height; base.getContext('2d').drawImage(c, 0, 0);
   }
@@ -164,20 +169,20 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     el.style.left = o.cx * 100 + '%'; el.style.top = o.cy * 100 + '%'; el.style.width = o.w * 100 + '%';
     if (o.type === 'rect') el.style.height = o.h * 100 + '%';
     el.style.transform = `translate(-50%,-50%) rotate(${o.angle || 0}deg)`;
-    el.style.opacity = o.opacity ?? (o.type === 'rect' ? RECT_STYLE[o.mode].opacity : .95);
+    el.style.opacity = o.opacity ?? (o.type === 'rect' ? rstyle(o.mode).opacity : .95);
   };
   const draw = () => {
     paper.querySelectorAll('.ov').forEach(n => n.remove());
     work.forEach((o, i) => {
       const el = document.createElement('div');
       el.className = 'ov' + (i === cur ? ' on' : '') + (o.type === 'rect' ? ' rect ' + o.mode : ''); el.dataset.i = i;
-      if (o.type === 'rect') el.style.background = RECT_STYLE[o.mode].css;
+      if (o.type === 'rect') el.style.background = rstyle(o.mode).css;
       else { const s = sigOf(o); if (!s) return; el.innerHTML = `<img src="${s.url}" alt="" draggable="false">`; }
       el.insertAdjacentHTML('beforeend', `<span class="hdl" title="${esc(t('ed.resize'))}"></span>`);
       place(el, o); paper.appendChild(el);
     });
     const o = work[cur];
-    $('[data-ctl]').hidden = !o;
+    $('[data-ctl]').hidden = !o || o.mode === 'crop'; // khung cắt: không xoay / làm mờ
     if (o) {
       const img = o.type !== 'rect', s = sigOf(o);
       $$('[data-only="img"]').forEach(x => { x.hidden = !img; });
@@ -287,7 +292,9 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     }
     const { x, y, r } = rel(e);
     if (RECT_MODES.has(m)) { // tạo ô mới bằng cách kéo
-      begin(); work.push({ type: 'rect', mode: m, cx: x, cy: y, w: 0, h: 0 }); cur = work.length - 1;
+      begin();
+      if (m === 'crop') { const i = work.findIndex(o => o.mode === 'crop'); if (i >= 0) work.splice(i, 1); } // chỉ 1 khung cắt
+      work.push({ type: 'rect', mode: m, cx: x, cy: y, w: 0, h: 0 }); cur = work.length - 1;
       drag = { mode: 'new', x0: x, y0: y, r }; draw(); return;
     }
     if (m === 'text') { addText(x, y); return; }
@@ -380,11 +387,16 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     clearTimeout(editTimer);
     const all = sh.$('[data-all]')?.checked ? others : [];
     const hasSig = work.some(o => { const s = sigOf(o); return s && (s.kind === undefined || s.kind === 'sig'); });
-    commit(s => { for (const q of s.pages) if (q.id === pageId || all.includes(q.id)) q.ov = work.map(o => ({ ...o })); spreadDeco(s); });
+    commit(s => { for (const q of s.pages) if (q.id === pageId || all.includes(q.id)) q.ov = ovOnly(); setCrop(s); spreadDeco(s); });
     ro.disconnect(); sh.close();
     if (save) await saveAllPdf();
     else if (work.some(o => o.type === 'rect' && o.mode === 'redact')) toast(t('ed.redactNote'), 7000);
     else toast(hasSig ? t('ed.signed', { n: 1 + all.length }) : work.length ? t('ed.saved') : t('ed.removed'), 6000);
+  };
+  const ovOnly = () => work.filter(o => o.mode !== 'crop').map(o => ({ ...o }));
+  const setCrop = s => { // khung cắt (theo trang đang hiển thị) -> p.crop (theo trang chưa xoay)
+    const pp = s.pages.find(x => x.id === pageId), c = work.find(o => o.mode === 'crop'); if (!pp) return;
+    if (c && c.w > .02 && c.h > .02) pp.crop = unrotRect({ cx: c.cx, cy: c.cy, w: c.w, h: c.h }, pp.rot); else delete pp.crop;
   };
   // Watermark / số trang được dời hoặc đổi cỡ trên trang này -> áp dụng cùng vị trí cho các trang khác
   // (watermark: vị trí, cỡ, góc, độ đậm; số trang: chỉ vị trí — mỗi trang một con số nên bề rộng khác nhau)
@@ -410,7 +422,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   const goto = d => {
     const q = store.pages[store.pages.findIndex(x => x.id === pageId) + d]; if (!q) return;
     clearTimeout(editTimer);
-    if (JSON.stringify(work) !== ov0) commit(s => { const pp = s.pages.find(x => x.id === pageId); if (pp) pp.ov = work.map(o => ({ ...o })); spreadDeco(s); });
+    if (JSON.stringify(work) !== ov0) commit(s => { const pp = s.pages.find(x => x.id === pageId); if (pp) pp.ov = ovOnly(); setCrop(s); spreadDeco(s); });
     ro.disconnect(); sh.close();
     openPageEditor(q.id, { mode: st.mode });
   };

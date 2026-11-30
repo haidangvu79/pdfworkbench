@@ -21,7 +21,7 @@ function draw(c, p, rects) { // tô các vùng tìm thấy (kết quả tìm ki�
 
 async function render(dpi) {
   const st = cur, p = store.pages.find(x => x.id === st.id); if (!p) return;
-  const my = ++st.seq, c = await pageToCanvas(p, dpi);
+  const my = ++st.seq, c = await pageToCanvas(p, dpi, { crop: !st.rects.length }); // kết quả tìm kiếm: toạ độ theo trang đầy đủ
   if (cur !== st || my !== st.seq) return;
   draw(c, p, st.rects);
   st.dpi = dpi; st.ratio = c.height / c.width;
