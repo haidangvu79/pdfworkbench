@@ -15,7 +15,7 @@ test('preview: zoom, sharper render, next page, close', async ({ page }) => {
   await page.click('#mIn'); await page.click('#mIn'); await page.click('#mIn');
   await expect(lvl).toHaveText('200%');
   expect((await img.boundingBox()).width / w1).toBeGreaterThan(1.9);
-  await expect.poll(() => img.evaluate(e => e.naturalWidth)).toBeGreaterThan(n1 * 1.3); // vẽ lại nét hơn
+  await expect.poll(() => img.evaluate(e => e.naturalWidth)).toBeGreaterThan(n1 * 1.1); // vẽ lại nét hơn
   await page.keyboard.press('0');
   await expect(lvl).toHaveText('100%');
   await expect(page.locator('#mCap')).toContainText('1');

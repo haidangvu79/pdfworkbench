@@ -6,7 +6,7 @@ import { pageToCanvas } from '../core/output.js';
 import { esc } from '../core/util.js';
 import { toast, run } from './feedback.js';
 import { openSigEditor } from './page-editor.js';
-import { openXfaForm } from './xfa-form.js';
+import { openForm } from './xfa-form.js';
 import { openPreview, mountPreview, previewOpen } from './preview.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { bindPageDrag } from './page-drag.js';
@@ -30,7 +30,7 @@ async function makeComposite(p, ck) {
     comp.set(ck, t2.toDataURL('image/jpeg', .85));
     const cur = store.pages.find(x => x.id === p.id);
     const el = cur && needsComp(cur) && compKey(cur) === ck && document.querySelector(`.pg[data-id="${p.id}"] .th`);
-    if (el) { el.innerHTML = `<img src="${comp.get(ck)}" alt="">`; el.dataset.comp = '1'; }
+    if (el) { el.innerHTML = `<img src="${comp.get(ck)}" alt="">`; el.dataset.comp = '1'; el.parentElement._h = null; } // thẻ đã khác HTML lúc dựng
   } catch (e) { console.error(e); } finally { compPending.delete(ck); }
 }
 
@@ -91,7 +91,7 @@ export async function addFiles(list) {
   const msgs = [...r.warnings, ...r.errors];
   if (msgs.length) toast(msgs.join(' · '), 8000);
   else if (r.added) toast(t('desk.added', { n: r.added }));
-  if (r.xfa?.length === 1 && files.length === 1) openXfaForm(r.xfa[0]); // mở 1 form XFA -> vào thẳng chế độ điền
+  if (r.forms?.length === 1 && files.length === 1) openForm(r.forms[0]); // mở 1 file có form -> vào thẳng chế độ điền
 }
 
 // Cỡ thumbnail tự co giãn: chọn cỡ lớn nhất mà mọi trang vẫn vừa khung nhìn (1 trang → to, ở giữa).
@@ -228,6 +228,7 @@ export function mountDesk() {
   onThumb((key, url) => document.querySelectorAll(`.th[data-key="${key}"]:not([data-comp])`).forEach(el => {
     const p = store.pages.find(x => x.id === el.closest('.pg')?.dataset.id);
     el.innerHTML = `<img src="${url}" alt="" style="${imgStyle(+el.dataset.rot, p && pageAr(p))}">`;
+    el.parentElement._h = null; // thẻ đã khác HTML lúc dựng -> lần vẽ sau so lại từ đầu (vd: thumbnail bị xoá vì nội dung đổi)
   }));
   // biết thêm tỉ lệ trang → có thể đổi tỉ lệ ô; gom lại 1 lần mỗi khung hình
   let arTimer = 0;

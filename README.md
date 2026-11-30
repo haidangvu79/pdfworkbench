@@ -12,6 +12,8 @@ Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file
 - **Công thức xử lý hàng loạt.**
 - **Chuyển đổi:** ảnh ↔ PDF.
 - **Nén PDF:** theo mức, hoặc theo dung lượng tối đa.
+- **Điền form PDF** (AcroForm và Adobe XFA), làm phẳng khi xuất.
+- **Cắt lề, đổi khổ trang** (tự động hoặc thủ công; A4 hoặc Letter).
 - **Form Adobe XFA** (LiveCycle): xem, điền, lưu lại dạng form Adobe, hoặc chuyển thành trang thường.
 - **Khác:** lịch sử phiên làm việc; giao diện Anh, Pháp, Việt.
 

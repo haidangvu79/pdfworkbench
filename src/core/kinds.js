@@ -7,6 +7,7 @@ import { PDFDocument } from 'pdf-lib';
 import { A4, LETTER, loadImg, rotatedCanvas, dataURLToBytes } from './util.js';
 import { rasterXfa, XfaRasterError } from './xfa.js';
 import { scanThumb } from './scanthumb.js';
+import { flattenedDoc } from './acroform.js';
 import { t } from './i18n.js';
 
 const PT_PER_PX = 0.75; // 96 dpi
@@ -61,7 +62,8 @@ export const kinds = {
     },
     async addToPdf(out, s, idx, cache) {
       if (s.encrypted) return addRasterPage(out, s, idx); // pdf-lib không đọc được nội dung đã mã hoá
-      if (!cache.has(s)) cache.set(s, await PDFDocument.load(s.bytes, { ignoreEncryption: true, updateMetadata: false }));
+      // file có form: xuất bản đã làm phẳng (giá trị đã điền thành nội dung thường của trang)
+      if (!cache.has(s)) cache.set(s, (s.form && await flattenedDoc(s)) || await PDFDocument.load(s.bytes, { ignoreEncryption: true, updateMetadata: false }));
       const [page] = await out.copyPages(cache.get(s), [idx]);
       out.addPage(page);
       contentFrame.set(page, { box: page.getCropBox(), R: ((page.getRotation().angle % 360) + 360) % 360 });

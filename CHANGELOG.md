@@ -2,6 +2,23 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.13.0] - 2026-11-30
+### Added
+- **Điền form PDF thường (AcroForm: CERFA, hồ sơ hành chính…).**
+  - App tự nhận ra file có ô form và mở thẳng chế độ điền. Điền được ô chữ, ô nhiều dòng, danh sách chọn, ô tick.
+  - "Lưu form": tải về file vẫn điền tiếp được.
+  - "Lưu PDF" trên bàn làm việc làm phẳng form, nên giá trị thành nội dung cố định của trang.
+  - Sửa lỗi của pdf.js khi lưu: giá trị bị ghi vào ô hiển thị thay vì vào trường, khiến nhiều trình đọc PDF không thấy giá trị.
+  - Chữ mà phông của form không có (vd: tiếng Việt có dấu) vẫn hiện khi làm phẳng, nhưng ở dạng ảnh.
+- **Cắt lề và khổ trang.**
+  - Tự cắt lề trắng và viền đen của bản scan, có chọn lề chừa thêm (0, 2%, 5%).
+  - Cắt thủ công: chế độ "Cắt lề" trong trình sửa trang.
+  - Đưa trang về khổ A4 hoặc Letter: nội dung được đặt vào giữa, tự chọn chiều dọc hoặc ngang.
+  - Chữ vẫn là chữ. Xoay trang sau khi cắt vẫn đúng. "Bỏ cắt" trả lại trang đầy đủ.
+- **Xem trước trang (nháy đúp)** có thu phóng 100–400% (nút − +, Ctrl + lăn chuột, phím + − 0), kéo để di chuyển, ← → sang trang khác. Trang được vẽ lại nét hơn khi phóng to.
+### Fixed
+- Thumbnail không vẽ lại khi nội dung trang đổi (form vừa điền, form XFA vừa sửa) mà ảnh cũ vẫn đang hiển thị.
+
 ## [0.12.1] - 2026-11-29
 ### Added
 - Nén PDF:

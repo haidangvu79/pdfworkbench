@@ -9,7 +9,7 @@ import { openScanner } from './scanner.js';
 import { openHistory, startNewSession } from './history.js';
 import { saveSession } from '../core/history.js';
 import { openPageEditor } from './page-editor.js';
-import { openXfaForm, currentXfaSource } from './xfa-form.js';
+import { openForm, currentXfaSource } from './xfa-form.js';
 
 const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) p.rot = ((p.rot + d) % 360 + 360) % 360; }));
 const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.id) ? i : m, store.pages.length - 1);
@@ -24,7 +24,7 @@ export const actions = [
   { id: 'rotl', svg: 'rotl', label: 'act.rotl', keys: ['shift+r'], enabled: hasSelection, run: () => rotate(-90) },
   { id: 'rotr', svg: 'rotr', label: 'act.rotr', keys: ['r'], enabled: hasSelection, run: () => rotate(90) },
   { id: 'edit', svg: 'edit', label: 'act.edit', title: 'act.edit.t', keys: ['e'], enabled: hasSelection, run: () => openPageEditor(store.pages.find(p => store.sel.has(p.id)).id) },
-  { id: 'form', svg: 'form', hideWhenOff: true, label: 'act.form', title: 'act.form.t', enabled: () => !!currentXfaSource(), run: () => openXfaForm() },
+  { id: 'form', svg: 'form', hideWhenOff: true, label: 'act.form', title: 'act.form.t', enabled: () => !!currentXfaSource(), run: () => openForm() },
   { id: 'dup', svg: 'dup', label: 'act.dup', title: 'act.dup.t', keys: ['ctrl+d'], enabled: hasSelection,
     run: () => commit(s => {
       const copies = s.pages.filter(p => s.sel.has(p.id)).map(p => ({ ...p, id: newPageId(), ov: p.ov?.map(o => ({ ...o })) }));

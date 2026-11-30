@@ -4,10 +4,10 @@
 // giải mã toàn bộ ảnh 300 dpi chỉ để vẽ một ô 260 px. Trang không đúng dạng này -> trả null (dùng pdf.js).
 import { PDFDocument, PDFName, PDFArray, PDFRawStream, PDFNumber, decodePDFRawStream } from 'pdf-lib';
 
-const docs = new WeakMap(); // nguồn -> Promise<PDFDocument | null>
+const docs = new WeakMap(); // bytes của nguồn -> Promise<PDFDocument | null> (form vừa điền = bytes mới)
 const docOf = s => {
-  if (!docs.has(s)) docs.set(s, s.encrypted ? Promise.resolve(null) : PDFDocument.load(s.bytes, { updateMetadata: false }).catch(() => null));
-  return docs.get(s);
+  if (!docs.has(s.bytes)) docs.set(s.bytes, s.encrypted ? Promise.resolve(null) : PDFDocument.load(s.bytes, { updateMetadata: false }).catch(() => null));
+  return docs.get(s.bytes);
 };
 const name = v => v?.toString?.() || '';
 const num = v => v instanceof PDFNumber ? v.asNumber() : NaN;

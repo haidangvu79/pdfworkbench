@@ -9,10 +9,19 @@ import { esc } from '../core/util.js';
 import { openSheet } from './sheet.js';
 import { run, toast } from './feedback.js';
 
-/** Nguồn XFA để mở: của trang đang chọn, nếu không thì cái đầu tiên trên bàn. */
+const isForm = s => s?.kind === 'xfa' || !!s?.form;
+/** Nguồn có form để mở (XFA hoặc AcroForm): của trang đang chọn, nếu không thì cái đầu tiên trên bàn. */
 export function currentXfaSource() {
-  const pick = ps => ps.map(p => p.src).find(id => store.sources.get(id)?.kind === 'xfa');
+  const pick = ps => ps.map(p => p.src).find(id => isForm(store.sources.get(id)));
   return pick(store.pages.filter(p => store.sel.has(p.id))) || pick(store.pages);
+}
+
+/** Mở cửa sổ điền form phù hợp với loại form của nguồn */
+export async function openForm(srcId = currentXfaSource()) {
+  const s = store.sources.get(srcId);
+  if (s?.kind === 'xfa') return openXfaForm(srcId);
+  if (s?.form) { const { openAcroForm } = await import('./acro-form.js'); return openAcroForm(srcId); }
+  toast(t('xfa.noForm'));
 }
 
 export async function openXfaForm(srcId = currentXfaSource()) {

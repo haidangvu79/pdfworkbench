@@ -12,7 +12,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--ui-font)
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg)}
 h1{font-size:17px;margin:0 12px 0 0;letter-spacing:-.01em}
 h1 b{color:var(--acc)}
-button:where(:not(.xfaLayer *)),.btn{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:where(:not(.xfaLayer *, .annotationLayer *)),.btn{font:inherit;font-size:14px;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 button:hover:not(:disabled){border-color:var(--ink)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -48,7 +48,7 @@ aside{border-left:1px solid var(--line);padding:16px;overflow:auto;display:flex;
 aside h3{font-size:14px;margin:0 0 8px}
 aside section{display:flex;flex-direction:column;gap:8px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-input:is([type=text],[type=number]):where(:not(.xfaLayer *)),select:where(:not(.xfaLayer *)){font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+input:is([type=text],[type=number]):where(:not(.xfaLayer *, .annotationLayer *)),select:where(:not(.xfaLayer *, .annotationLayer *)){font:inherit;font-size:16px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
 .files{display:flex;flex-direction:column;gap:4px;font-size:13px}
 .files div{display:flex;gap:8px;align-items:center}
@@ -290,7 +290,7 @@ button.link{border:0;background:none;color:var(--acc);text-decoration:underline;
 .ed-modes button small{font-size:10.5px;color:var(--mute);line-height:1.15;white-space:normal;text-align:center}
 .ed-modes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ed-modes button.on small{color:var(--bg)}
 [data-panel]{display:flex;flex-direction:column;gap:8px}
-textarea:where(:not(.xfaLayer *)){font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;resize:vertical}
+textarea:where(:not(.xfaLayer *, .annotationLayer *)){font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%;resize:vertical}
 .swatches{display:flex;gap:8px}
 .swatch{width:32px;min-height:32px;padding:0;border-radius:50%;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .swatch.on{box-shadow:0 0 0 2px var(--ink)}
@@ -415,3 +415,4 @@ html.apple{--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter UI",s
 .ov.rect.crop{border:2px dashed #fff;outline:1px solid rgba(0,0,0,.6);box-shadow:0 0 0 9999px rgba(20,20,20,.45);pointer-events:none}
 .ov.rect.crop .hdl{pointer-events:auto}
 .paper:has(.ov.crop){overflow:hidden}
+.form-page canvas{display:block;position:absolute;inset:0}.form-page .annotationLayer{position:absolute;inset:0}

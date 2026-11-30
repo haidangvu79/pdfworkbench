@@ -32,6 +32,8 @@ src/
 │   ├── xfa.js         # form Adobe XFA: dựng HTML (pdf.js), chụp thành ảnh, lưu giá trị
 │   ├── scanthumb.js   # thumbnail nhanh cho trang scan (JPEG gốc + createImageBitmap)
 │   ├── compress.js    # nén PDF: nén lại ảnh (giữ chữ) hoặc chuyển trang thành ảnh; thử dần tới dung lượng đích
+│   ├── acroform.js    # form PDF thường: dựng ô nhập (pdf.js AnnotationLayer), lưu giá trị, làm phẳng khi xuất
+│   ├── crop.js        # cắt lề (p.crop) và khổ trang (p.fit): áp dụng cho canvas và PDF; tự tìm vùng nội dung
 │   ├── thumbs.js      # bộ đệm + hàng đợi vẽ thumbnail
 │   ├── image.js       # chuẩn hoá ảnh, sửa xoay EXIF
 │   ├── zip.js         # tạo .zip (không nén)
@@ -48,6 +50,8 @@ src/
 │   ├── page-editor.js # trình chỉnh sửa trang: chữ ký, chữ, tô sáng, vẽ, che trắng/đen, con dấu
 │   ├── compare-view.js# xem kết quả so sánh cạnh nhau
 │   ├── xfa-form.js    # cửa sổ điền form XFA, in
+│   ├── acro-form.js   # cửa sổ điền form PDF thường
+│   ├── preview.js     # xem lớn 1 trang: thu phóng, kéo, chuyển trang
 │   ├── sig-pad.js     # bảng vẽ chữ ký tay
 │   ├── scanner.js     # giao diện máy scan (chụp, chỉnh góc, bộ lọc, nhiều trang)
 │   ├── autosign.js    # hộp thoại Ký tự động
@@ -59,7 +63,7 @@ src/
 │   └── feedback.js    # toast, màn chờ, bắt lỗi
 └── tools/             # CÔNG CỤ: mỗi tính năng là một file
     ├── index.js       # danh sách + thứ tự hiển thị
-    ├── merge.js split.js compress.js sign.js annotate.js redact.js pagenum.js find.js
+    ├── merge.js split.js compress.js crop.js sign.js annotate.js redact.js pagenum.js find.js
     ├── compare.js scan.js img2pdf.js pdf2img.js batch.js
 ```
 
