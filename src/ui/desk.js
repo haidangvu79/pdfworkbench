@@ -7,10 +7,10 @@ import { esc } from '../core/util.js';
 import { toast, run } from './feedback.js';
 import { openSigEditor } from './page-editor.js';
 import { openXfaForm } from './xfa-form.js';
+import { openPreview, mountPreview, previewOpen } from './preview.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { bindPageDrag } from './page-drag.js';
 import { openScanner } from './scanner.js';
-import { toDesk } from '../core/textlayer.js';
 
 const p_hasOv = id => !!store.pages.find(p => p.id === id)?.ov?.length;
 
@@ -172,7 +172,7 @@ function onClick(e) {
   if (pa === 'del') return commit(s => { s.pages = s.pages.filter(x => x.id !== id); });
   const now = Date.now(), dbl = lastClick.id === id && now - lastClick.t < 400;
   lastClick = { id, t: dbl ? 0 : now };
-  if (dbl) return preview(id);
+  if (dbl) return openPreview(id);
   const multi = e.ctrlKey || e.metaKey || lastPointer !== 'mouse';
   update(s => {
     if (e.shiftKey && s.anchor) {
@@ -184,20 +184,7 @@ function onClick(e) {
   });
 }
 
-export const previewPage = (id, rects) => preview(id, rects);
-
-/** Xem lớn một trang; rects (khung trang gốc, 0..1) được tô vàng — dùng cho kết quả tìm kiếm. */
-async function preview(id, rects = []) {
-  const p = store.pages.find(x => x.id === id), s = store.sources.get(p.src);
-  const c = await pageToCanvas(p, 110);
-  if (rects.length) {
-    const g = c.getContext('2d'); g.fillStyle = 'rgba(255, 214, 0, .45)'; g.strokeStyle = '#e0a800'; g.lineWidth = 2;
-    for (const r0 of rects) { const r = toDesk(r0, p.rot); g.fillRect(r.x * c.width - 3, r.y * c.height - 3, r.w * c.width + 6, r.h * c.height + 6); g.strokeRect(r.x * c.width - 3, r.y * c.height - 3, r.w * c.width + 6, r.h * c.height + 6); }
-  }
-  $('mImg').src = c.toDataURL('image/jpeg', .9);
-  $('mCap').textContent = t('desk.caption', { n: store.pages.indexOf(p) + 1, name: s.name, o: p.idx + 1 });
-  $('modal').classList.add('on');
-}
+export const previewPage = (id, rects) => openPreview(id, rects);
 
 function bindDrag(grid) {
   grid.addEventListener('pointerdown', e => { lastPointer = e.pointerType || 'mouse'; }, true);
@@ -232,8 +219,8 @@ export function mountDesk() {
   const grid = $('grid');
   grid.addEventListener('click', onClick);
   $('desk').addEventListener('click', e => { if (grid.dataset.suppressClick) return; if (e.target.id === 'desk' || e.target.id === 'grid') update(s => s.sel.clear()); });
-  $('modal').addEventListener('click', () => $('modal').classList.remove('on'));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.body.dataset.modal) { $('modal').classList.remove('on'); update(s => s.sel.clear()); } });
+  mountPreview();
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.body.dataset.modal && !previewOpen()) update(s => s.sel.clear()); });
   bindDrag(grid);
   bindFileDrop();
   onThumb((key, url) => document.querySelectorAll(`.th[data-key="${key}"]:not([data-comp])`).forEach(el => {

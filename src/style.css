@@ -61,10 +61,16 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;place-items:center;z-index:15;color:#fff;font-size:16px}
 #busy.on{display:grid}
 #busy div{background:#16171a;padding:16px 22px;border-radius:12px}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;z-index:12;padding:20px}
-#modal.on{display:grid}
-#modal img{max-width:100%;max-height:calc(100vh - 80px);background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-#modal p{color:#fff;text-align:center;margin:8px 0 0}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;flex-direction:column;z-index:12}
+#modal.on{display:flex}
+.pv-stage{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;padding:16px}
+.pv-stage.zoomed{display:block;overflow:auto;cursor:grab}.pv-stage.zoomed:active{cursor:grabbing}
+.pv-stage.zoomed img{margin:0 auto}
+#mImg{display:block;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5);user-select:none;-webkit-user-drag:none}
+.pv-bar{display:flex;align-items:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:rgba(0,0,0,.5)}
+.pv-bar>button{min-width:40px;justify-content:center;font-size:18px;padding:0 8px}
+.pv-bar .zoom-ctl{position:static;box-shadow:none}
+#mCap{color:#fff;margin:0 auto 0 8px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
 
 @media(prefers-reduced-motion:reduce){.th img{transition:none}}
 
