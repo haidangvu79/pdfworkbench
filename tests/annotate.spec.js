@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, addFiles, download, pageText, imagesOnPage, dragOnPaper, clickOnPaper } from './helpers.js';
+import { openApp, addFiles, download, pageText, imagesOnPage, dragOnPaper, typeOnPaper } from './helpers.js';
 
 test.beforeEach(async ({ page }) => { await openApp(page); });
 
@@ -7,16 +7,15 @@ test('annotate: highlight, text, stamp, drawing', async ({ page }) => {
   await addFiles(page, 'bail.pdf');
   await page.locator('.pg').nth(1).click();
   await page.click('[data-act=edit]');
-  await expect(page.locator('.sheet .paper')).toBeVisible();
-  const ov = page.locator('.sheet .paper .ov');
+  await expect(page.locator('.sheet .paper.active')).toBeVisible();
+  const ov = page.locator('.sheet .paper.active .ov');
 
   await page.click('[data-m=highlight]');
   await dragOnPaper(page, .1, .47, .55, .5);
   await expect(ov).toHaveCount(1);
 
   await page.click('[data-m=text]');
-  await page.fill('[data-newtext]', 'Bonjour — Tiếng Việt');
-  await clickOnPaper(page, .1, .2);
+  await typeOnPaper(page, .1, .2, 'Bonjour — Tiếng Việt');
   await expect(ov).toHaveCount(2);
 
   await page.click('[data-m=stamp]');
@@ -82,24 +81,23 @@ test('annotations survive a reload via session history', async ({ page }) => {
   await page.click('[data-m=highlight]');
   await dragOnPaper(page, .1, .1, .5, .14);
   await page.click('[data-m=text]');
-  await page.fill('[data-newtext]', 'Note');
-  await clickOnPaper(page, .2, .3);
+  await typeOnPaper(page, .2, .3, 'Note');
   await page.click('[data-ok]');
   await page.waitForTimeout(2000);
   await page.reload();
   await page.click('#recent .recent');
   await page.locator('.pg').first().click();
   await page.click('[data-act=edit]');
-  await expect(page.locator('.sheet .paper .ov')).toHaveCount(2);
-  await page.locator('.sheet .paper .ov').nth(1).click();
-  await expect(page.locator('[data-edittext]')).toHaveValue('Note');   // chữ vẫn sửa được sau khi mở lại
+  await expect(page.locator('.sheet .paper.active .ov')).toHaveCount(2);
+  await page.locator('.sheet .paper.active .ov').nth(1).dblclick();
+  await expect(page.locator('.sheet .ed-inline')).toHaveValue('Note');  // chữ vẫn sửa được sau khi mở lại
 });
 
 test('undo / redo inside the page editor and on the desk', async ({ page }) => {
   await addFiles(page, 'bail.pdf');
   await page.locator('.pg').nth(1).click();
   await page.click('[data-act=edit]');
-  const ov = page.locator('.sheet .paper .ov'), undoB = page.locator('[data-undo]'), redoB = page.locator('[data-redo]');
+  const ov = page.locator('.sheet .paper.active .ov'), undoB = page.locator('[data-undo]'), redoB = page.locator('[data-redo]');
   await expect(undoB).toBeDisabled();
 
   await page.click('[data-m=highlight]');
@@ -139,18 +137,19 @@ test('redact by hand: drag boxes on several pages', async ({ page }) => {
   await addFiles(page, 'bail.pdf');
   await page.locator('[data-tile=redact]').click();
   await page.click('#redact [data-action=manual]');
-  await expect(page.locator('.sheet .paper')).toHaveAttribute('data-mode', 'redact');
-  await expect(page.locator('.ed-nav span')).toHaveText('1 / 2');
+  await expect(page.locator('.sheet .ed-pages')).toHaveAttribute('data-mode', 'redact');
+  await expect(page.locator('[data-pgnum]')).toHaveText('1 / 2');
   await dragOnPaper(page, .1, .1, .7, .2);
   await expect(page.locator('.sheet .ov.redact')).toHaveCount(1);
   await page.click('[data-pgnext]');                                    // trang 2, vẫn ở chế độ che đen
-  await expect(page.locator('.ed-nav span')).toHaveText('2 / 2');
+  await expect(page.locator('[data-pgnum]')).toHaveText('2 / 2');
   await expect(page.locator('.sheet')).toHaveCount(1);
   await expect(page.locator('[data-pgprev]')).toHaveCount(1);
-  await expect(page.locator('.sheet .paper')).toHaveAttribute('data-mode', 'redact');
+  await expect(page.locator('.sheet .ed-pages')).toHaveAttribute('data-mode', 'redact');
   await dragOnPaper(page, .08, .47, .7, .5);
-  await page.click('[data-pgprev]');                                    // quay lại: ô của trang 1 còn đó
-  await expect(page.locator('.sheet .ov.redact')).toHaveCount(1);
+  await expect(page.locator('.sheet .ov.redact')).toHaveCount(2);      // cả 2 trang trong cùng một màn hình
+  await page.click('[data-pgprev]');
+  await expect(page.locator('[data-pgnum]')).toHaveText('1 / 2');
   await page.click('[data-ok]');
   await expect(page.locator('.pg .badge.edited')).toHaveCount(2);
   const out = await download(page, () => page.click('[data-act=save]'));
@@ -162,7 +161,7 @@ test('zoom in the page editor keeps drawing positions right', async ({ page }) =
   await addFiles(page, 'bail.pdf');
   await page.locator('.pg').first().click();
   await page.click('[data-act=edit]');
-  const paper = page.locator('.sheet .paper'), lvl = page.locator('[data-zlvl]');
+  const paper = page.locator('.sheet .paper.active'), lvl = page.locator('[data-zlvl]');
   await expect(lvl).toHaveText('100%');
   await expect(page.locator('[data-zout]')).toBeDisabled();
   const w1 = (await paper.boundingBox()).width;
@@ -170,7 +169,7 @@ test('zoom in the page editor keeps drawing positions right', async ({ page }) =
   await expect(lvl).toHaveText('200%');
   const w2 = (await paper.boundingBox()).width;
   expect(w2 / w1).toBeGreaterThan(1.9); expect(w2 / w1).toBeLessThan(2.1);
-  await page.locator('.sheet .stage').evaluate(s => { s.scrollLeft = 0; s.scrollTop = 0; });
+  await page.locator('.sheet .ed-pages').evaluate(s => { s.scrollLeft = 0; s.scrollTop = 0; });
   await page.click('[data-m=redact]');
   const b = await paper.boundingBox();
   await page.mouse.move(b.x + 60, b.y + 60); await page.mouse.down();
@@ -193,7 +192,7 @@ test('moving the watermark in the editor moves it on every page', async ({ page 
   await expect(page.locator('.pg .badge')).toHaveCount(2);
   await page.locator('.pg').first().click();
   await page.click('[data-act=edit]');
-  const ov = page.locator('.sheet .ov').first();
+  const ov = page.locator('.sheet .paper.active .ov').first();
   expect(await ov.evaluate(e => parseFloat(e.style.top))).toBeCloseTo(20, 0);     // tuỳ chọn "Trên"
   const b = await ov.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
@@ -205,7 +204,7 @@ test('moving the watermark in the editor moves it on every page', async ({ page 
   // trang 2 cũng đã dời
   await page.locator('.pg').nth(1).click();
   await page.click('[data-act=edit]');
-  const ov2 = page.locator('.sheet .ov').first();
+  const ov2 = page.locator('.sheet .paper.active .ov').first();
   expect(await ov2.evaluate(e => parseFloat(e.style.top))).toBeCloseTo(top, 1);
   expect(await ov2.evaluate(e => parseFloat(e.style.left))).toBeCloseTo(left, 1);
 });

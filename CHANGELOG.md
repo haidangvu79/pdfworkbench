@@ -2,6 +2,23 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.14.0] - 2026-12-01
+### Changed
+- **Trình sửa trang viết lại: mọi trang trong một màn hình cuộn liên tục,** như Adobe Reader.
+  - Không còn mở cửa sổ riêng cho từng trang.
+  - Hoàn tác / làm lại dùng chung cho mọi trang.
+  - ‹ › (PageUp, PageDown) để nhảy trang.
+  - Trang ở xa được giải phóng khỏi bộ nhớ.
+  - Esc không còn đóng mất các thay đổi: Esc lần lượt đóng menu, bỏ chọn, rồi về công cụ Chọn. Nếu đã có thay đổi thì Esc chỉ nhắc bấm Xong hoặc Huỷ.
+### Added
+- **Gõ chữ thẳng trên trang:** bấm rồi gõ; Enter để xong, Shift+Enter để xuống dòng. Nháy đúp (hoặc Enter) vào ô chữ để sửa tại chỗ. Đổi phông hoặc màu khi đang chọn ô chữ thì áp dụng ngay.
+- **Tô sáng bám theo chữ:** quét chuột trên dòng chữ, mỗi dòng một ô khớp đúng chữ. Chỗ không có chữ thì vẫn kéo khung như cũ.
+- **Phím tắt chọn công cụ:** V chọn, S chữ ký, T chữ, H tô sáng, D vẽ, W che trắng, R che đen, M con dấu, K cắt lề.
+- **Ctrl+C / Ctrl+X / Ctrl+V:** chép và dán chú thích sang trang khác. **Ctrl+D:** nhân bản.
+- **Menu chuột phải trên chú thích:** nhân bản, sao chép, đưa lên trên / xuống dưới, đặt lên mọi trang, xoá.
+- **Đường gióng khi kéo:** hít vào giữa trang và thẳng hàng với chú thích khác. Giữ Alt để tắt.
+- 5 test e2e mới cho trình sửa.
+
 ## [0.13.0] - 2026-11-30
 ### Added
 - **Điền form PDF thường (AcroForm: CERFA, hồ sơ hành chính…).**

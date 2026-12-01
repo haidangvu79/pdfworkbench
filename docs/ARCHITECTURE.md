@@ -47,7 +47,7 @@ src/
 │   ├── panel.js       # bảng bên phải, dựng tự động từ tools/
 │   ├── context.js     # "API" (ctx) mà các tool được dùng
 │   ├── sheet.js       # hộp thoại dùng chung cho tool cần không gian lớn
-│   ├── page-editor.js # trình chỉnh sửa trang: chữ ký, chữ, tô sáng, vẽ, che trắng/đen, con dấu
+│   ├── page-editor.js # trình sửa: mọi trang trong 1 màn hình cuộn; gõ chữ tại chỗ, tô bám chữ, chép/dán, đường gióng
 │   ├── compare-view.js# xem kết quả so sánh cạnh nhau
 │   ├── xfa-form.js    # cửa sổ điền form XFA, in
 │   ├── acro-form.js   # cửa sổ điền form PDF thường

@@ -50,13 +50,23 @@ export async function pageText(bytes, index) {
 
 /** Kéo chuột trên "tờ giấy" của trình chỉnh sửa, toạ độ 0..1 */
 export async function dragOnPaper(page, x0, y0, x1, y1) {
-  const b = await page.locator('.sheet .paper').boundingBox();
+  const b = await page.locator('.sheet .paper.active').boundingBox();
   await page.mouse.move(b.x + b.width * x0, b.y + b.height * y0);
   await page.mouse.down();
   for (let i = 1; i <= 8; i++) await page.mouse.move(b.x + b.width * (x0 + (x1 - x0) * i / 8), b.y + b.height * (y0 + (y1 - y0) * i / 8));
   await page.mouse.up();
 }
 export async function clickOnPaper(page, x, y) {
-  const b = await page.locator('.sheet .paper').boundingBox();
+  const b = await page.locator('.sheet .paper.active').boundingBox();
   await page.mouse.click(b.x + b.width * x, b.y + b.height * y);
+}
+
+/** Chế độ chữ: bấm vào trang tại (fx, fy) rồi gõ chữ ngay trên trang, Enter để xong */
+export async function typeOnPaper(page, fx, fy, text) {
+  await clickOnPaper(page, fx, fy);
+  const ta = page.locator('.sheet .ed-inline');
+  await ta.waitFor();
+  await page.keyboard.type(text);
+  await page.keyboard.press('Enter');
+  await ta.waitFor({ state: 'detached' });
 }

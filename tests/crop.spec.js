@@ -33,7 +33,7 @@ test('crop by hand in the page editor, survives rotation', async ({ page }) => {
   await page.locator('.pg').first().click();
   await openTool(page, 'crop');
   await page.click('#crop [data-action=manual]');
-  await expect(page.locator('.sheet .paper')).toHaveAttribute('data-mode', 'crop');
+  await expect(page.locator('.sheet .ed-pages')).toHaveAttribute('data-mode', 'crop');
   await dragOnPaper(page, .1, .05, .9, .5);                           // giữ nửa trên
   await expect(page.locator('.sheet .ov.crop')).toHaveCount(1);
   await page.click('[data-ok]');
