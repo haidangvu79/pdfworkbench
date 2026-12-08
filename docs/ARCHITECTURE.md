@@ -64,7 +64,7 @@ src/
 └── tools/             # CÔNG CỤ: mỗi tính năng là một file
     ├── index.js       # danh sách + thứ tự hiển thị
     ├── merge.js split.js compress.js crop.js sign.js annotate.js redact.js pagenum.js find.js
-    ├── compare.js scan.js img2pdf.js pdf2img.js batch.js
+    ├── compare.js scan.js img2pdf.js pdf2img.js pdf2word.js batch.js
 ```
 
 Luồng dữ liệu: **importer** đọc file và tạo ra một *nguồn*. Mỗi trang của nguồn trở thành một mục `{src, idx, rot}` trong `store.pages`. Khi xuất, mỗi trang gọi tới **kind** của nó để chèn vào PDF hoặc vẽ ra ảnh. **Tool** chỉ việc lấy danh sách trang rồi gọi `ctx.buildPdf` hoặc `ctx.pageToCanvas`.

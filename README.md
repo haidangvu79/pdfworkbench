@@ -10,7 +10,7 @@ Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file
 - **Scan và OCR:** scan giấy tờ bằng camera; OCR tiếng Việt, Pháp, Anh và tìm kiếm không dấu.
 - **So sánh 2 phiên bản PDF.**
 - **Công thức xử lý hàng loạt.**
-- **Chuyển đổi:** ảnh ↔ PDF.
+- **Chuyển đổi:** ảnh ↔ PDF; PDF → Word (.docx) với chữ sửa được (đoạn văn, cỡ chữ, đậm/nghiêng, 2 cột, hình) hoặc giữ nguyên hình trang.
 - **Nén PDF:** theo mức, hoặc theo dung lượng tối đa.
 - **Điền form PDF** (AcroForm và Adobe XFA), làm phẳng khi xuất.
 - **Cắt lề, đổi khổ trang** (tự động hoặc thủ công; A4 hoặc Letter).
@@ -73,6 +73,8 @@ Sau khi đã `npm install` một lần, máy chỉ cần Node 18+ để build. L
 - **Chữ ký:** là chữ ký hình ảnh (giống ký tay rồi scan), không phải chữ ký số có chứng thư. Chữ ký chỉ giữ trong phiên làm việc, không lưu lại.
 - **Nén:** chưa có nén lossless.
 - **Ảnh HEIC:** chỉ đọc được trên Safari.
+- **PDF → Word:** bảng ra dạng dòng có tab (chưa thành bảng Word); chú thích / chữ ký thêm trong app không được đưa vào; trang scan cần chạy OCR trước, không thì thành ảnh. Không giống hệt bản gốc như các công cụ thương mại.
+- **Nén và mã 2D-Doc / QR:** mức nén mạnh / tối đa có thể làm mã không đọc được (đã có test, chưa sửa).
 - **Hiệu năng:** pdf.js chạy trên luồng chính (để chạy được ở mọi nơi), nên với file vài trăm trang giao diện có thể khựng lúc vẽ thumbnail.
 - **Lưu file:** tải file về chỉ hoạt động khi mở bằng trình duyệt thật. Khung preview trong các ứng dụng khác thường chặn việc này.
 

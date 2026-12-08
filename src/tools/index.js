@@ -6,6 +6,7 @@ import merge from './merge.js';
 import split from './split.js';
 import img2pdf from './img2pdf.js';
 import pdf2img from './pdf2img.js';
+import pdf2word from './pdf2word.js';
 import sign from './sign.js';
 import scan from './scan.js';
 import find from './find.js';
@@ -15,4 +16,4 @@ import pagenum from './pagenum.js';
 import compare from './compare.js';
 import batch from './batch.js';
 
-export const tools = [merge, split, compress, crop, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, batch];
+export const tools = [merge, split, compress, crop, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, pdf2word, batch];

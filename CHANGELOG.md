@@ -2,6 +2,19 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.15.0] - 2026-12-08
+### Added
+- **PDF → Word (.docx)**, xử lý ngay trên máy, không thêm thư viện (file .docx tự viết, kèm `src/core/docx.js`).
+  - Chế độ *Chữ sửa được*: dựng lại đoạn văn (nối các dòng, bỏ gạch nối cuối dòng), cỡ chữ, đậm / nghiêng, kiểu chữ (có chân / không chân / đơn cách), căn giữa / phải, thụt lề, khoảng cách giữa đoạn, gạch đầu dòng.
+  - Trang 2 cột → section 2 cột thật trong Word. Dòng có nhiều cột (bảng, "nhãn … giá trị", chỗ ký 2 bên) → điểm dừng tab đúng vị trí.
+  - Hình trong trang được cắt ra và chèn đúng chỗ; khổ giấy và hướng giấy giữ theo từng trang.
+  - Giá trị đã điền trong form (AcroForm) được đưa vào. Góc xoay và khung cắt lề trên bàn được tính.
+  - Trang scan: dùng kết quả OCR nếu đã chạy, không thì chèn cả trang thành ảnh.
+  - Chế độ *Giữ nguyên hình*: mỗi trang thành một ảnh vừa khít trang Word.
+  - Giới hạn: bảng chưa thành bảng Word; chú thích / chữ ký thêm trong app không được đưa vào; bố cục phức tạp (khung chữ chồng nhau, chữ xoay) có thể lệch.
+- Test: `pdf2word.spec.js` (kiểm tra bằng python-docx, mở thử bằng LibreOffice nếu có), fixture `article.pdf` (`tests/tools/make-word-fixture.py`).
+- Test: `barcode.spec.js` — mã 2D-Doc / QR sau khi nén và đóng filigrane. **Lỗi đã biết:** mức nén *mạnh*, *tối đa* và giới hạn rất nhỏ (0,1 MB) làm hỏng mã trên bản scan / mã nhỏ (đánh dấu `test.fail`).
+
 ## [0.14.0] - 2026-12-01
 ### Changed
 - **Trình sửa trang viết lại: mọi trang trong một màn hình cuộn liên tục,** như Adobe Reader.
