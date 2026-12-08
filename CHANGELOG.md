@@ -2,6 +2,24 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.16.0] - 2026-12-08
+### Added
+- **Sửa chữ có sẵn trong PDF** (công cụ mới *Sửa chữ* trong trình sửa trang, phím **E**): bấm vào chữ, chữ cũ được che bằng đúng màu nền, rồi gõ lại ngay tại chỗ. Chữ mới nằm đúng lề trái, đúng đường chân chữ, đúng cỡ và màu của chữ cũ. Enter = xong, Esc = huỷ, để trống = xoá chữ đó. Nháy đúp để sửa tiếp.
+- **Chọn font tốt nhất có thể**, theo thứ tự (`src/core/fontmatch.js`):
+  1. Font nhúng trong chính file, nếu nó có đủ mọi ký tự bạn gõ → giống hệt.
+  2. Font cài trên máy có đúng tên đó (Chrome / Edge trên máy tính, sau khi bấm *Dùng font cài trên máy* và cho phép) → giống hệt.
+  3. Font miễn phí **cùng độ rộng chữ** (metric-compatible): Arimo ≈ Arial / Helvetica, Tinos ≈ Times New Roman, Cousine ≈ Courier New, Carlito ≈ Calibri, Caladea ≈ Cambria, Gelasio ≈ Georgia → rất giống, chữ chiếm đúng chỗ.
+  4. Font lạ: theo nhóm có chân / không chân / đơn cách.
+  - Bảng bên luôn nói rõ font nào đang dùng và vì sao (vd. "Calibri chỉ được nhúng một phần, thiếu “ữ” → Carlito").
+- PDF → Word ghi đúng tên font gốc (Calibri, Times New Roman…) thay vì đổi hết sang Arial.
+- Ô che có thể có màu (`fill`); chữ sửa lại không hoà màu với nền (`blend: 'normal'`).
+- Test: `edit-text.spec.js` (font nhúng đủ ký tự, thiếu ký tự, font không nhúng; vị trí chữ trong PDF xuất ra lệch ≤ 2 px ở 100 dpi).
+### Notes
+- Chữ cũ chỉ bị **che**, vẫn còn trong file (chọn / sao chép chữ vẫn thấy). Muốn xoá hẳn: dùng Che đen.
+- Chữ mới được lưu dạng ảnh (như các ô chữ khác), nên không tìm kiếm / chọn được trong PDF xuất ra.
+- Chỉ sửa được chữ nằm ngang, trên trang chưa xoay trong app. Trang scan không có lớp chữ: dùng công cụ Chữ.
+- File app nặng thêm khoảng 0,9 MB (6 bộ font × 4 kiểu, chỉ phần latin + tiếng Việt).
+
 ## [0.15.0] - 2026-12-08
 ### Added
 - **PDF → Word (.docx)**, xử lý ngay trên máy, không thêm thư viện (file .docx tự viết, kèm `src/core/docx.js`).

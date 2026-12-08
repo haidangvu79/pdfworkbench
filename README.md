@@ -4,6 +4,7 @@ Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file
 
 **Tính năng:**
 - **Trang:** ghép, tách (kể cả tách thông minh theo trang trắng, theo mẫu chữ, theo bookmark), sắp xếp, xoay, nhân bản.
+- **Sửa chữ có sẵn:** bấm vào chữ để gõ lại, dùng đúng font của file (hoặc font cùng độ rộng chữ: Arimo ≈ Arial, Tinos ≈ Times, Carlito ≈ Calibri…), đúng cỡ, màu và vị trí.
 - **Ký và chú thích:** ký tên (từ ảnh chụp hoặc vẽ tay, xử lý cho giống mực thật), ký tự động ("Lu et approuvé", "Fait à …, le …"), chú thích (chữ, tô sáng, vẽ tay, con dấu, che trắng).
 - **Bảo mật:** che thông tin nhạy cảm, xoá thật khỏi file.
 - **Số trang và watermark.**
@@ -73,6 +74,7 @@ Sau khi đã `npm install` một lần, máy chỉ cần Node 18+ để build. L
 - **Chữ ký:** là chữ ký hình ảnh (giống ký tay rồi scan), không phải chữ ký số có chứng thư. Chữ ký chỉ giữ trong phiên làm việc, không lưu lại.
 - **Nén:** chưa có nén lossless.
 - **Ảnh HEIC:** chỉ đọc được trên Safari.
+- **Sửa chữ có sẵn:** chữ cũ chỉ bị che (vẫn còn trong file khi sao chép chữ); chữ mới là ảnh; chỉ chữ nằm ngang trên trang chưa xoay. Font giống hệt chỉ khi file nhúng đủ ký tự hoặc máy có cài font đó (Chrome/Edge).
 - **PDF → Word:** bảng ra dạng dòng có tab (chưa thành bảng Word); chú thích / chữ ký thêm trong app không được đưa vào; trang scan cần chạy OCR trước, không thì thành ảnh. Không giống hệt bản gốc như các công cụ thương mại.
 - **Nén và mã 2D-Doc / QR:** mức nén mạnh / tối đa có thể làm mã không đọc được (đã có test, chưa sửa).
 - **Hiệu năng:** pdf.js chạy trên luồng chính (để chạy được ở mọi nơi), nên với file vài trăm trang giao diện có thể khựng lúc vẽ thumbnail.

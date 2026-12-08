@@ -14,9 +14,11 @@ let seq = 0;
 /**
  * @param text   có thể nhiều dòng (\n)
  * @param o      { font: 'hand'|'sans'|'serif', color, bold, stamp: bool (khung con dấu), kind }
+ *               hoặc { family: chuỗi font CSS, weight, style } (sửa chữ có sẵn: dùng đúng font của PDF, xem fontmatch.js)
  * @returns id trong store.signatures (ẩn khỏi thư viện chữ ký)
  */
 export async function makeTextImage(text, o = {}) {
+  if (o.family) return makeFittedText(text, o);
   const px = o.stamp ? 90 : 110, family = FONTS[o.font || 'sans'], weight = o.bold || o.stamp ? '700 ' : '';
   const font = `${weight}${px}px ${family}`;
   try { await document.fonts.load(font, text); } catch { /* font dự phòng */ }
@@ -35,6 +37,26 @@ export async function makeTextImage(text, o = {}) {
   }
   const url = c.toDataURL('image/png'), id = 't' + (++seq) + Math.random().toString(36).slice(2, 5);
   update(s => { s.signatures.set(id, { id, kind: o.kind || 'text', text, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height, params: { color: o.color } }); });
+  return id;
+}
+
+// Chữ theo đúng font / cỡ của PDF: biết chính xác đường chân chữ (baseline) và lề trái trong ảnh,
+// để đặt ảnh trùng khít chỗ chữ cũ. Ảnh được vẽ to (1 em = 120 px) rồi thu nhỏ khi đặt lên trang.
+async function makeFittedText(text, o) {
+  const px = 120, font = `${o.style === 'italic' ? 'italic ' : ''}${o.weight || 400} ${px}px ${o.family}`;
+  try { await document.fonts.load(font, text); } catch { /* font dự phòng */ }
+  const lines = String(text).split('\n'), c = document.createElement('canvas'), g = c.getContext('2d');
+  g.font = font;
+  const m = g.measureText('ÁẤỮgjpq|'), asc = Math.max(px * .8, m.fontBoundingBoxAscent || m.actualBoundingBoxAscent || px * .95);
+  const desc = Math.max(px * .2, m.fontBoundingBoxDescent || m.actualBoundingBoxDescent || px * .3);
+  const lh = o.lineH ? o.lineH * px : Math.max(px * 1.15, asc + desc), padX = Math.ceil(px * .06), padT = Math.ceil(px * .12), padB = Math.ceil(px * .08);
+  const tw = Math.max(1, ...lines.map(l => g.measureText(l).width));
+  c.width = Math.ceil(tw + padX * 2 + px * .1); c.height = Math.ceil(padT + asc + (lines.length - 1) * lh + desc + padB);
+  g.font = font; g.fillStyle = o.color || '#18181c'; g.textBaseline = 'alphabetic';
+  lines.forEach((l, i) => g.fillText(l, padX, padT + asc + i * lh));
+  const url = c.toDataURL('image/png'), id = 't' + (++seq) + Math.random().toString(36).slice(2, 5);
+  update(s => { s.signatures.set(id, { id, kind: 'text', text, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height,
+    fit: { em: px / c.height, base: (padT + asc) / c.height, left: padX / c.width }, params: { color: o.color } }); });
   return id;
 }
 

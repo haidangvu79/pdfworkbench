@@ -12,6 +12,7 @@ import { buildDocx } from './docx.js';
 import { pageToCanvas } from './output.js';
 import { step } from './output.js';
 import { rotRect } from './crop.js';
+import { wordFontName } from './fontmatch.js';
 
 const { Util, OPS } = pdfjsLib;
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
@@ -23,7 +24,8 @@ function fontInfo(page, fontName, styles) {
   const name = f?.name || '', fam = (styles[fontName]?.fontFamily || '') + ' ' + name;
   const bold = f?.bold || f?.black || /bold|black|heavy|semibold|demi/i.test(name);
   const italic = f?.italic || /italic|oblique/i.test(name);
-  const font = /courier|mono/i.test(fam) ? 'Courier New' : /times|serif|roman|georgia|garamond|cambria/i.test(fam) && !/sans/i.test(fam) ? 'Times New Roman' : 'Arial';
+  // tên font thật (Word tự dùng nếu máy có); không có tên thì theo nhóm
+  const font = name ? wordFontName(name) : /courier|mono/i.test(fam) ? 'Courier New' : /times|serif|roman|georgia|garamond|cambria/i.test(fam) && !/sans/i.test(fam) ? 'Times New Roman' : 'Arial';
   return { bold: !!bold, italic: !!italic, font };
 }
 

@@ -1,5 +1,5 @@
 // Chữ của từng trang, dạng các "dòng" có vị trí:
-//   { str, x, y, w, h }  — toạ độ chuẩn hoá 0..1 theo trang gốc đang hiển thị (đã tính /Rotate của PDF,
+//   { str, x, y, w, h, font, size, base, x0, horiz }  — toạ độ chuẩn hoá 0..1 theo trang gốc đang hiển thị (đã tính /Rotate của PDF,
 //                          CHƯA tính góc xoay thêm trên bàn). Gốc trên-trái.
 // Nguồn: lớp chữ có sẵn trong PDF (pdf.js), hoặc kết quả OCR (core/ocr.js).
 import { store } from './store.js';
@@ -24,7 +24,9 @@ async function pdfLines(s, idx) {
     const xs = [x0, x0 + ux * len, x0 + uy * fh, x0 + ux * len + uy * fh];
     const ys = [y0, y0 + uy * len, y0 - ux * fh, y0 + uy * len - ux * fh];
     const x = Math.min(...xs), y = Math.min(...ys);
-    out.push({ str: it.str, x: x / vp.width, y: y / vp.height, w: (Math.max(...xs) - x) / vp.width, h: (Math.max(...ys) - y) / vp.height });
+    out.push({ str: it.str, x: x / vp.width, y: y / vp.height, w: (Math.max(...xs) - x) / vp.width, h: (Math.max(...ys) - y) / vp.height,
+      // để sửa chữ: font (tên pdf.js), cỡ chữ và đường chân chữ (phần chiều cao trang), chữ có nằm ngang không
+      font: it.fontName, size: fh / vp.height, base: y0 / vp.height, x0: x0 / vp.width, horiz: Math.abs(uy) < .02 && ux > 0 });
   }
   return out;
 }

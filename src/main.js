@@ -1,5 +1,6 @@
 import './style.css';
 import './fonts.css'; // phông giao diện kiểu iPhone (xem fonts.css)
+import './pdf-fonts.css'; // font gần giống font thương mại, dùng khi sửa chữ trong PDF (xem core/fontmatch.js)
 import '@fontsource/dancing-script/400.css'; // chữ viết tay cho "Lu et approuvé", "Fait à…"
 import './core/pdfjs.js';
 
