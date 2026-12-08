@@ -53,8 +53,6 @@ const STACK = { Arimo: 'Arimo, "Inter UI", sans-serif', Tinos: 'Tinos, Gelasio, 
 
 // ---------- 1. font nhúng trong PDF ----------
 const embedded = new Map(); // "src|loadedName" -> Promise<{ family, has(cp) } | null>
-let fontkitP = null;
-const fontkit = () => (fontkitP ??= import('@pdf-lib/fontkit').then(m => m.default));
 
 async function embeddedFace(s, page, loadedName) {
   const k = s.id + '|' + loadedName;
@@ -68,9 +66,7 @@ async function embeddedFace(s, page, loadedName) {
       const data = f.data.slice ? f.data.slice() : f.data;
       const face = new FontFace(family, data);
       await face.load(); document.fonts.add(face);
-      let fk = null;
-      try { fk = (await fontkit()).create(new Uint8Array(data)); } catch { /* không đọc được: dùng cách đo bằng canvas */ }
-      return { family, has: fk ? cp => fk.hasGlyphForCodePoint(cp) : canvasHas(family) };
+      return { family, has: canvasHas(family) };
     }
     // không có dữ liệu (đã giải phóng): dùng font pdf.js đã nạp vào trang, tên = loadedName
     if ([...document.fonts].some(ff => ff.family.replace(/"/g, '') === loadedName)) return { family: loadedName, has: canvasHas(loadedName) };
@@ -79,8 +75,11 @@ async function embeddedFace(s, page, loadedName) {
   return embedded.get(k);
 }
 
-// font có ký tự này không: đo cùng ký tự với 2 font dự phòng khác nhau; nếu font chính có ký tự thì 2 kết quả bằng nhau
+// font có ký tự này không: đo cùng ký tự với 3 font dự phòng khác nhau; nếu font chính có ký tự thì các kết quả bằng nhau
+// (font dự phòng phải nạp xong trước khi đo: xem preloadProbe)
 let probe = null;
+const PROBES = ['Cousine', 'Tinos', '"Dancing Script"'];
+const preloadProbe = text => Promise.all(PROBES.map(f => document.fonts.load(`100px ${f}`, text || 'a').catch(() => null)));
 const canvasHas = family => cp => {
   probe ??= document.createElement('canvas').getContext('2d');
   const ch = String.fromCodePoint(cp), w = fb => { probe.font = `100px "${family}", ${fb}`; return probe.measureText(ch).width; };
@@ -137,6 +136,7 @@ export async function resolveFont(p, fontName, text) {
   const info = parseFontName(raw);
   const bold = info.bold || !!flags.bold, italic = info.italic || !!flags.italic;
   const chars = [...new Set([...String(text).replace(/\s/g, '')])];
+  await preloadProbe(chars.join(''));
   const missingIn = fc => chars.filter(ch => !fc.has(ch.codePointAt(0))).join('');
   const sim = similarFamily(raw, hint), simCss = STACK[sim];
   const base = { name: info.display, similar: sim, bold, italic };

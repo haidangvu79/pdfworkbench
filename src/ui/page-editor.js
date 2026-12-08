@@ -417,7 +417,14 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       fontFamily: font.css, fontWeight: font.weight, fontStyle: font.style, color: ink });
     paper.appendChild(ta);
     const grow = () => { ta.style.width = '0px'; ta.style.width = Math.max(40, ta.scrollWidth + 6) + 'px'; ta.rows = Math.max(1, ta.value.split('\n').length); };
-    ta.addEventListener('input', grow);
+    // gõ ký tự mà font gốc không có -> đổi sang font thay thế ngay (và nói rõ)
+    let refontTimer;
+    const refont = async () => {
+      const f = await resolveFont(p, run.font, ta.value || run.str);
+      if (inline?.ta !== ta) return;
+      inline.edit.font = f; Object.assign(ta.style, { fontFamily: f.css, fontWeight: f.weight, fontStyle: f.style }); showFontInfo(f); grow();
+    };
+    ta.addEventListener('input', () => { grow(); clearTimeout(refontTimer); refontTimer = setTimeout(refont, 200); });
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitInline(); } });
     ta.addEventListener('blur', () => setTimeout(() => { if (inline?.ta === ta) commitInline(); }));
     inline = { pid, ta, i: -1, edit: { run, cover, font, ink } };
@@ -427,8 +434,10 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const { pid, ta, edit } = closeInline(), text = ta.value.replace(/\s+$/, ''), w = works.get(pid);
     if (text === edit.run.str) { const k = w.indexOf(edit.cover); if (k >= 0) w.splice(k, 1); redraw(pid); end(); return; } // không đổi gì
     if (!text) { cur = { pid, i: w.indexOf(edit.cover) }; redraw(pid); end(); return; } // xoá hết = chỉ còn ô che
-    const { font, ink, run } = edit;
+    const { ink, run } = edit;
     change(async () => {
+      const font = await resolveFont(byId.get(pid), run.font, text); // kiểm tra lại với chữ cuối cùng
+      showFontInfo(font);
       const id = await makeTextImage(text, { family: font.css, weight: font.weight, style: font.style, color: ink, fontName: font.name, source: font.source });
       const n = store.signatures.get(id);
       w.push({ type: 'sig', sig: id, ...fitBox(pid, n, run.size, run.left, run.base), angle: 0, opacity: 1, blend: 'normal' });

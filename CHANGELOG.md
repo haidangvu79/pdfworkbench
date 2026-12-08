@@ -19,6 +19,7 @@
 - Chữ mới được lưu dạng ảnh (như các ô chữ khác), nên không tìm kiếm / chọn được trong PDF xuất ra.
 - Chỉ sửa được chữ nằm ngang, trên trang chưa xoay trong app. Trang scan không có lớp chữ: dùng công cụ Chữ.
 - File app nặng thêm khoảng 0,9 MB (6 bộ font × 4 kiểu, chỉ phần latin + tiếng Việt).
+- Kiểm tra font có đủ ký tự: đo bằng canvas (so độ rộng với 3 font dự phòng), không cần thư viện đọc font.
 
 ## [0.15.0] - 2026-12-08
 ### Added

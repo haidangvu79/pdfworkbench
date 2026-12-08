@@ -39,13 +39,19 @@ test('embedded font that has all the letters: same font from the file', async ({
 test('letter missing from the embedded subset: falls back to a same-width font and says why', async ({ page }) => {
   await openEditor(page, 'article.pdf');
   await clickOnPaper(page, .22, .160);
-  await ta(page).fill('1. Quiz');                            // "Q", "z" không có trong font nhúng (subset)
+  await ta(page).fill('1. Quỹ');                             // "ỹ" không có trong font nhúng (subset)
+  await expect(page.locator('[data-fontinfo]')).toHaveClass(/approx/);
+  await expect(page.locator('[data-fontinfo]')).toContainText('ỹ');
+  expect(await ta(page).evaluate(e => e.style.fontFamily)).toMatch(/^Arimo/); // DejaVu Sans -> font không chân cùng nhóm
+  await ta(page).fill('1. Intro');                           // lại đủ ký tự -> về font của file
+  await expect(page.locator('[data-fontinfo]')).toHaveClass(/exact/);
+  await ta(page).fill('1. Quỹ');
   await page.keyboard.press('Enter');
   await expect(ov(page)).toHaveCount(2);
-  // lần sửa sau trên cùng dòng: font info hiện lý do
-  await clickOnPaper(page, .5, .190);                         // dòng chữ thường (DejaVu Sans)
-  await expect(page.locator('[data-fontinfo]')).toBeVisible();
-  await ta(page).fill('Ω'); await page.keyboard.press('Escape'); // huỷ: gỡ ô che
+  await expect(page.locator('[data-fontinfo]')).toHaveClass(/approx/);
+  await clickOnPaper(page, .5, .190);                        // dòng khác; Esc = huỷ, gỡ ô che
+  await expect(ta(page)).toHaveCount(1);
+  await page.keyboard.press('Escape');
   await expect(ov(page)).toHaveCount(2);
 });
 
