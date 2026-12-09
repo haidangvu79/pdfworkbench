@@ -2,8 +2,6 @@
 import { t, onLangChange } from '../core/i18n.js';
 import { subscribe, store } from '../core/store.js';
 import { saveAllPdf } from './save-all.js';
-import { viewSelected } from './actions.js';
-import { icon } from './icons.js';
 
 export function mountMobile() {
   const fab = document.createElement('button');
@@ -11,13 +9,10 @@ export function mountMobile() {
   const back = document.createElement('div'); back.id = 'drawerBack';
   const save = document.createElement('button');
   save.id = 'fabSave'; save.className = 'fab fab-save'; save.type = 'button'; save.onclick = saveAllPdf;
-  const view = document.createElement('button'); // quay lại trình xem
-  view.id = 'fabView'; view.className = 'fab fab-view'; view.type = 'button'; view.onclick = viewSelected;
-  document.body.append(back, fab, save, view);
+  document.body.append(back, fab, save);
 
   const label = () => {
     save.innerHTML = `⤓ <span>${t('act.save')}</span>`; save.hidden = !store.pages.length;
-    view.innerHTML = `${icon('view')}<span>${t('act.view')}</span>`; view.hidden = !store.pages.length; view.title = t('act.view.t');
     fab.innerHTML = `☰ <span>${t('ui.tools')}</span>${store.sel.size ? `<em>${store.sel.size}</em>` : ''}`;
   };
   const set = open => {

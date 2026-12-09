@@ -33,14 +33,15 @@ test('one file opens in the viewer; navigation, zoom, back to the desk at the sa
   await page.keyboard.press('Delete');
   // về bàn trang, đúng trang đang xem được chọn
   const cur = await pg(page).inputValue();
-  await page.click('.viewer [data-edit]');
+  await page.click('.viewer [data-mode=edit]');
   await expect(vw(page)).toHaveCount(0);
   await expect(page.locator('.pg')).toHaveCount(6);
   await expect(page.locator('.pg.sel')).toHaveCount(1);
   await expect(page.locator('.pg').nth(+cur - 1)).toHaveClass(/sel/);
   // nút "View" (có chữ, nhóm cuối thanh công cụ) đưa lại trình xem, đúng trang đang chọn
-  await expect(page.locator('[data-act=view]')).toContainText('View');
-  await page.click('[data-act=view]');
+  // công tắc Xem | Chỉnh sửa ở cùng chỗ trên bàn trang: "View" đưa lại trình xem, đúng trang đang chọn
+  await expect(page.locator('header [data-mode=edit]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('header [data-mode=view]');
   await expect(vw(page)).toBeVisible();
   await expect(pg(page)).toHaveValue(cur);
 });
@@ -86,7 +87,7 @@ test('shows the edits made in the app; several files stay on the desk; print ren
   await expect(vw(page)).toHaveCount(0);
   await page.locator('.pg').first().click();
   await page.keyboard.press('r');                                     // xoay trang 1
-  await page.click('[data-act=view]');
+  await page.click('header [data-mode=view]');
   await expect(vw(page)).toBeVisible();
   await expect(page.locator('.viewer .page')).toHaveCount(5);
   const b = await page.locator('.viewer .page').first().boundingBox(), b2 = await page.locator('.viewer .page').nth(1).boundingBox();

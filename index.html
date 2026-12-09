@@ -8,6 +8,7 @@
 <body>
 <header>
   <h1><span data-i18n="app.pre">PDF</span> <b data-i18n="app.word">Workbench</b></h1>
+  <div id="modeSwitch"></div>
   <button id="bAdd" class="primary" data-i18n-title="add.title"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="add.btn">Add files</span></button>
   <input id="fileIn" type="file" multiple hidden>
   <span class="sep"></span>
@@ -15,6 +16,10 @@
   <span class="grow"></span>
   <span id="stat" class="info"></span>
   <button id="bInstall" hidden></button>
+  <div class="more">
+    <button id="bMore" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-title="ui.more"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+    <div id="moreMenu" class="more-menu" role="menu" hidden></div>
+  </div>
   <select id="lang" class="lang" data-i18n-title="lang.label"></select>
   <nav id="actionsEnd" class="actions"></nav>
 </header>

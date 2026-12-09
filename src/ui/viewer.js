@@ -17,6 +17,7 @@ import { esc } from '../core/util.js';
 import { run, toast } from './feedback.js';
 import { saveAllPdf } from './save-all.js';
 import { icon } from './icons.js';
+import { modeSwitchHtml } from './toolbar.js';
 
 let open = null; // trình xem đang mở
 export const viewerOpen = () => !!open;
@@ -58,6 +59,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   root.innerHTML = `
     <header class="vw-bar">
       <button class="vw-btn" data-side title="${t('vw.side')}" aria-pressed="false">${icon('sidebar')}</button>
+      ${modeSwitchHtml('view')}
       <span class="vw-name" title="${esc(title)}">${esc(title)}</span>
       <div class="vw-nav">
         <button class="vw-btn" data-prev title="${t('vw.prev')}">‹</button>
@@ -74,7 +76,6 @@ export async function openViewer({ page: startPage = 1 } = {}) {
         ${hasForm ? `<button class="vw-btn" data-form title="${t('act.form.t')}">${icon('form')}</button>` : ''}
         <button class="vw-btn" data-print title="${t('vw.print')}">${icon('print')}</button>
         <button class="vw-btn" data-dl title="${t('act.save.t')}">${icon('save')}</button>
-        <button class="vw-edit" data-edit title="${t('vw.edit.t')}">${icon('edit')}<span>${t('vw.edit')}</span></button>
       </div>
     </header>
     <div class="vw-findbar" hidden>
@@ -229,7 +230,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   // ---------- in, tải về, chỉnh sửa, điền form ----------
   $('[data-print]').onclick = () => printDoc(doc);
   $('[data-dl]').onclick = () => saveAllPdf();
-  $('[data-edit]').onclick = () => {
+  $('[data-mode=edit]').onclick = () => {
     const p = store.pages[viewer.currentPageNumber - 1];
     closeViewer();
     if (p) { update(s => { s.sel.clear(); s.sel.add(p.id); }); requestAnimationFrame(() => document.querySelector(`.pg[data-id="${p.id}"]`)?.scrollIntoView({ block: 'center' })); }

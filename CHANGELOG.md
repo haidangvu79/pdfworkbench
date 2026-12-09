@@ -2,6 +2,13 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.18.0] - 2026-12-09
+### Changed
+- **Công tắc Xem | Chỉnh sửa** ở cùng một chỗ (góc trên bên trái) cả trong trình xem lẫn ở bàn trang; chỉ phần đang bật đổi màu. Thay cho nút "Chỉnh sửa & công cụ" trong trình xem và nút "Xem" ở bàn trang / nút nổi trên điện thoại.
+- Thanh công cụ gọn lại: **Scan, Lịch sử, Trang trắng, Đảo thứ tự và Ngôn ngữ** chuyển vào menu **⋯**. Còn lại trên thanh: Thêm file · Hoàn tác / Làm lại · thao tác trang (chọn hết, xoay, sửa trang, nhân bản, xoá) · ⋯ · Phiên mới · Lưu PDF.
+- Điện thoại: thanh trên 2 dòng (tên app, công tắc, Thêm file / thao tác trang, ⋯, Phiên mới); trình xem ẩn nút thu phóng (dùng 2 ngón).
+- Test: `setLang(page, code)` (ô ngôn ngữ nằm trong menu ⋯).
+
 ## [0.17.1] - 2026-12-09
 ### Changed
 - Nút **Xem** (quay lại trình xem, đúng trang đang chọn) có chữ và nằm cạnh *Phiên mới* / *Lưu PDF* trên máy tính; trên điện thoại là nút nổi **Xem** phía trên *Lưu PDF*.

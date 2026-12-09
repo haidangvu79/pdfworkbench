@@ -19,8 +19,8 @@ const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) rota
 const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.id) ? i : m, store.pages.length - 1);
 
 export const actions = [
-  { id: 'scan', svg: 'camera', wideLabel: true, label: 'act.scan', title: 'act.scan.t', enabled: () => true, run: openScanner },
-  { id: 'history', svg: 'history', wideLabel: true, label: 'act.history', title: 'act.history.t', enabled: () => true, run: openHistory, sepAfter: true },
+  { id: 'scan', svg: 'camera', menu: true, label: 'act.scan', title: 'act.scan.t', enabled: () => true, run: openScanner },
+  { id: 'history', svg: 'history', menu: true, label: 'act.history', title: 'act.history.t', enabled: () => true, run: openHistory },
   { id: 'undo', svg: 'undo', label: 'act.undo', keys: ['ctrl+z'], enabled: canUndo, run: undo },
   { id: 'redo', svg: 'redo', label: 'act.redo', keys: ['ctrl+y', 'ctrl+shift+z'], enabled: canRedo, run: redo, sepAfter: true },
   { id: 'all', svg: 'selectAll', label: 'act.all', title: 'act.all.t', keys: ['ctrl+a'], enabled: hasPages,
@@ -37,15 +37,15 @@ export const actions = [
     }) },
   { id: 'del', svg: 'trash', sepAfter: true, label: 'act.del', title: 'act.del.t', keys: ['delete', 'backspace'], enabled: hasSelection,
     run: () => commit(s => { s.pages = s.pages.filter(p => !s.sel.has(p.id)); }) },
-  { id: 'blank', svg: 'blank', label: 'act.blank', title: 'act.blank.t', enabled: () => true,
+  { id: 'blank', svg: 'blank', menu: true, label: 'act.blank', title: 'act.blank.t', enabled: () => true,
     run: () => {
       const np = { id: newPageId(), src: blankSourceId(), idx: 0, rot: 0 };
       commit(s => { s.pages.splice(lastSelectedIndex() + 1, 0, np); s.sel = new Set([np.id]); });
     } },
-  { id: 'rev', svg: 'reverse', label: 'act.rev', title: 'act.rev.t', enabled: hasPages, run: () => commit(s => s.pages.reverse()) },
+  { id: 'rev', svg: 'reverse', menu: true, label: 'act.rev', title: 'act.rev.t', enabled: hasPages, run: () => commit(s => s.pages.reverse()) },
   // Phiên mới: lưu phiên hiện tại vào Lịch sử rồi dọn bàn. Lịch sử tắt -> chỉ xoá bàn (Ctrl+Z lấy lại được).
-  // quay lại trình xem (đúng trang đang chọn) — để ở nhóm cuối, có chữ, dễ thấy
-  { id: 'view', svg: 'view', label: 'act.view', title: 'act.view.t', keys: ['ctrl+o'], end: true, wideLabel: 'always', enabled: hasPages, run: viewSelected },
+  // chuyển sang trình xem: nút nằm ở công tắc Xem | Chỉnh sửa (toolbar.js); ở đây chỉ để giữ phím tắt
+  { id: 'view', svg: 'view', label: 'act.view', title: 'act.view.t', keys: ['ctrl+o'], noButton: true, enabled: hasPages, run: viewSelected },
   { id: 'clear', svg: 'newSession', label: 'act.new', title: 'act.new.t', end: true, wideLabel: 'always', enabled: hasPages,
     run: async () => {
       const kept = getSetting('hist.on', true) && await saveSession().then(() => true, () => false);

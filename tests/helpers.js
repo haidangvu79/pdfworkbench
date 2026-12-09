@@ -13,7 +13,14 @@ export async function openApp(page, { viewer = false } = {}) {
   });
   await page.goto('./');
   await expect(page.locator('#empty')).toBeVisible();
-  await page.selectOption('#lang', 'en');
+  await setLang(page, 'en');
+}
+
+/** Đổi ngôn ngữ (ô chọn nằm trong menu "⋯") */
+export async function setLang(page, code) {
+  await page.click('#bMore');
+  await page.selectOption('#lang', code);
+  await page.keyboard.press('Escape');
 }
 
 export async function addFiles(page, ...names) {

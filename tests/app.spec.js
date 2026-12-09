@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, addFiles, download, openTool, waitIdle, imagesOnPage, pageCount, pageSize, fx } from './helpers.js';
+import { openApp, addFiles, download, openTool, waitIdle, imagesOnPage, pageCount, pageSize, fx, setLang } from './helpers.js';
 
 test.beforeEach(async ({ page }) => { await openApp(page); });
 
@@ -81,7 +81,7 @@ test('scanner straightens a document photo', async ({ page }) => {
 });
 
 test('language choice is remembered', async ({ page }) => {
-  await page.selectOption('#lang', 'fr');
+  await setLang(page, 'fr');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.locator('#empty h2')).toHaveText('Déposez des PDF ou des images ici');
