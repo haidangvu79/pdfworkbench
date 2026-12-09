@@ -204,6 +204,9 @@ body.page-dragging *{cursor:grabbing!important}
   #actionsEnd [data-act=save]{display:none}
   .fab-save{left:16px;right:auto;background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:0 6px 18px rgba(0,0,0,.3)}
   .fab-save[hidden]{display:none}
+  .fab-view{left:16px;right:auto;bottom:calc(78px + env(safe-area-inset-bottom));gap:6px;padding:0 16px;background:var(--card);border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+  .fab-view[hidden]{display:none}
+  body.drawer-open .fab-view{display:none}
   body.drawer-open .fab-save{display:none}
 }
 @media(max-width:820px){.sig-side>.need-sig{order:-2}}

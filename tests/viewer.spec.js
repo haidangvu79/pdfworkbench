@@ -38,6 +38,11 @@ test('one file opens in the viewer; navigation, zoom, back to the desk at the sa
   await expect(page.locator('.pg')).toHaveCount(6);
   await expect(page.locator('.pg.sel')).toHaveCount(1);
   await expect(page.locator('.pg').nth(+cur - 1)).toHaveClass(/sel/);
+  // nút "View" (có chữ, nhóm cuối thanh công cụ) đưa lại trình xem, đúng trang đang chọn
+  await expect(page.locator('[data-act=view]')).toContainText('View');
+  await page.click('[data-act=view]');
+  await expect(vw(page)).toBeVisible();
+  await expect(pg(page)).toHaveValue(cur);
 });
 
 test('search ignores accents and case, highlights matches; text is selectable', async ({ page }) => {

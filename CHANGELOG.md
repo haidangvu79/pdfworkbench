@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.17.1] - 2026-12-09
+### Changed
+- Nút **Xem** (quay lại trình xem, đúng trang đang chọn) có chữ và nằm cạnh *Phiên mới* / *Lưu PDF* trên máy tính; trên điện thoại là nút nổi **Xem** phía trên *Lưu PDF*.
+
 ## [0.17.0] - 2026-12-09
 ### Added
 - **Trình xem PDF** (`src/ui/viewer.js`, dựa trên bộ khung trình xem của pdf.js — cũng là trình xem PDF của Firefox):

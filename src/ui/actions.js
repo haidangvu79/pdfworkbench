@@ -14,6 +14,7 @@ import { openPageEditor } from './page-editor.js';
 import { openViewer } from './viewer.js';
 import { openForm, currentXfaSource } from './xfa-form.js';
 
+export const viewSelected = () => openViewer({ page: (store.pages.findIndex(p => store.sel.has(p.id)) + 1) || 1 });
 const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) rotatePage(p, d, aspectOf(p.src, p.idx)); }));
 const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.id) ? i : m, store.pages.length - 1);
 
@@ -26,7 +27,6 @@ export const actions = [
     run: () => update(s => s.pages.forEach(p => s.sel.add(p.id))) },
   { id: 'rotl', svg: 'rotl', label: 'act.rotl', keys: ['shift+r'], enabled: hasSelection, run: () => rotate(-90) },
   { id: 'rotr', svg: 'rotr', label: 'act.rotr', keys: ['r'], enabled: hasSelection, run: () => rotate(90) },
-  { id: 'view', svg: 'view', label: 'act.view', title: 'act.view.t', keys: ['ctrl+o'], enabled: hasPages, run: () => openViewer({ page: (store.pages.findIndex(p => store.sel.has(p.id)) + 1) || 1 }) },
   { id: 'edit', svg: 'edit', label: 'act.edit', title: 'act.edit.t', keys: ['e'], enabled: hasSelection, run: () => openPageEditor(store.pages.find(p => store.sel.has(p.id)).id) },
   { id: 'form', svg: 'form', hideWhenOff: true, label: 'act.form', title: 'act.form.t', enabled: () => !!currentXfaSource(), run: () => openForm() },
   { id: 'dup', svg: 'dup', label: 'act.dup', title: 'act.dup.t', keys: ['ctrl+d'], enabled: hasSelection,
@@ -44,6 +44,8 @@ export const actions = [
     } },
   { id: 'rev', svg: 'reverse', label: 'act.rev', title: 'act.rev.t', enabled: hasPages, run: () => commit(s => s.pages.reverse()) },
   // Phiên mới: lưu phiên hiện tại vào Lịch sử rồi dọn bàn. Lịch sử tắt -> chỉ xoá bàn (Ctrl+Z lấy lại được).
+  // quay lại trình xem (đúng trang đang chọn) — để ở nhóm cuối, có chữ, dễ thấy
+  { id: 'view', svg: 'view', label: 'act.view', title: 'act.view.t', keys: ['ctrl+o'], end: true, wideLabel: 'always', enabled: hasPages, run: viewSelected },
   { id: 'clear', svg: 'newSession', label: 'act.new', title: 'act.new.t', end: true, wideLabel: 'always', enabled: hasPages,
     run: async () => {
       const kept = getSetting('hist.on', true) && await saveSession().then(() => true, () => false);
