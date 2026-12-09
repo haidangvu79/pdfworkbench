@@ -28,6 +28,6 @@ test('tools drawer and floating save button', async ({ page }) => {
   await expect(page.locator('#fabSave')).toBeVisible();
   await page.tap('#fab');
   await expect(page.locator('body')).toHaveClass(/drawer-open/);
-  await page.tap('#drawerBack');
+  await page.tap('#drawerBack', { position: { x: 30, y: 30 } }); // phần nền phía trên ngăn kéo (giữa màn hình có thể bị ngăn kéo che)
   await expect(page.locator('body')).not.toHaveClass(/drawer-open/);
 });

@@ -11,12 +11,13 @@ import * as V from 'pdfjs-dist/web/pdf_viewer.js';
 import viewerCss from 'pdfjs-dist/web/pdf_viewer.css?raw';
 import { openPdf, pdfjsLib } from '../core/pdfjs.js';
 import { store, update } from '../core/store.js';
-import { buildPdf, baseName } from '../core/output.js';
+import { buildPdf, baseName, layoutOptions } from '../core/output.js';
 import { t } from '../core/i18n.js';
 import { esc } from '../core/util.js';
 import { run, toast } from './feedback.js';
 import { saveAllPdf } from './save-all.js';
 import { icon } from './icons.js';
+import { thumbKey, getThumb, requestThumb, cancelThumb, onThumb, offThumb } from '../core/thumbs.js';
 import { modeSwitchHtml } from './toolbar.js';
 
 let open = null; // trình xem đang mở
@@ -41,17 +42,28 @@ function pristineSource() {
   return ok ? s : null;
 }
 
+// PDF dựng từ bàn trang lần trước: mở lại trình xem mà bàn trang chưa đổi gì thì dùng lại, khỏi dựng lại
+let built = null; // { key, bytes }
+const stateKey = () => JSON.stringify([store.pages.map(p => [p.src, p.idx, p.rot, p.ov, p.crop, p.fit]),
+  [...store.sources].map(([id, s]) => [id, s.v || 0]), [...store.signatures.values()].map(g => g.v || 0), layoutOptions()]);
+
 export async function openViewer({ page: startPage = 1 } = {}) {
   if (open || !store.pages.length) return;
   injectCss();
   const src = pristineSource();
-  const bytes = src ? src.bytes.slice() : await run(t('vw.building'), () => buildPdf(store.pages));
+  let bytes;
+  if (src) { built = null; bytes = src.bytes.slice(); }
+  else {
+    const key = stateKey();
+    if (built?.key !== key) { built = null; const b = await run(t('vw.building'), () => buildPdf(store.pages)); if (b) built = { key, bytes: b }; }
+    bytes = built?.bytes.slice();
+  }
   if (!bytes) return;
   let doc;
   try { doc = await openPdf({ data: bytes, enableXfa: src?.kind === 'xfa' }); }
   catch (e) { toast(t('vw.error') + ' ' + (e?.message || e), 6000); return; }
   const n = doc.numPages, title = src?.name || baseName() + '.pdf';
-  const hasForm = [...store.sources.values()].some(s => s.form || s.kind === 'xfa');
+  const hasForm = [...new Set(store.pages.map(p => p.src))].some(id => { const s = store.sources.get(id); return s?.form || s?.kind === 'xfa'; });
 
   const root = document.createElement('div');
   root.className = 'viewer'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('vw.title'));
@@ -179,20 +191,36 @@ export async function openViewer({ page: startPage = 1 } = {}) {
     root.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
     root.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
   });
-  const first = await doc.getPage(1), vp1 = first.getViewport({ scale: 1 });
+  // Ảnh thu nhỏ: dùng chung bộ thumbnail của bàn trang (đã lưu sẵn; với trang scan có đường tắt giải mã JPEG nhỏ),
+  // không bắt pdf.js vẽ lại cả trang. Trang i của trình xem = trang i trên bàn (cả khi xem file gốc lẫn PDF dựng lại).
+  // Lớp phủ (chữ ký, che…) không hiện trong ảnh thu nhỏ; góc xoay thì có.
+  const deskPages = store.pages.slice(), first = await doc.getPage(1), vp1 = first.getViewport({ scale: 1 });
   thumbsEl.innerHTML = Array.from({ length: n }, (_, i) =>
     `<button class="vw-th" data-th="${i + 1}" title="${t('vw.page')} ${i + 1}"><canvas width="1" height="1" style="aspect-ratio:${vp1.width}/${vp1.height}"></canvas><span>${i + 1}</span></button>`).join('');
   thumbsEl.onclick = e => { const b = e.target.closest('[data-th]'); if (b) { go(+b.dataset.th); if (innerWidth < 700) setSide(false); } };
-  const io = new IntersectionObserver(es => es.forEach(async en => {
+  const wanted = new Map(); // key thumbnail -> nút
+  const paint = (btn, url) => {
+    const p = deskPages[+btn.dataset.th - 1], r = ((p.rot % 360) + 360) % 360, im = new Image();
+    im.onload = () => {
+      if (!open) return;
+      const k = Math.min(1, 240 / Math.max(im.naturalWidth, im.naturalHeight)), iw = im.naturalWidth * k, ih = im.naturalHeight * k;
+      const c = btn.querySelector('canvas'), g = c.getContext('2d');
+      c.width = Math.round(r % 180 ? ih : iw); c.height = Math.round(r % 180 ? iw : ih); c.style.aspectRatio = `${c.width}/${c.height}`;
+      g.translate(c.width / 2, c.height / 2); g.rotate(r * Math.PI / 180); g.drawImage(im, -iw / 2, -ih / 2, iw, ih);
+    };
+    im.src = url;
+  };
+  const onReady = (key, url) => { const b = wanted.get(key); if (b) { wanted.delete(key); paint(b, url); } };
+  onThumb(onReady);
+  const io = new IntersectionObserver(es => es.forEach(en => {
     if (!en.isIntersecting || en.target.dataset.done) return;
+    const p = deskPages[+en.target.dataset.th - 1]; if (!p) return;
     en.target.dataset.done = 1; io.unobserve(en.target);
-    try {
-      const pg = await doc.getPage(+en.target.dataset.th), vp0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 220 / vp0.width });
-      const c = en.target.querySelector('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height); c.style.aspectRatio = `${vp.width}/${vp.height}`;
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-    } catch { /* trình xem đã đóng */ }
+    const key = thumbKey(p), url = getThumb(key);
+    if (url) paint(en.target, url); else { wanted.set(key, en.target); requestThumb(key); }
   }), { root: thumbsEl, rootMargin: '400px 0px' });
   thumbsEl.querySelectorAll('[data-th]').forEach(b => io.observe(b));
+  open.cleanup = () => { document.removeEventListener('keydown', onKey, true); io.disconnect(); offThumb(onReady); for (const k of wanted.keys()) cancelThumb(k); wanted.clear(); };
   function markThumb(k, scroll) {
     thumbsEl.querySelector('.vw-th.on')?.classList.remove('on');
     const b = thumbsEl.querySelector(`[data-th="${k}"]`); if (!b) return;
@@ -238,28 +266,34 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   $('[data-form]')?.addEventListener('click', async () => { closeViewer(); (await import('./xfa-form.js')).openForm(); });
 
   // ---------- phím ----------
-  root.addEventListener('keydown', e => {
-    const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === 'f') { e.preventDefault(); openFind(); return; }
-    if (mod && e.key.toLowerCase() === 'p') { e.preventDefault(); printDoc(doc); return; }
+  // nghe ở cấp document (không chỉ khi con trỏ đang ở trong trình xem: bấm vào thanh trên làm mất focus),
+  // phím tắt của bàn trang tự nghỉ nhờ body.dataset.modal
+  const onKey = e => {
+    if (document.querySelector('.sheet-back')) return; // có hộp thoại khác đang mở phía trên
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && k === 'f') { e.preventDefault(); openFind(); return; }
+    if (mod && k === 'p') { e.preventDefault(); printDoc(doc); return; }
+    if (mod && k === 's') { e.preventDefault(); saveAllPdf(); return; }
     if (mod && (e.key === '+' || e.key === '=')) { e.preventDefault(); zoomTo(viewer.currentScale * 1.25); return; }
     if (mod && e.key === '-') { e.preventDefault(); zoomTo(viewer.currentScale / 1.25); return; }
     if (mod && e.key === '0') { e.preventDefault(); viewer.currentScaleValue = 'auto'; return; }
-    if (e.target.matches('input, select, textarea')) return;
+    if (e.target.matches?.('input, select, textarea')) return;
     if (e.key === 'Home') { e.preventDefault(); go(1); }
     else if (e.key === 'End') { e.preventDefault(); go(n); }
     else if (e.key === 'Escape' && !fb.hidden) closeFind();
-  });
-  root.addEventListener('keydown', e => e.stopPropagation()); // không để phím tắt của bàn trang chạy khi đang xem
+  };
+  document.addEventListener('keydown', onKey, true);
 }
 
 export function closeViewer() {
   if (!open) return;
-  const { root, doc, viewer } = open; open = null;
+  const { root, doc, viewer, cleanup } = open; open = null;
+  cleanup?.();
   try { viewer.setDocument(null); } catch { /* đã đóng */ }
   doc.destroy();
   root.remove();
   document.body.classList.remove('viewing'); delete document.body.dataset.modal;
+  dispatchEvent(new Event('resize')); // bàn trang hiện lại: tính lại lưới, vẽ thumbnail đang thấy
 }
 
 // In: vẽ từng trang thành ảnh (150 dpi) vào một vùng chỉ hiện khi in. Chạy được ở mọi trình duyệt, cả file://.

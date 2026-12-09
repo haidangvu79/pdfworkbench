@@ -1,7 +1,6 @@
 import './style.css';
 import './fonts.css'; // phông giao diện kiểu iPhone (xem fonts.css)
-import './pdf-fonts.css'; // font gần giống font thương mại, dùng khi sửa chữ trong PDF (xem core/fontmatch.js)
-import '@fontsource/dancing-script/400.css'; // chữ viết tay cho "Lu et approuvé", "Fait à…"
+import './core/lazyfonts.js'; // font viết tay + font thay thế khi sửa chữ: nạp khi cần (xem lazyfonts.js)
 import './core/pdfjs.js';
 
 // iPhone / iPad / Mac: phông San Francisco có sẵn; máy khác: Inter (nhúng sẵn)
@@ -18,7 +17,7 @@ import { progress } from './ui/feedback.js';
 setProgressHandler(progress); // việc dài nhiều trang: hiện "trang i/n" trên màn chờ
 import { toast } from './ui/feedback.js';
 import { setupPwa } from './core/pwa.js';
-import { emit } from './core/store.js';
+import { emit, store } from './core/store.js';
 import { mountHistory } from './ui/history.js';
 
 // Chọn ngôn ngữ (nhớ trong cài đặt; mặc định tiếng Anh)
@@ -38,3 +37,6 @@ mountSaver();
 setupPwa({ onSharedFiles: addFiles, toast });
 emit();
 mountHistory(); // lịch sử phiên + thư viện chữ ký đã nhớ (chạy nền)
+
+// chẩn đoán (test, bảng điều khiển trình duyệt): số file / ảnh chữ đang giữ trong bộ nhớ
+window.__pdfwStats = () => ({ sources: store.sources.size, sigs: store.signatures.size });

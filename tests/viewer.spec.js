@@ -50,6 +50,7 @@ test('search ignores accents and case, highlights matches; text is selectable', 
   await openApp(page, { viewer: true });
   await addFiles(page, 'article.pdf');
   await expect(page.locator('.viewer .textLayer span').first()).toBeAttached();
+  await page.click('.viewer .vw-name');                               // bấm vào thanh trên (mất focus khỏi trang) rồi mới Ctrl+F
   await page.keyboard.press('Control+f');
   await expect(page.locator('.viewer [data-q]')).toBeFocused();
   await page.keyboard.type('DEMARCHES');                              // không dấu, viết hoa
@@ -63,6 +64,8 @@ test('search ignores accents and case, highlights matches; text is selectable', 
   await expect(page.locator('.viewer [data-res]')).toHaveText('Not found');
   await page.keyboard.press('Escape');
   await expect(page.locator('.viewer .vw-findbar')).toBeHidden();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Control+s')]); // Ctrl+S = tải PDF, không phải "lưu trang web"
+  expect(d.suggestedFilename()).toMatch(/\.pdf$/);
 });
 
 test('outline (bookmarks) and thumbnails', async ({ page }) => {
@@ -97,4 +100,21 @@ test('shows the edits made in the app; several files stay on the desk; print ren
   await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed = document.querySelectorAll('#print-pages img').length; }; });
   await page.click('.viewer [data-print]');
   await expect.poll(() => page.evaluate(() => window.__printed)).toBe(5);
+});
+
+test('closing the viewer does not break the PDF engine (reopen at once, open another file)', async ({ page }) => {
+  await openApp(page, { viewer: true });
+  await addFiles(page, 'stack.pdf');
+  await expect(page.locator('.viewer .page canvas').first()).toBeVisible();
+  for (let i = 0; i < 3; i++) {                                       // đóng rồi mở lại ngay, có sửa (phải dựng PDF mới)
+    await page.click('.viewer [data-mode=edit]');
+    await page.locator('.pg').nth(i).click(); await page.keyboard.press('r');
+    await page.click('header [data-mode=view]');
+    await expect(page.locator('.viewer .page canvas').first()).toBeVisible();
+  }
+  await page.click('.viewer [data-mode=edit]');
+  await addFiles(page, 'a.pdf');                                      // tài liệu mới vẫn mở được, có ảnh thu nhỏ
+  await expect(page.locator('.pg')).toHaveCount(9);
+  await expect(page.locator('.pg .th img').last()).toBeVisible();
+  await expect(page.locator('#toast')).not.toContainText('Cannot');
 });

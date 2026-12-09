@@ -2,6 +2,20 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.19.0] - 2026-12-09
+### Fixed
+- **Đóng trình xem làm hỏng bộ máy PDF**: mở lại ngay (hoặc mở file khác) báo "PDFWorker.fromPort - the worker is being destroyed" và không mở được gì nữa. Nguyên nhân: huỷ tài liệu của trình xem huỷ luôn worker pdf.js dùng chung. Giờ mọi tài liệu dùng một worker truyền tường minh, không bao giờ bị huỷ theo.
+- **Rò bộ nhớ**: "Phiên mới" và mở phiên trong Lịch sử không giải phóng file cũ (bản sao file, tài liệu pdf.js, thumbnail, OCR). Giờ giải phóng khi không còn trang nào dùng và hoàn tác cũng không đưa lại được (`core/release.js`).
+- Nút "Điền form" trong trình xem hiện cả với file không có form (do xét cả file của phiên cũ).
+- Trình xem: Ctrl+F / Ctrl+P / Ctrl+S / Ctrl ± không chạy sau khi bấm vào thanh trên (mất focus) — Ctrl+F mở ô tìm của trình duyệt, Ctrl+S lưu trang web. Giờ nghe phím ở cấp tài liệu; Ctrl+S = tải PDF.
+- Thả file vào cửa sổ khi đang xem: file được thêm vào bàn trang phía sau mà trình xem vẫn hiện tài liệu cũ. Giờ tự về bàn trang.
+- Xoay trang chưa có thumbnail (vd. chọn hết 200 trang rồi xoay): chữ ký / chữ trên trang dùng tỉ lệ A4 giả định nên lệch cỡ. Giờ lấy khổ trang thật từ file lúc mở.
+- Lưu phiên tự động không còn lỗi khi một file vừa được giải phóng.
+### Performance
+- Xem `docs/PERFORMANCE.md` (mục v0.19.0): khởi động nhanh gấp ~2 lần, nạp file scan lớn nhanh gấp ~4 lần, trình xem không còn tranh CPU với bàn trang.
+### Tests
+- `robustness.spec.js` (giải phóng file, hoàn tác vẫn lấy lại được, nút Điền form), thêm test trình xem (đóng / mở lại liên tục, Ctrl+F sau khi mất focus, Ctrl+S), `perf.spec.js` thêm khởi động và trình xem; `REPORT_ERRORS=1` in mọi lỗi JavaScript của trang khi chạy test.
+
 ## [0.18.0] - 2026-12-09
 ### Changed
 - **Công tắc Xem | Chỉnh sửa** ở cùng một chỗ (góc trên bên trái) cả trong trình xem lẫn ở bàn trang; chỉ phần đang bật đổi màu. Thay cho nút "Chỉnh sửa & công cụ" trong trình xem và nút "Xem" ở bàn trang / nút nổi trên điện thoại.

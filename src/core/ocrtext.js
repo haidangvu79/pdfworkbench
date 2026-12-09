@@ -2,12 +2,13 @@
 // tìm kiếm / chọn / copy được. Font Noto Sans (có tiếng Việt), chỉ nhúng các ký tự dùng tới.
 import { degrees } from 'pdf-lib';
 import { toUser } from './overlays.js';
+import { loadScript } from './loadscript.js';
 
 let fontBytes = null;
 
 async function getFont(out) {
   if (!out.__ocrFont) {
-    const fontkit = (await import('@pdf-lib/fontkit')).default;
+    const fontkit = await loadScript(new URL('./ocr/fontkit.umd.min.js', location.href).href, 'fontkit');
     out.registerFontkit(fontkit);
     fontBytes ??= new Uint8Array(await (await fetch(new URL('./ocr/NotoSans-Regular.ttf', location.href))).arrayBuffer());
     out.__ocrFont = await out.embedFont(fontBytes, { subset: true });

@@ -33,12 +33,20 @@ function remember(key, url) {
   for (const [k, v] of cache) { if (cache.size <= MAX) break; if (v !== 'pending' && k !== key) cache.delete(k); }
 }
 export const onThumb = fn => listeners.add(fn);
+export const offThumb = fn => listeners.delete(fn);
 /** Quên thumbnail của một nguồn (nội dung đã đổi, vd: form vừa điền). */
 export function forgetThumbs(src) { for (const k of [...cache.keys()]) if (k.startsWith(src + ':') && cache.get(k) !== 'pending') cache.delete(k); }
 
 // Tỉ lệ rộng/cao của từng trang (chưa xoay), đo từ thumbnail đã vẽ: "src:idx" -> số
 const aspects = new Map(), aspectListeners = new Set();
-export const aspectOf = (src, idx) => aspects.get(src + ':' + idx);
+export const aspectOf = (src, idx) => aspects.get(src + ':' + idx) ?? sourceAspect(src, idx);
+// chưa có thumbnail: lấy từ thông tin của file (khổ trang PDF đọc lúc mở file, kích thước ảnh)
+function sourceAspect(src, idx) {
+  const s = store.sources.get(src); if (!s) return undefined;
+  if (s.ars?.[idx]) return s.ars[idx];
+  if (s.kind === 'image' && s.w && s.h) return s.w / s.h;
+  return undefined;
+}
 export const onAspect = fn => aspectListeners.add(fn);
 function measure(key, url) {
   const k = key.replace(/@\d+$/, ''); if (aspects.has(k)) return;

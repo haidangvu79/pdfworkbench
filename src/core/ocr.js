@@ -3,6 +3,7 @@
 import { store } from './store.js';
 import { kinds } from './kinds.js';
 import { ocrCache } from './textlayer.js';
+import { loadScript } from './loadscript.js';
 
 export const OCR_LANGS = ['vie', 'fra', 'eng'];
 export const ocrAvailable = () => __PWA__ && /^https?:$/.test(location.protocol);
@@ -13,7 +14,7 @@ async function getWorker(langs) {
   const id = langs.join('+');
   if (worker && workerLangs === id) return worker;
   if (worker) { await worker.terminate(); worker = null; }
-  const { createWorker } = await import('tesseract.js');
+  const { createWorker } = await loadScript(new URL('./ocr/tesseract.min.js', location.href).href, 'Tesseract');
   worker = await createWorker(langs, 1, {
     workerPath: new URL('./ocr/worker.min.js', location.href).href,
     corePath: new URL('./ocr/core', location.href).href,

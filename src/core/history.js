@@ -2,6 +2,7 @@
 //   sessions : { id, name, created, updated, pages, sources(meta), sigs(ảnh lớp phủ), ocr, thumb, size }
 //   blobs    : "<phiên>/<nguồn>" -> bytes của file gốc (ghi 1 lần cho mỗi nguồn)
 //   library  : thư viện chữ ký (chỉ khi người dùng bật "Nhớ chữ ký trên máy này")
+import { releaseSource, releaseUnused } from './release.js';
 import { store, update, resetHistory, getSetting, newSourceId, newPageId } from './store.js';
 import { openPdf } from './pdfjs.js';
 import { openXfaDoc } from './xfa.js';
@@ -47,7 +48,7 @@ export const session = { id: null, private: false, lastPrint: '' };
 const fingerprint = () => JSON.stringify(store.pages) + '|' + [...store.signatures.values()].map(s => s.v || 0).join(',') + '|' + ocrCache.size;
 
 function sessionName() {
-  const names = [...new Set(store.pages.map(p => store.sources.get(p.src)).filter(s => s.kind !== 'blank').map(s => s.name.replace(/\.[a-z0-9]{2,5}$/i, '')))];
+  const names = [...new Set(store.pages.map(p => store.sources.get(p.src)).filter(s => s && s.kind !== 'blank').map(s => s.name.replace(/\.[a-z0-9]{2,5}$/i, '')))];
   return names.length ? names[0] + (names.length > 1 ? ` +${names.length - 1}` : '') : '—';
 }
 
@@ -72,7 +73,8 @@ export async function saveSession() {
   const used = new Set(store.pages.map(p => p.src)), sources = {}, newBlobs = [];
   let size = 0;
   for (const sid of used) {
-    const s = store.sources.get(sid), { js, url, bytes, blobKey, ...meta } = s;
+    const s = store.sources.get(sid); if (!s) continue;
+    const { js, url, bytes, blobKey, ...meta } = s;
     if (bytes) {
       size += bytes.length;
       // mỗi file gốc chỉ ghi vào kho 1 lần; khoá lưu kèm trong phiên
@@ -165,7 +167,10 @@ export async function openSession(id) {
 
   resetHistory();
   Object.assign(session, { id, created: rec.created, name: rec.name, private: false, lastPrint: '' });
+  const old = store.sources;
   update(s => { s.sources = sources; s.signatures = sigs; s.pages = pages; s.sel = new Set(); s.hits = new Set(); });
+  for (const [oid, os] of old) if (os.kind !== 'blank') releaseSource(oid, os); // file của phiên trước: giải phóng
+  releaseUnused();
   session.lastPrint = fingerprint(); // vừa mở, chưa có gì mới để lưu
 }
 

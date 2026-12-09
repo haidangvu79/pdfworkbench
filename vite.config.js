@@ -30,6 +30,8 @@ function pwa() {
       // OCR: tải khi cần lần đầu, service worker lưu lại để dùng offline
       const nm = p => readFileSync(new URL('./node_modules/' + p, import.meta.url));
       const ocr = {
+        'ocr/tesseract.min.js': 'tesseract.js/dist/tesseract.min.js', // nạp khi cần (loadscript.js), không nằm trong index.html
+        'ocr/fontkit.umd.min.js': '@pdf-lib/fontkit/dist/fontkit.umd.min.js',
         'ocr/worker.min.js': 'tesseract.js/dist/worker.min.js',
         'ocr/core/tesseract-core-simd-lstm.wasm.js': 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
         'ocr/core/tesseract-core-lstm.wasm.js': 'tesseract.js-core/tesseract-core-lstm.wasm.js',

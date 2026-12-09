@@ -6,6 +6,7 @@
 import { store, commit, getSetting, setSetting } from '../core/store.js';
 import { pageToCanvas } from '../core/output.js';
 import { RECT_STYLE, rectCss } from '../core/overlays.js';
+import { ensureFonts } from '../core/lazyfonts.js';
 import { resolveFont, canUseLocalFonts, localFontsAllowed, allowLocalFonts } from '../core/fontmatch.js';
 import { rotRect, unrotRect } from '../core/crop.js';
 import { makeTextImage, registerInkImage, FONTS } from '../core/textimg.js';
@@ -322,6 +323,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const left = o ? o.cx - o.w / 2 : x, top = o ? o.cy - hTot / 2 : y - lineH / 2;
     const ta = document.createElement('textarea');
     ta.className = 'ed-inline'; ta.rows = lines; ta.value = s?.text || ''; ta.spellcheck = false; ta.placeholder = t('ed.textPh2');
+    if (style.font === 'hand') ensureFonts('hand');
+    if (style.family) ensureFonts('pdf');
     Object.assign(ta.style, { left: left * 100 + '%', top: top * 100 + '%', fontSize: (s?.fit ? hTot * s.fit.em : lineH * .78) * r.height + 'px', lineHeight: lineH * r.height + 'px',
       fontFamily: style.family || FONTS[style.font || 'sans'] || 'sans-serif', fontWeight: style.weight || '', fontStyle: style.style || '', color: style.color || COLORS.black });
     paper.appendChild(ta);

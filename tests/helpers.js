@@ -11,6 +11,10 @@ export async function openApp(page, { viewer = false } = {}) {
     const k = 'pdf-blv.settings', s = JSON.parse(localStorage.getItem(k) || '{}');
     if (!('openIn' in s)) localStorage.setItem(k, JSON.stringify({ ...s, openIn: 'desk' }));
   });
+  if (process.env.REPORT_ERRORS) {
+    page.on('pageerror', e => console.log('PAGEERROR', e.message));
+    page.on('console', m => { if (m.type() === 'error') console.log('CONSOLEERROR', m.text().slice(0, 300)); });
+  }
   await page.goto('./');
   await expect(page.locator('#empty')).toBeVisible();
   await setLang(page, 'en');

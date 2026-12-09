@@ -38,6 +38,8 @@ export function update(mutate) { mutate(store); emit(); }
 
 /** Xoá lịch sử hoàn tác (khi mở lại một phiên cũ: các bước cũ không còn ý nghĩa). */
 export function resetHistory() { hist.undo = []; hist.redo = []; }
+/** Các bản chụp bàn trang còn trong hoàn tác / làm lại (chuỗi JSON) — để biết nguồn nào còn có thể quay lại */
+export const historySnapshots = () => [...hist.undo, ...hist.redo];
 
 export const canUndo = () => hist.undo.length > 0;
 export const canRedo = () => hist.redo.length > 0;

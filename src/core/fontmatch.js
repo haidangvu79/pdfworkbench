@@ -6,6 +6,7 @@
 //      Cousine≈Courier, Carlito≈Calibri, Caladea≈Cambria, Gelasio≈Georgia          -> rất gần, cùng độ rộng
 //   4. theo nhóm (có chân / không chân / đơn cách)                                -> gần
 import { store } from './store.js';
+import { ensureFonts } from './lazyfonts.js';
 
 // ---------- tên font ----------
 const ALIAS = [ // [mẫu tên gốc, tên hiển thị / tên cho Word, font thay thế]
@@ -123,6 +124,7 @@ async function localFace(raw) {
  * @returns { css, weight, style, source: 'pdf'|'local'|'similar', name, similar, missing: string }
  */
 export async function resolveFont(p, fontName, text) {
+  ensureFonts('pdf', 'hand'); // font thay thế + font dùng để dò ký tự
   const s = store.sources.get(p.src);
   let raw = '', hint = '', face = null, flags = {};
   if (s?.kind === 'pdf' && fontName) {

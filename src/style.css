@@ -476,6 +476,7 @@ html.apple{--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter UI",s
 .vw-outline ul{list-style:none;margin:0;padding:0 0 0 12px}.vw-outline>ul{padding:0}
 .vw-outline button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;padding:5px 6px;border-radius:6px;cursor:pointer}
 .vw-outline button:hover{background:var(--desk)}.vw-outline button.b{font-weight:600}
+body.viewing main{display:none} /* bàn trang ẩn khi xem: không vẽ thumbnail ngầm phía sau */
 body.viewing #busy{z-index:35}body.viewing #toast{z-index:36}
 /* pdf.js bắt buộc khung chứa định vị tuyệt đối */
 .vw-container{position:absolute;inset:0;overflow:auto;outline:none;touch-action:pan-x pan-y}

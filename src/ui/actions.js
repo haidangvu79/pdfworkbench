@@ -3,6 +3,7 @@
 import { store, commit, update, undo, redo, canUndo, canRedo, hasPages, hasSelection, newPageId, resetHistory, getSetting } from '../core/store.js';
 import { blankSourceId } from '../core/importers.js';
 import { rotatePage } from '../core/overlays.js';
+import { releaseUnused } from '../core/release.js';
 import { aspectOf } from '../core/thumbs.js';
 import { toast } from './feedback.js';
 import { t } from '../core/i18n.js';
@@ -51,7 +52,7 @@ export const actions = [
       const kept = getSetting('hist.on', true) && await saveSession().then(() => true, () => false);
       commit(s => { s.pages = []; s.sel.clear(); });
       startNewSession();
-      if (kept) { resetHistory(); update(() => {}); toast(t('act.newDone'), 6000); } else toast(t('act.cleared'));
+      if (kept) { resetHistory(); releaseUnused(); update(() => {}); toast(t('act.newDone'), 6000); } else toast(t('act.cleared'));
     } },
   { id: 'save', svg: 'save', wideLabel: 'always', label: 'act.save', title: 'act.save.t', keys: ['ctrl+s'], end: true, primary: true, enabled: hasPages, run: saveAllPdf },
 ];

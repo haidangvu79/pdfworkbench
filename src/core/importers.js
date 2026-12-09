@@ -17,14 +17,17 @@ export const importers = [
     accept: 'application/pdf,.pdf',
     match: f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
     async load(f, bytes) {
-      let encrypted = false;
-      try { await PDFDocument.load(bytes, { updateMetadata: false }); }
-      catch (e) { if (/encrypt/i.test(e.message)) encrypted = true; else throw e; }
+      let encrypted = false, ars;
+      try {
+        const pl = await PDFDocument.load(bytes, { updateMetadata: false });
+        // tỉ lệ rộng/cao từng trang (chưa xoay trên bàn) — biết ngay, không cần chờ thumbnail (xoay trang, trình sửa)
+        ars = pl.getPages().map(pg => { const b = pg.getCropBox(), r = ((pg.getRotation().angle % 180) + 180) % 180; return r ? b.height / b.width : b.width / b.height; });
+      } catch (e) { if (/encrypt/i.test(e.message)) encrypted = true; else throw e; }
       const js = await openXfaDoc(bytes); // enableXfa chỉ có tác dụng với form XFA "thuần"
       if (js.isPureXfa) return { kind: 'xfa', bytes, js, count: js.numPages, warn: t('imp.xfa', { name: f.name }) };
       const form = !encrypted && await hasFormFields(js);
       return {
-        kind: 'pdf', bytes, js, count: js.numPages, encrypted, form,
+        kind: 'pdf', bytes, js, count: js.numPages, encrypted, form, ars,
         warn: encrypted ? t('imp.encrypted', { name: f.name }) : form ? t('imp.form', { name: f.name }) : null,
       };
     },

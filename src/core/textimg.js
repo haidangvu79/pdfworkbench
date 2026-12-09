@@ -1,6 +1,7 @@
 // Biến chữ thành ảnh nền trong suốt để dùng như một lớp phủ (kéo, đổi cỡ, nghiêng được):
 // chữ viết tay, ô chữ gõ, con dấu, số trang, watermark. Vẽ bằng canvas nên dùng được mọi
 // ký tự (tiếng Việt, tiếng Pháp…) mà không phải nhúng font vào PDF.
+import { ensureFonts } from './lazyfonts.js';
 import { update } from './store.js';
 import { dataURLToBytes } from './util.js';
 
@@ -18,7 +19,8 @@ let seq = 0;
  * @returns id trong store.signatures (ẩn khỏi thư viện chữ ký)
  */
 export async function makeTextImage(text, o = {}) {
-  if (o.family) return makeFittedText(text, o);
+  if (o.family) { ensureFonts('pdf', 'hand'); return makeFittedText(text, o); }
+  if (o.font === 'hand') ensureFonts('hand');
   const px = o.stamp ? 90 : 110, family = FONTS[o.font || 'sans'], weight = o.bold || o.stamp ? '700 ' : '';
   const font = `${weight}${px}px ${family}`;
   try { await document.fonts.load(font, text); } catch { /* font dự phòng */ }

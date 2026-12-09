@@ -1,6 +1,6 @@
 // Bàn làm việc: lưới thumbnail, chọn trang, kéo thả xếp lại, thả file từ máy, xem lớn.
 import { store, subscribe, commit, update, getSetting } from '../core/store.js';
-import { openViewer } from './viewer.js';
+import { openViewer, viewerOpen, closeViewer } from './viewer.js';
 import { thumbKey, getThumb, requestThumb, cancelThumb, onThumb, setThumbSize, thumbSize, aspectOf, onAspect } from '../core/thumbs.js';
 import { importFiles, acceptAttr } from '../core/importers.js';
 import { pageToCanvas } from '../core/output.js';
@@ -88,6 +88,7 @@ function moveIds(ids, target, after, from) {
 
 export async function addFiles(list) {
   const files = [...list]; if (!files.length) return;
+  if (viewerOpen()) closeViewer(); // thả file vào khi đang xem: về bàn trang để thấy file mới
   const wasEmpty = !store.pages.length;
   const r = await run(t('desk.opening'), () => importFiles(files));
   if (!r) return;
@@ -106,6 +107,7 @@ const CARD_X = 20, CARD_Y = 54; // phần viền + dòng tên quanh ô ảnh
 function layout() {
   BOX_AR = boxAspect();
   const desk = $('desk'), grid = $('grid'), n = store.pages.length;
+  if (!desk.clientWidth) return false; // bàn đang ẩn (trình xem mở): đo lại khi hiện ra
   const cs = getComputedStyle(desk), px = k => parseFloat(cs[k]) || 0;
   const W = desk.clientWidth - px('paddingLeft') - px('paddingRight');
   const H = desk.clientHeight - px('paddingTop') - px('paddingBottom') - 6;

@@ -142,3 +142,30 @@ Viết ngày 2026-11-29, cho phiên bản v0.10.7. Mọi con số dưới đây 
 4. Giai đoạn 4. Lợi ích nhỏ nhất với app đã cài sẵn.
 
 Tổng cộng khoảng **6–10 ngày công**. Giai đoạn 1 đem lại phần lớn lợi ích thấy được.
+
+
+## v0.19.0 — đo lại sau khi có trình xem, font sửa chữ (09/12/2026)
+
+Máy build, Chrome headless, `PERF=1 npx playwright test tests/perf.spec.js --project=desktop` (số liệu dao động ±20 %).
+
+| Chỉ số | v0.18.0 | v0.19.0 |
+|---|---|---|
+| Khởi động: DOMContentLoaded | 860 ms | 380 ms |
+| Khởi động: tác vụ dài nhất (bản PWA) | 350–440 ms | 200–310 ms |
+| CSS phải đọc lúc khởi động | 1,2 MB | 0,23 MB |
+| Scan 40 trang / 77 MB: nạp xong | 2 940 ms | 740 ms |
+| Scan 40 trang: thumbnail đầu tiên | 3 215 ms | 920 ms |
+| Scan 40 trang: tác vụ dài nhất | 440 ms | 240 ms |
+| Văn bản 204 trang: tác vụ dài nhất | 425 ms | 151 ms |
+| Trình xem, scan 40 trang: mở lại sau khi sửa | 3 980 ms (có lúc hỏng hẳn) | 1 150 ms |
+
+Đã làm:
+- Font chỉ dùng cho vài chức năng (Dancing Script, 6 font thay thế khi sửa chữ) không nạp lúc khởi động (`core/lazyfonts.js`).
+- Bản PWA: Tesseract.js và fontkit (≈ 0,8 MB mã) không còn nằm trong index.html; nạp khi chạy OCR lần đầu (`core/loadscript.js`, thư mục `ocr/`).
+- Worker pdf.js khởi động khi trình duyệt rảnh (tạo Blob ~1 MB mã worker không còn chen vào lúc mở app).
+- Đang ở trình xem: bàn trang ẩn hẳn, không vẽ thumbnail ngầm phía sau.
+- Ảnh thu nhỏ trong trình xem dùng chung bộ thumbnail của bàn trang (trang scan có đường tắt giải mã JPEG nhỏ) thay vì bắt pdf.js vẽ lại cả trang.
+- Mở lại trình xem khi bàn trang chưa đổi: dùng lại PDF đã dựng.
+- "Phiên mới" / mở phiên trong Lịch sử: giải phóng file cũ (bộ nhớ, tài liệu pdf.js), trước đây giữ mãi.
+
+Lưu ý khi đo: chờ bằng locator của Playwright trên trang có hàng nghìn phần tử tự nó tốn hàng trăm ms (máy đo bị tính vào); số "tác vụ dài nhất" của trình xem trong perf.spec.js vì thế cao hơn thực tế.
