@@ -83,7 +83,7 @@ test('annotations survive a reload via session history', async ({ page }) => {
   await page.click('[data-m=text]');
   await typeOnPaper(page, .2, .3, 'Note');
   await page.click('[data-ok]');
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(3500);                                        // tự lưu ~1,2 s sau thay đổi; máy bận (cả bộ test chạy song song) thì lâu hơn
   await page.reload();
   await page.click('#recent .recent');
   await page.locator('.pg').first().click();
