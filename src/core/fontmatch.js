@@ -54,8 +54,8 @@ const STACK = { Arimo: 'Arimo, "Inter UI", sans-serif', Tinos: 'Tinos, Gelasio, 
 // ---------- 1. font nhúng trong PDF ----------
 const embedded = new Map(); // "src|loadedName" -> Promise<{ family, has(cp) } | null>
 
-async function embeddedFace(s, page, loadedName) {
-  const k = s.id + '|' + loadedName;
+async function embeddedFace(srcId, page, loadedName) {
+  const k = srcId + '|' + loadedName;
   if (!embedded.has(k)) embedded.set(k, (async () => {
     if (!page.commonObjs.has(loadedName)) await page.getOperatorList();
     if (!page.commonObjs.has(loadedName)) return null;
@@ -130,7 +130,7 @@ export async function resolveFont(p, fontName, text) {
     if (!page.commonObjs.has(fontName)) await page.getOperatorList();
     const f = page.commonObjs.has(fontName) ? page.commonObjs.get(fontName) : null;
     raw = f?.name || ''; hint = f?.fallbackName || '';
-    face = await embeddedFace(s, page, fontName);
+    face = await embeddedFace(p.src, page, fontName);
     flags = { bold: !!(f?.bold || f?.black), italic: !!f?.italic };
   }
   const info = parseFontName(raw);

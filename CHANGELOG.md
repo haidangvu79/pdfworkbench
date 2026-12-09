@@ -2,6 +2,23 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.17.0] - 2026-12-09
+### Added
+- **Trình xem PDF** (`src/ui/viewer.js`, dựa trên bộ khung trình xem của pdf.js — cũng là trình xem PDF của Firefox):
+  - mở 1 file vào bàn trống → vào thẳng trình xem; mở nhiều file → bàn trang như trước; nút **Xem** (Ctrl+O) trên thanh công cụ để xem bất cứ lúc nào
+  - cuộn liên tục, chỉ vẽ các trang đang thấy; ô số trang (gõ để nhảy), trang trước / sau, Home / End
+  - thu phóng: tự động, vừa chiều rộng, vừa trang, 50–400 %; nút ± ; Ctrl + cuộn (giữ nguyên điểm dưới con trỏ); chụm 2 ngón trên điện thoại
+  - cột bên: ảnh thu nhỏ các trang + mục lục (bookmark) nếu file có; màn hình rộng mở sẵn, điện thoại trượt ra
+  - chọn và sao chép chữ; Ctrl+F tìm có tô sáng, không phân biệt hoa thường và dấu; bấm được link
+  - hiển thị form, chú thích có sẵn trong file và mọi thay đổi làm trong app (xoay, ký, che, sửa chữ, cắt…)
+  - in (Ctrl+P, vẽ từng trang 150 dpi — chạy cả khi mở bằng file://), tải về, nút **Chỉnh sửa & công cụ** về bàn trang đúng trang đang xem, nút **Điền form** nếu file có form
+  - bàn trang = nguyên 1 file chưa đổi → xem chính file gốc (giữ mục lục, link); còn lại → dựng PDF từ bàn trang (thấy đúng như file sẽ lưu)
+### Fixed
+- **Xoay trang sau khi đã che đen / sửa chữ / ký / chú thích: các lớp phủ giờ xoay theo trang.** Trước đây chúng giữ nguyên toạ độ nên lệch chỗ — chữ đã che đen bị lộ ra trong file xuất (`rotatePage` trong `core/overlays.js`; test `rotate.spec.js` cho 90°, 180°, 270°).
+- Bộ đệm font nhúng khi sửa chữ dùng đúng mã nguồn của file.
+### Changed
+- Test: `openApp(page)` mặc định mở file vào bàn trang; `openApp(page, { viewer: true })` như người dùng thật.
+
 ## [0.16.0] - 2026-12-08
 ### Added
 - **Sửa chữ có sẵn trong PDF** (công cụ mới *Sửa chữ* trong trình sửa trang, phím **E**): bấm vào chữ, chữ cũ được che bằng đúng màu nền, rồi gõ lại ngay tại chỗ. Chữ mới nằm đúng lề trái, đúng đường chân chữ, đúng cỡ và màu của chữ cũ. Enter = xong, Esc = huỷ, để trống = xoá chữ đó. Nháy đúp để sửa tiếp.

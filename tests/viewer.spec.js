@@ -1,0 +1,94 @@
+// Trình xem PDF: mở 1 file thì vào trình xem; điều hướng, thu phóng, tìm (không dấu), mục lục, in, về bàn trang.
+import { test, expect } from '@playwright/test';
+import { openApp, addFiles } from './helpers.js';
+
+const vw = page => page.locator('.viewer');
+const pg = page => page.locator('.viewer [data-pg]');
+
+test('one file opens in the viewer; navigation, zoom, back to the desk at the same page', async ({ page }) => {
+  await openApp(page, { viewer: true });
+  await addFiles(page, 'stack.pdf');                                   // 6 trang
+  await expect(vw(page)).toBeVisible();
+  await expect(page.locator('.viewer .page')).toHaveCount(6);
+  await expect(page.locator('.viewer .page canvas').first()).toBeVisible();
+  await expect(page.locator('.viewer .vw-of')).toHaveText('/ 6');
+  // gõ số trang
+  await pg(page).fill('4'); await pg(page).press('Enter');
+  await expect(pg(page)).toHaveValue('4');
+  await page.click('.viewer [data-next]'); await expect(pg(page)).toHaveValue('5');
+  await page.click('.viewer [data-prev]'); await expect(pg(page)).toHaveValue('4');
+  // thu phóng: nút + và ô chọn
+  const w0 = (await page.locator('.viewer .page').first().boundingBox()).width;
+  await page.click('.viewer [data-zin]');
+  await expect.poll(async () => (await page.locator('.viewer .page').first().boundingBox()).width).toBeGreaterThan(w0 * 1.2);
+  await page.selectOption('.viewer [data-zsel]', 'page-fit');
+  const box = await page.locator('.viewer .vw-container').boundingBox();
+  await expect.poll(async () => (await page.locator('.viewer .page').nth(3).boundingBox()).height).toBeLessThanOrEqual(box.height);
+  // Ctrl + cuộn = thu phóng
+  const w1 = (await page.locator('.viewer .page').nth(3).boundingBox()).width;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down('Control'); await page.mouse.wheel(0, -300); await page.keyboard.up('Control');
+  await expect.poll(async () => (await page.locator('.viewer .page').nth(3).boundingBox()).width).toBeGreaterThan(w1 * 1.3);
+  // phím tắt của bàn trang không chạy khi đang xem (Delete không xoá trang)
+  await page.keyboard.press('Delete');
+  // về bàn trang, đúng trang đang xem được chọn
+  const cur = await pg(page).inputValue();
+  await page.click('.viewer [data-edit]');
+  await expect(vw(page)).toHaveCount(0);
+  await expect(page.locator('.pg')).toHaveCount(6);
+  await expect(page.locator('.pg.sel')).toHaveCount(1);
+  await expect(page.locator('.pg').nth(+cur - 1)).toHaveClass(/sel/);
+});
+
+test('search ignores accents and case, highlights matches; text is selectable', async ({ page }) => {
+  await openApp(page, { viewer: true });
+  await addFiles(page, 'article.pdf');
+  await expect(page.locator('.viewer .textLayer span').first()).toBeAttached();
+  await page.keyboard.press('Control+f');
+  await expect(page.locator('.viewer [data-q]')).toBeFocused();
+  await page.keyboard.type('DEMARCHES');                              // không dấu, viết hoa
+  await expect(page.locator('.viewer [data-res]')).toHaveText(/^1 of \d+$/);
+  const total = +(await page.locator('.viewer [data-res]').textContent()).split(' of ')[1];
+  expect(total).toBeGreaterThanOrEqual(8);
+  await expect(page.locator('.viewer .textLayer .highlight').first()).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.viewer [data-res]')).toHaveText(`2 of ${total}`);
+  await page.fill('.viewer [data-q]', 'zzzqqq');
+  await expect(page.locator('.viewer [data-res]')).toHaveText('Not found');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.viewer .vw-findbar')).toBeHidden();
+});
+
+test('outline (bookmarks) and thumbnails', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openApp(page, { viewer: true });
+  await addFiles(page, 'stack-bookmarks.pdf');
+  await expect(page.locator('.viewer .vw-side')).toBeVisible();      // màn hình rộng: cột bên mở sẵn
+  await expect(page.locator('.viewer .vw-th')).toHaveCount(6);
+  await page.locator('.viewer .vw-th').nth(2).click();
+  await expect(pg(page)).toHaveValue('3');
+  await expect(page.locator('.viewer .vw-th').nth(2)).toHaveClass(/on/);
+  await page.click('.viewer [data-tab=outline]');
+  await expect(page.locator('.viewer .vw-outline button')).toHaveText(['Facture 001', 'Facture 002', 'Relance']);
+  await page.locator('.viewer .vw-outline button', { hasText: 'Relance' }).click();
+  await expect(pg(page)).not.toHaveValue('3');
+});
+
+test('shows the edits made in the app; several files stay on the desk; print renders every page', async ({ page }) => {
+  await openApp(page, { viewer: true });
+  await addFiles(page, 'a.pdf', 'b.pdf');                             // nhiều file -> bàn trang
+  await expect(page.locator('.pg')).toHaveCount(5);
+  await expect(vw(page)).toHaveCount(0);
+  await page.locator('.pg').first().click();
+  await page.keyboard.press('r');                                     // xoay trang 1
+  await page.click('[data-act=view]');
+  await expect(vw(page)).toBeVisible();
+  await expect(page.locator('.viewer .page')).toHaveCount(5);
+  const b = await page.locator('.viewer .page').first().boundingBox(), b2 = await page.locator('.viewer .page').nth(1).boundingBox();
+  expect(b.width).toBeGreaterThan(b.height);                          // trang đã xoay hiện nằm ngang
+  expect(b2.width).toBeLessThan(b2.height);
+  // in: thay window.print để không mở hộp thoại thật
+  await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed = document.querySelectorAll('#print-pages img').length; }; });
+  await page.click('.viewer [data-print]');
+  await expect.poll(() => page.evaluate(() => window.__printed)).toBe(5);
+});

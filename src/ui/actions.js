@@ -2,6 +2,8 @@
 // label / title là KHOÁ dịch trong core/i18n.js.
 import { store, commit, update, undo, redo, canUndo, canRedo, hasPages, hasSelection, newPageId, resetHistory, getSetting } from '../core/store.js';
 import { blankSourceId } from '../core/importers.js';
+import { rotatePage } from '../core/overlays.js';
+import { aspectOf } from '../core/thumbs.js';
 import { toast } from './feedback.js';
 import { t } from '../core/i18n.js';
 import { saveAllPdf } from './save-all.js';
@@ -9,9 +11,10 @@ import { openScanner } from './scanner.js';
 import { openHistory, startNewSession } from './history.js';
 import { saveSession } from '../core/history.js';
 import { openPageEditor } from './page-editor.js';
+import { openViewer } from './viewer.js';
 import { openForm, currentXfaSource } from './xfa-form.js';
 
-const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) p.rot = ((p.rot + d) % 360 + 360) % 360; }));
+const rotate = d => commit(s => s.pages.forEach(p => { if (s.sel.has(p.id)) rotatePage(p, d, aspectOf(p.src, p.idx)); }));
 const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.id) ? i : m, store.pages.length - 1);
 
 export const actions = [
@@ -23,6 +26,7 @@ export const actions = [
     run: () => update(s => s.pages.forEach(p => s.sel.add(p.id))) },
   { id: 'rotl', svg: 'rotl', label: 'act.rotl', keys: ['shift+r'], enabled: hasSelection, run: () => rotate(-90) },
   { id: 'rotr', svg: 'rotr', label: 'act.rotr', keys: ['r'], enabled: hasSelection, run: () => rotate(90) },
+  { id: 'view', svg: 'view', label: 'act.view', title: 'act.view.t', keys: ['ctrl+o'], enabled: hasPages, run: () => openViewer({ page: (store.pages.findIndex(p => store.sel.has(p.id)) + 1) || 1 }) },
   { id: 'edit', svg: 'edit', label: 'act.edit', title: 'act.edit.t', keys: ['e'], enabled: hasSelection, run: () => openPageEditor(store.pages.find(p => store.sel.has(p.id)).id) },
   { id: 'form', svg: 'form', hideWhenOff: true, label: 'act.form', title: 'act.form.t', enabled: () => !!currentXfaSource(), run: () => openForm() },
   { id: 'dup', svg: 'dup', label: 'act.dup', title: 'act.dup.t', keys: ['ctrl+d'], enabled: hasSelection,

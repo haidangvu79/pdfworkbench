@@ -4,8 +4,13 @@ import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
 
 export const fx = name => new URL(`./fixtures/${name}`, import.meta.url).pathname;
 
-/** Mở app (tiếng Anh, bàn trống) */
-export async function openApp(page) {
+/** Mở app (tiếng Anh, bàn trống). Mặc định mở file vào bàn trang (đa số test thao tác trên bàn);
+ *  { viewer: true } = như người dùng thật: mở 1 file thì vào trình xem */
+export async function openApp(page, { viewer = false } = {}) {
+  if (!viewer) await page.addInitScript(() => {
+    const k = 'pdf-blv.settings', s = JSON.parse(localStorage.getItem(k) || '{}');
+    if (!('openIn' in s)) localStorage.setItem(k, JSON.stringify({ ...s, openIn: 'desk' }));
+  });
   await page.goto('./');
   await expect(page.locator('#empty')).toBeVisible();
   await page.selectOption('#lang', 'en');

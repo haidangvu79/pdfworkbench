@@ -16,6 +16,29 @@ export const RECT_STYLE = {
 };
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 export const rectCss = o => o.fill || (RECT_STYLE[o.mode] || RECT_STYLE.highlight).css;
+/**
+ * Xoay trang d độ (bội số của 90, dương = theo chiều kim đồng hồ) KÈM các lớp phủ của nó.
+ * Toạ độ lớp phủ là phần của trang đang hiển thị (đã xoay), nên phải đổi theo, nếu không ô che / chữ ký
+ * sẽ lệch khỏi chỗ cũ (và chữ đã che đen sẽ lộ ra). Khung cắt (p.crop) lưu theo trang chưa xoay: giữ nguyên.
+ * @param ar  tỉ lệ rộng/cao của trang CHƯA xoay (aspectOf); không biết thì coi như A4 dọc
+ */
+export function rotatePage(p, d, ar = Math.SQRT1_2) {
+  const steps = (((d / 90) % 4) + 4) % 4;
+  let disp = (((p.rot || 0) % 180) ? 1 / ar : ar); // rộng/cao của trang đang hiển thị
+  let ov = p.ov;
+  for (let k = 0; k < steps && ov?.length; k++) {
+    ov = ov.map(o => {
+      const n = { ...o, cx: 1 - o.cy, cy: o.cx };              // (x, y) -> (1 - y, x)
+      if (o.type === 'rect') { n.w = o.h; n.h = o.w; }          // khung thẳng: đổi rộng / cao
+      else { n.w = o.w * disp; n.angle = ((o.angle || 0) + 90) % 360; } // ảnh: giữ kích thước thật, xoay theo trang
+      return n;
+    });
+    disp = 1 / disp;
+  }
+  p.rot = (((p.rot || 0) + d) % 360 + 360) % 360;
+  if (ov) p.ov = ov;
+}
+
 export const hasRedaction = p => !!p.ov?.some(o => o.type === 'rect' && o.mode === 'redact');
 
 // Điểm (dx,dy) trên trang hiển thị -> toạ độ PDF (chưa xoay, gốc dưới-trái) của trang xoay R độ

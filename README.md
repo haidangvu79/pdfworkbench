@@ -4,6 +4,7 @@ Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file
 
 **Tính năng:**
 - **Trang:** ghép, tách (kể cả tách thông minh theo trang trắng, theo mẫu chữ, theo bookmark), sắp xếp, xoay, nhân bản.
+- **Trình xem PDF:** mở 1 file là vào trình xem: cuộn liên tục, thu phóng (cả Ctrl + cuộn, 2 ngón), ảnh thu nhỏ + mục lục, chọn / sao chép chữ, tìm không phân biệt dấu, in, về bàn trang để sửa.
 - **Sửa chữ có sẵn:** bấm vào chữ để gõ lại, dùng đúng font của file (hoặc font cùng độ rộng chữ: Arimo ≈ Arial, Tinos ≈ Times, Carlito ≈ Calibri…), đúng cỡ, màu và vị trí.
 - **Ký và chú thích:** ký tên (từ ảnh chụp hoặc vẽ tay, xử lý cho giống mực thật), ký tự động ("Lu et approuvé", "Fait à …, le …"), chú thích (chữ, tô sáng, vẽ tay, con dấu, che trắng).
 - **Bảo mật:** che thông tin nhạy cảm, xoá thật khỏi file.

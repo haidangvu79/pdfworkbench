@@ -444,3 +444,56 @@ html.apple{--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter UI",s
 .font-info{font-size:12.5px;line-height:1.35;margin:6px 0;padding:6px 8px;border-radius:8px;background:var(--desk)}
 .font-info.exact{color:var(--ok)}.font-info.approx{color:light-dark(#8a5a00,#e0b050)}
 @media(max-width:820px){.ed-modes{grid-template-columns:repeat(10,minmax(0,1fr))}}
+
+/* ---------- trình xem PDF (ui/viewer.js) ---------- */
+.viewer{position:fixed;inset:0;z-index:25;display:flex;flex-direction:column;background:var(--desk);color:var(--ink)}
+.vw-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--line);min-height:48px;flex-wrap:nowrap}
+.vw-btn{min-width:36px;height:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:inherit;font-size:18px;line-height:1;display:inline-grid;place-items:center;cursor:pointer}
+.vw-btn:hover,.vw-btn[aria-pressed=true]{background:var(--desk)}
+.vw-name{flex:1;min-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}
+.vw-nav,.vw-zoom,.vw-actions{display:flex;align-items:center;gap:2px}
+.vw-nav input{width:3.2em;height:30px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--card);color:inherit;font:inherit}
+.vw-of{color:var(--mute);font-size:13.5px;padding:0 4px;white-space:nowrap}
+.vw-zoom select{height:30px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:inherit;font:inherit;font-size:13.5px;max-width:9.5em}
+.vw-edit{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;margin-left:4px;border:0;border-radius:9px;background:var(--acc);color:#fff;font:inherit;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.vw-findbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+.vw-findbar[hidden]{display:none}
+.vw-findbar input{flex:1;max-width:360px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}
+.vw-res{font-size:13px;color:var(--mute);min-width:5em}.vw-res.none{color:var(--acc)}
+.vw-body{flex:1;min-height:0;display:flex;position:relative}
+.vw-side{width:200px;flex:none;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--line);min-height:0}
+.vw-side[hidden]{display:none}
+.vw-tabs{display:flex;gap:4px;padding:6px}
+.vw-tabs button{flex:1;height:30px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:inherit;font-size:13px;cursor:pointer}
+.vw-tabs button.on{background:var(--desk);color:var(--ink);font-weight:600}
+.vw-tabs button[hidden]{display:none}
+.vw-thumbs,.vw-outline{flex:1;min-height:0;overflow:auto;padding:6px 14px 14px}
+.vw-thumbs[hidden],.vw-outline[hidden]{display:none}
+.vw-th{display:block;width:100%;border:0;background:none;padding:6px 0;cursor:pointer;color:var(--mute);font:inherit;font-size:12px}
+.vw-th canvas{display:block;width:100%;height:auto;background:#fff;border-radius:3px;box-shadow:0 1px 4px rgba(0,0,0,.25);outline:2px solid transparent;outline-offset:2px}
+.vw-th.on canvas{outline-color:var(--acc)}.vw-th.on{color:var(--ink);font-weight:600}
+.vw-outline ul{list-style:none;margin:0;padding:0 0 0 12px}.vw-outline>ul{padding:0}
+.vw-outline button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:13.5px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.vw-outline button:hover{background:var(--desk)}.vw-outline button.b{font-weight:600}
+body.viewing #busy{z-index:35}body.viewing #toast{z-index:36}
+/* pdf.js bắt buộc khung chứa định vị tuyệt đối */
+.vw-container{position:absolute;inset:0;overflow:auto;outline:none;touch-action:pan-x pan-y}
+.with-side .vw-container{left:200px}
+.vw-container .pdfViewer{padding:8px 0 40px}
+.vw-container .pdfViewer .page{border:0;margin:12px auto;box-shadow:0 2px 10px rgba(0,0,0,.18);background-clip:padding-box}
+@media(max-width:820px){
+  .vw-bar{gap:2px;padding:4px 6px}
+  .vw-name,.vw-zoom select,.vw-of{display:none}
+  .vw-edit span{display:none}.vw-edit{padding:0 10px}
+  .vw-side{position:absolute;inset:0 auto 0 0;z-index:3;width:min(240px,75vw);box-shadow:4px 0 20px rgba(0,0,0,.25)}
+  .with-side .vw-container{left:0}
+}
+/* in: chỉ in các trang của trình xem */
+#print-pages{display:none}
+@media print{
+  @page{margin:0}
+  body.printing>*:not(#print-pages){display:none!important}
+  body.printing #print-pages{display:block}
+  #print-pages img{display:block;width:100%;height:auto;break-after:page;page-break-after:always}
+  #print-pages img:last-child{break-after:auto;page-break-after:auto}
+}

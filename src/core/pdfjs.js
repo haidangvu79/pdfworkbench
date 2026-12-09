@@ -5,6 +5,10 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import workerCode from 'pdfjs-dist/build/pdf.worker.min.js?raw';
 
+// Bộ trình xem của pdf.js (pdfjs-dist/web/pdf_viewer.js, dùng trong ui/viewer.js) đọc thư viện qua biến toàn cục này.
+// File này được nạp trước mọi phần khác (xem main.js) nên biến có sẵn khi trình xem được nạp.
+globalThis.pdfjsLib = pdfjsLib;
+
 let mode = 'pending';
 /** 'worker' | 'main' — để test / chẩn đoán */
 export const pdfjsMode = () => mode;

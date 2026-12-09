@@ -1,8 +1,10 @@
 // Bàn làm việc: lưới thumbnail, chọn trang, kéo thả xếp lại, thả file từ máy, xem lớn.
-import { store, subscribe, commit, update } from '../core/store.js';
+import { store, subscribe, commit, update, getSetting } from '../core/store.js';
+import { openViewer } from './viewer.js';
 import { thumbKey, getThumb, requestThumb, cancelThumb, onThumb, setThumbSize, thumbSize, aspectOf, onAspect } from '../core/thumbs.js';
 import { importFiles, acceptAttr } from '../core/importers.js';
 import { pageToCanvas } from '../core/output.js';
+import { rotatePage } from '../core/overlays.js';
 import { esc } from '../core/util.js';
 import { toast, run } from './feedback.js';
 import { openSigEditor } from './page-editor.js';
@@ -86,12 +88,16 @@ function moveIds(ids, target, after, from) {
 
 export async function addFiles(list) {
   const files = [...list]; if (!files.length) return;
+  const wasEmpty = !store.pages.length;
   const r = await run(t('desk.opening'), () => importFiles(files));
   if (!r) return;
   const msgs = [...r.warnings, ...r.errors];
   if (msgs.length) toast(msgs.join(' · '), 8000);
-  else if (r.added) toast(t('desk.added', { n: r.added }));
-  if (r.forms?.length === 1 && files.length === 1) openForm(r.forms[0]); // mở 1 file có form -> vào thẳng chế độ điền
+  else if (r.added && !(wasEmpty && files.length === 1)) toast(t('desk.added', { n: r.added }));
+  // mở 1 file vào bàn trống -> vào thẳng trình xem (có nút "Điền form" nếu file có form);
+  // mở nhiều file (để ghép, sắp xếp) hoặc thêm vào việc đang làm -> ở lại bàn trang
+  if (wasEmpty && files.length === 1 && r.added && getSetting('openIn', 'viewer') === 'viewer') openViewer();
+  else if (r.forms?.length === 1 && files.length === 1) openForm(r.forms[0]); // mở 1 file có form -> vào thẳng chế độ điền
 }
 
 // Cỡ thumbnail tự co giãn: chọn cỡ lớn nhất mà mọi trang vẫn vừa khung nhìn (1 trang → to, ở giữa).
@@ -170,7 +176,7 @@ function onClick(e) {
   const card = e.target.closest('.pg'); if (!card || $('grid').dataset.suppressClick) return;
   const id = card.dataset.id, pa = e.target.closest('button')?.dataset.pa;
   if (pa === 'sign') return openSigEditor(id, { add: !p_hasOv(id) });
-  if (pa === 'rot') return commit(s => { const p = s.pages.find(x => x.id === id); p.rot = (p.rot + 90) % 360; });
+  if (pa === 'rot') return commit(s => { const p = s.pages.find(x => x.id === id); rotatePage(p, 90, aspectOf(p.src, p.idx)); });
   if (pa === 'del') return commit(s => { s.pages = s.pages.filter(x => x.id !== id); });
   const now = Date.now(), dbl = lastClick.id === id && now - lastClick.t < 400;
   lastClick = { id, t: dbl ? 0 : now };

@@ -51,7 +51,7 @@ src/
 │   ├── compare-view.js# xem kết quả so sánh cạnh nhau
 │   ├── xfa-form.js    # cửa sổ điền form XFA, in
 │   ├── acro-form.js   # cửa sổ điền form PDF thường
-│   ├── preview.js     # xem lớn 1 trang: thu phóng, kéo, chuyển trang
+│   ├── preview.js viewer.js     # xem lớn 1 trang: thu phóng, kéo, chuyển trang
 │   ├── sig-pad.js     # bảng vẽ chữ ký tay
 │   ├── scanner.js     # giao diện máy scan (chụp, chỉnh góc, bộ lọc, nhiều trang)
 │   ├── autosign.js    # hộp thoại Ký tự động
