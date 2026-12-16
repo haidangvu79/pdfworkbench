@@ -2,6 +2,14 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.22.0] - 2026-12-16
+### Added
+- **Chữ tiếng Việt có dấu cũng được lưu thành chữ thật**: app nhúng font Arimo / Tinos / Cousine (thường, đậm, nghiêng; đã cắt gọn còn Latin + Pháp + Việt, ~25 KB mỗi kiểu, chỉ kiểu nào dùng tới mới vào file). Thứ tự: font chuẩn PDF nếu đủ ký tự (0 KB thêm) → font nhúng có dấu tiếng Việt → ảnh (chữ viết tay, con dấu, font lấy từ file / từ máy).
+- Chữ gõ kiểu tổ hợp (dấu rời, vd. bàn phím macOS) được chuẩn hoá về dạng dựng sẵn trước khi ghi.
+- Tự nhúng font không cần fontkit (`core/ttfembed.js`: đọc cmap / hmtx, ghi Type0 Identity-H + ToUnicode để tìm kiếm / copy đúng chữ). Font tạo bằng `scripts/gen-vec-fonts.py` từ @expo-google-fonts (OFL-1.1).
+### Notes
+- Bản 1 file nặng thêm ~0,4 MB (3,6 → 4,0 MB).
+
 ## [0.21.0] - 2026-12-16
 Hướng người dùng, đợt 2 (bản web trước).
 ### Changed

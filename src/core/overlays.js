@@ -8,6 +8,7 @@ import { degrees, BlendMode, rgb, StandardFonts } from 'pdf-lib';
 import { store } from './store.js';
 import { loadImg } from './util.js';
 import { contentFrame } from './kinds.js';
+import { embedVecFont } from './ttfembed.js';
 
 export const RECT_STYLE = {
   highlight: { color: [1, .88, .2], css: '#ffe033', opacity: .45, blend: 'multiply' },
@@ -96,10 +97,15 @@ const STD_NAME = {
 async function drawVectorText(out, page, o, s, { R, W, H, Dw, Dh, box, cache }) {
   const v = s.vec, name = STD_NAME[v.std]?.[(v.bold ? 1 : 0) + (v.italic ? 2 : 0)];
   if (!name) return false;
+  const lines = String(s.text).normalize('NFC').split('\n');
+  // 1) font chuẩn PDF (không nhúng gì) nếu mọi ký tự nằm trong bảng mã chuẩn (tiếng Pháp, Anh…)
+  // 2) không thì font Arimo / Tinos / Cousine có dấu tiếng Việt, nhúng vào file (~25 KB / kiểu chữ)
+  let font = null;
   const key = 'std:' + name;
   if (!cache.has(key)) cache.set(key, await out.embedFont(StandardFonts[name]));
-  const font = cache.get(key), lines = String(s.text).split('\n');
-  try { lines.forEach(l => font.encodeText(l)); } catch { return false; }
+  try { lines.forEach(l => cache.get(key).encodeText(l)); font = cache.get(key); } catch { /* ký tự ngoài bảng mã chuẩn */ }
+  font ??= embedVecFont(out, cache, v.std, v.bold, v.italic, s.text);
+  if (!font) return false;
   const a = o.angle || 0, rad = a * Math.PI / 180, w = o.w * Dw, h = w / s.aspect, size = h * v.em;
   const cx = o.cx * Dw, cy = o.cy * Dh, color = rgb(...hexRgb(/^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#18181c'));
   lines.forEach((l, i) => {

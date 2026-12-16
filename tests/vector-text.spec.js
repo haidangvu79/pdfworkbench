@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openApp, addFiles, typeOnPaper, download } from './helpers.js';
+import { openApp, addFiles, typeOnPaper, download, imagesOnPage } from './helpers.js';
 
 let ok = true; try { execFileSync('pdftotext', ['-v'], { stdio: 'ignore' }); } catch { ok = false; }
 test.skip(!ok, 'cần poppler-utils');
@@ -12,18 +12,21 @@ const d = mkdtempSync(join(tmpdir(), 'vec-'));
 const save = (bytes, n) => { const f = join(d, n); writeFileSync(f, bytes); return f; };
 const bbox = f => execFileSync('pdftotext', ['-bbox', '-f', '1', '-l', '1', f, '-']).toString();
 
-test('typed text is real text (searchable), French accents included; Vietnamese falls back to a picture', async ({ page }) => {
-  await openApp(page); await addFiles(page, 'blank-a4.pdf').catch(() => addFiles(page, 'a.pdf'));
+test('typed text is real text (searchable): French with standard fonts, Vietnamese with embedded Arimo', async ({ page }) => {
+  await openApp(page); await addFiles(page, 'a.pdf');
   await page.locator('.pg').first().click(); await page.click('[data-act=edit]');
   await page.click('[data-m=text]');
   await typeOnPaper(page, .2, .3, 'Fait à Antony, le 16/12/2026 — 1 234,56 €');
-  await typeOnPaper(page, .2, .5, 'Nguyễn Văn Ánh');
+  await typeOnPaper(page, .2, .5, 'Nguyễn Văn Ánh — Trường Đại học, Hà Nội: ỷ ợ ữ ặ ẫ');
   await page.click('[data-ok]');
   const out = await download(page, () => page.click('[data-act=save]'));
   const f = save(out.bytes, 'a.pdf'), txt = execFileSync('pdftotext', ['-f', '1', '-l', '1', f, '-']).toString();
   expect(txt).toContain('Fait à Antony, le 16/12/2026 — 1 234,56 €');   // chữ thật
-  expect(txt).not.toContain('Nguyễn');                                   // tiếng Việt: vẫn là ảnh (font chuẩn không có dấu)
-  expect(execFileSync('pdffonts', [f]).toString()).toMatch(/Helvetica/);
+  expect(txt).toContain('Nguyễn Văn Ánh — Trường Đại học, Hà Nội: ỷ ợ ữ ặ ẫ');                             // tiếng Việt: chữ thật, font Arimo nhúng vào file
+  const fonts = execFileSync('pdffonts', [f]).toString();
+  expect(fonts).toMatch(/Helvetica/);
+  expect(fonts).toMatch(/Arimo-Regular\s+CID TrueType\s+Identity-H\s+yes/);
+  expect(await imagesOnPage(out.bytes, 0)).toBe(0);                      // không còn ảnh chữ nào
   // vị trí: chữ bắt đầu ở khoảng x = 20 % bề rộng trang, y ≈ 30 % chiều cao
   const m = bbox(f).match(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="[\d.]+" yMax="([\d.]+)">Fait<\/word>/);
   const W = +bbox(f).match(/<page width="([\d.]+)"/)[1], H = +bbox(f).match(/height="([\d.]+)"/)[1];

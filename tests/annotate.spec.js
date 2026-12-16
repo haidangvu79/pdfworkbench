@@ -29,7 +29,8 @@ test('annotate: highlight, text, stamp, drawing', async ({ page }) => {
   await page.click('[data-ok]');
   await expect(page.locator('.pg').nth(1).locator('.th[data-comp]')).toBeVisible();
   const out = await download(page, () => page.click('[data-act=save]'));
-  expect(await imagesOnPage(out.bytes, 1)).toBe(3);                 // chữ, con dấu, nét vẽ (tô sáng là hình vẽ vector)
+  expect(await imagesOnPage(out.bytes, 1)).toBe(2);                 // con dấu, nét vẽ (tô sáng là hình vẽ vector, chữ là chữ thật)
+  expect(await pageText(out.bytes, 1)).toContain('Bonjour — Tiếng Việt');
   expect(await pageText(out.bytes, 1)).toContain('Fait');           // trang vẫn giữ chữ gốc
 });
 
