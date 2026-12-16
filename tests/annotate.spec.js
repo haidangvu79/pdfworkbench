@@ -41,9 +41,15 @@ test('redaction really removes the hidden text', async ({ page }) => {
   await page.click('[data-m=redact]');
   await dragOnPaper(page, .08, .47, .7, .5);                         // dòng "Fait à … le …"
   await page.click('[data-ok]');
-  await expect(page.locator('#toast')).toContainText('images');
+  await expect(page.locator('#toast')).toContainText('truly removed');
   const out = await download(page, () => page.click('[data-act=save]'));
-  expect(await pageText(out.bytes, 1)).toBe('');                     // trang đã thành ảnh: không còn chữ nào
+  const t1 = await pageText(out.bytes, 1);
+  expect(t1).not.toContain('Fait');                                  // chữ dưới ô che bị xoá thật
+  expect(t1).not.toContain('....');
+  expect(t1).toContain('Clause 12');                                 // phần còn lại của trang vẫn là chữ
+  expect(t1).toContain('Lu et approuvé');
+  expect(await imagesOnPage(out.bytes, 1)).toBe(0);                  // không bị chuyển thành ảnh
+  expect(await page.evaluate(() => window.__pdfwRedaction())).toMatchObject({ vector: 1, raster: 0 });
   expect(await pageText(out.bytes, 0)).toContain('CONTRAT');         // trang khác giữ nguyên
 });
 
@@ -58,7 +64,13 @@ test('detects and blacks out sensitive data', async ({ page }) => {
   expect(kinds.sort()).toEqual(['Card numbers', 'Custom', 'E-mails', 'IBAN', 'IBAN', 'Phone numbers', 'Phone numbers', 'Social security no. (FR)'].sort());
   await page.click('#redact [data-apply]');
   const out = await download(page, () => page.click('[data-act=save]'));
-  expect(await pageText(out.bytes, 0)).toBe('');
+  const txt = (await pageText(out.bytes, 0)).replace(/\s+/g, ' ');
+  for (const secret of ['Dupont', '7890', '006 084', '4970', '7893', 'example', '06 12', '912', '345 678'])
+    expect(txt).not.toContain(secret);
+  for (const kept of ['BULLETIN DE PAIE', 'Salarie : Jean', 'Date d embauche : 01/03/2020', 'salaire de base 2 450,00 EUR'])
+    expect(txt).toContain(kept);                                     // phần không bị che vẫn là chữ thật
+  expect(await page.evaluate(() => window.__pdfwRedaction())).toMatchObject({ vector: 1, raster: 0 });
+  if (process.env.SAVE_OUT) (await import('node:fs')).writeFileSync(process.env.SAVE_OUT, out.bytes);
 });
 
 test('page numbers and watermark', async ({ page }) => {
@@ -160,8 +172,13 @@ test('redact by hand: drag boxes on several pages', async ({ page }) => {
   await page.click('[data-ok]');
   await expect(page.locator('.pg .badge.edited')).toHaveCount(2);
   const out = await download(page, () => page.click('[data-act=save]'));
-  expect(await pageText(out.bytes, 1)).toBe('');                      // cả 2 trang đã thành ảnh
-  expect(await pageText(out.bytes, 0)).toBe('');
+  const [t0, t1] = [await pageText(out.bytes, 0), await pageText(out.bytes, 1)];
+  for (const k of ['Article 1 :', 'Article 2 :', 'Article 3 :']) expect(t0).not.toContain(k); // vùng che trang 1
+  expect(t0).toContain('CONTRAT');
+  expect(t0).toContain('Article 7');
+  expect(t1).not.toContain('Fait');
+  expect(t1).toContain('Clause 12');
+  expect(await page.evaluate(() => window.__pdfwRedaction())).toMatchObject({ vector: 2, raster: 0 });
 });
 
 test('zoom in the page editor keeps drawing positions right', async ({ page }) => {

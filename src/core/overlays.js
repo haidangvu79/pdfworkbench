@@ -3,7 +3,8 @@
 //   { type:'rect', cx, cy, w, h, mode, opacity, fill? }  mode: 'highlight' | 'white' | 'redact'; fill: màu che (#rrggbb, ô 'white' khi sửa chữ trên nền màu)
 //   sig có thể có blend: 'normal' (chữ sửa lại: giữ đúng màu, không nhân với nền)
 //   w: bề rộng / bề rộng trang; h (rect): chiều cao / chiều cao trang
-// Trang có ô 'redact' được chuyển thành ảnh khi xuất (xem output.js) để chữ bên dưới bị xoá thật.
+// Ô 'redact' (và ô che có erase): khi xuất, chữ bên dưới bị xoá thật khỏi nội dung trang (core/redact.js);
+// không làm được an toàn thì cả trang được chuyển thành ảnh (output.js).
 import { degrees, BlendMode, rgb, StandardFonts } from 'pdf-lib';
 import { store } from './store.js';
 import { loadImg } from './util.js';
@@ -43,6 +44,21 @@ export function rotatePage(p, d, ar = Math.SQRT1_2) {
 // trang phải 'làm phẳng' khi xuất (thành ảnh) để chữ bên dưới bị xoá thật: có ô che đen, hoặc ô che của
 // chức năng sửa chữ được đánh dấu erase (xoá hẳn chữ cũ)
 export const hasRedaction = p => !!p.ov?.some(o => o.type === 'rect' && (o.mode === 'redact' || o.erase));
+
+/** các ô che (che đen + xoá hẳn chữ cũ khi sửa) của trang, thành đa giác trong toạ độ PDF của `page` */
+export function redactPolys(page, ov) {
+  const R = ((page.getRotation().angle % 360) + 360) % 360;
+  const box = contentFrame.get(page)?.box || page.getCropBox(), W = box.width, H = box.height;
+  const [Dw, Dh] = R % 180 ? [H, W] : [W, H];
+  return (ov || []).filter(o => o.type === 'rect' && (o.mode === 'redact' || o.erase)).map(o => {
+    const rad = (o.angle || 0) * Math.PI / 180, w = o.w * Dw, h = o.h * Dh, cx = o.cx * Dw, cy = o.cy * Dh;
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
+      const x = sx * w / 2, y = sy * h / 2;
+      const [ux, uy] = toUser(cx + x * Math.cos(rad) - y * Math.sin(rad), cy + x * Math.sin(rad) + y * Math.cos(rad), R, W, H);
+      return [box.x + ux, box.y + uy];
+    });
+  });
+}
 
 // Điểm (dx,dy) trên trang hiển thị -> toạ độ PDF (chưa xoay, gốc dưới-trái) của trang xoay R độ
 export function toUser(dx, dy, R, W, H) {

@@ -92,7 +92,12 @@ print(min(cols), max(cols), min(rows), max(rows))`]).toString().trim().split(' '
   expect(Math.abs(after[2] - before[2])).toBeLessThanOrEqual(2);
   expect(Math.abs(after[3] - before[3])).toBeLessThanOrEqual(2);
   // mặc định "xoá hẳn chữ cũ": chữ cũ không còn trong file
-  expect(execFileSync('pdftotext', ['-f', '1', '-l', '1', join(d, 'o.pdf'), '-']).toString()).not.toContain('LOCATION');
+  const txt = execFileSync('pdftotext', ['-f', '1', '-l', '1', join(d, 'o.pdf'), '-']).toString();
+  expect(txt).not.toContain('LOCATION');
+  // chỉ chữ được thay bị xoá: phần còn lại của trang và chữ mới đều là chữ thật (trang không thành ảnh)
+  expect(txt).toContain('Article 7');
+  expect(txt).toContain('CONTRAT DE BAIL');
+  expect(await page.evaluate(() => window.__pdfwRedaction())).toMatchObject({ vector: 1, raster: 0 });
 });
 
 test('without "remove for good", the old text stays in the file (only covered)', async ({ page }) => {

@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.23.0] - 2026-12-16
+### Changed
+- **Che thông tin chỉ đúng vùng**: trang có ô che đen (hoặc chữ sửa với "Xoá hẳn chữ cũ") **không còn bị biến cả trang thành ảnh**. App sửa thẳng nội dung trang (`core/redact.js`): bỏ từng ký tự nằm dưới ô che (chữ còn lại giữ nguyên vị trí), bỏ hình vẽ nằm gọn trong ô che, xử lý cả nội dung lồng (form XObject), bỏ chú thích / link chạm ô che, ảnh thu nhỏ của trang, và ActualText / Alt của đoạn bị che. Khoảng trống để lại được gộp thành một số duy nhất, không để lộ độ rộng từng ký tự đã xoá. Phần còn lại của trang vẫn là chữ thật: nét, tìm / copy được, file nhẹ.
+- **Kiểm tra lại sau khi che** (bằng pdf.js, độc lập với bộ lọc): không còn ký tự nào (kể cả chữ ẩn) dưới ô che, và ngoài ô che trang giống hệt bản trước. Không đạt, hoặc dưới ô che có ảnh / bản scan / nội dung không đọc chắc được → trang đó vẫn chuyển thành ảnh như trước (app báo số trang). File xuất được dựng lại nên nội dung gốc không còn nằm trong file.
+- Hỗ trợ font: font đơn giản có bảng độ rộng, 14 font chuẩn, Type3, Type0 Identity-H (PDF in từ Chrome, Word…).
+
 ## [0.22.0] - 2026-12-16
 ### Added
 - **Chữ tiếng Việt có dấu cũng được lưu thành chữ thật**: app nhúng font Arimo / Tinos / Cousine (thường, đậm, nghiêng; đã cắt gọn còn Latin + Pháp + Việt, ~25 KB mỗi kiểu, chỉ kiểu nào dùng tới mới vào file). Thứ tự: font chuẩn PDF nếu đủ ký tự (0 KB thêm) → font nhúng có dấu tiếng Việt → ảnh (chữ viết tay, con dấu, font lấy từ file / từ máy).
