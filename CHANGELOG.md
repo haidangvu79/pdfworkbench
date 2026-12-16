@@ -2,6 +2,9 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.1] - 2026-12-16
+Bản thử nghiệm đầu tiên cho người dùng ngoài (bạn bè test). Nội dung giống 0.25.0, chỉ đổi số phiên bản.
+
 ## [0.25.0] - 2026-12-16
 ### Changed
 - **Tên file xuất theo tên file gốc + việc đã làm**: `hopdong-merged.pdf` (ghép nhiều file), `hopdong-extracted.pdf` (chỉ một phần trang), `hopdong-edited.pdf` (đủ trang nhưng đã sửa / xoay / đổi thứ tự), `hopdong-copy.pdf` (không đổi gì), `hopdong-compressed.pdf`, `hopdong-split.zip`, `hopdong-filled.pdf` (form đã điền), `hopdong.docx`. Tên gốc lấy từ file của trang đầu tiên. Ô "Tên file" vẫn dùng được: tự đặt tên thì dùng đúng tên đó.
