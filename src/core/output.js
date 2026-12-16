@@ -1,7 +1,7 @@
 // Tạo PDF / ảnh từ danh sách trang và lưu ra máy.
 import { PDFDocument, degrees } from 'pdf-lib';
 import { store, getSetting } from './store.js';
-import { kinds } from './kinds.js';
+import { kinds, prepareCopies } from './kinds.js';
 import { zipStore } from './zip.js';
 import { safeName, dataURLToBytes } from './util.js';
 import { t } from './i18n.js';
@@ -31,11 +31,13 @@ export const layoutOptions = () => ({ size: getSetting('layout.size', 'a4'), mar
 export async function buildPdf(pages, opts = layoutOptions()) {
   const out = await PDFDocument.create(), cache = new Map(), jobs = [], rasterize = new Set();
   lastRedaction = null; fallbackWhy = []; lastInplace = 0;
+  const ownCopy = p => hasRedaction(p) || !!p.ov?.some(o => o.inplace);
+  await prepareCopies(out, pages.filter(p => !ownCopy(p)).map(p => ({ s: store.sources.get(p.src), idx: p.idx })), cache);
   for (const [i, p0] of pages.entries()) {
     let p = p0;
     await step('prog.build', i + 1, pages.length);
     const s = store.sources.get(p.src);
-    const page = await kinds[s.kind].addToPdf(out, s, p.idx, cache, opts);
+    const page = await kinds[s.kind].addToPdf(out, s, p.idx, cache, opts, ownCopy(p));
     if (__PWA__) { // trang đã OCR (và chưa có chữ thật) -> thêm lớp chữ ẩn để tìm kiếm được
       const ocr = ocrCache.get(p.src + ':' + p.idx);
       if (ocr?.lines.length && contentFrame.has(page) && !(await hasNativeText(p))) {
@@ -242,8 +244,11 @@ const FLATTEN_DPI = 200;
 async function flattenPages(bytes, indices) {
   const js = indices.size ? await openPdf({ data: bytes.slice() }) : null;
   const src = await PDFDocument.load(bytes), fin = await PDFDocument.create();
+  // các trang giữ nguyên: chép 1 lượt (font / ảnh dùng chung không bị nhân bản)
+  const keep = src.getPageIndices().filter(i => !indices.has(i)), copies = new Map();
+  (await fin.copyPages(src, keep)).forEach((pg, k) => copies.set(keep[k], pg));
   for (let i = 0; i < src.getPageCount(); i++) {
-    if (!indices.has(i)) { const [cp] = await fin.copyPages(src, [i]); fin.addPage(cp); continue; }
+    if (!indices.has(i)) { fin.addPage(copies.get(i)); continue; }
     await step('prog.flatten', i + 1, src.getPageCount());
     const pg = await js.getPage(i + 1), vp1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: FLATTEN_DPI / 72 });
     const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);

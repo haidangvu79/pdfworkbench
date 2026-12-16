@@ -2,6 +2,11 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.4] - 2026-12-16
+### Fixed
+- **Chuyển Xem ↔ Chỉnh sửa chậm sau khi sửa** (và file lưu ra phình to): khi dựng PDF, mỗi trang được chép riêng nên font / ảnh dùng chung bị nhân bản theo số trang (30 trang chung 1 ảnh: 0,19 MB → 5,4 MB; dựng 433 ms → 169 ms sau sửa). Nay các trang của cùng file được chép một lượt (dùng chung tài nguyên); trang bị che thông tin / sửa chữ tại chỗ vẫn có bản chép riêng. Bước dựng lại sau khi che cũng chép một lượt.
+- File gốc được đọc (pdf-lib) một lần rồi giữ lại cho các lần dựng sau (mở trình xem, lưu, tự lưu ra file), không đọc lại cả file mỗi lần.
+
 ## [1.0.0-beta.3] - 2026-12-16
 ### Added
 - **Chữ trong trình xem** (nút T / phím T): bấm vào trang rồi gõ — chữ hiện thẳng trên trang, 3 cỡ (nhỏ / vừa / lớn), 3 màu (đen / xanh / đỏ); bấm vào chữ để sửa / xoá, kéo để dời. Lưu ra là chữ thật trong PDF (có dấu tiếng Việt). Cũng sửa được trong trình sửa trang.

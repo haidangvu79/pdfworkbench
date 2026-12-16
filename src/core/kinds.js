@@ -46,6 +46,40 @@ async function xfaCanvas(s, idx, scale) {
   catch (e) { throw e instanceof XfaRasterError ? new Error(t('xfa.noRaster')) : e; }
 }
 
+// Bản đọc sẵn (pdf-lib) của file gốc: giữ lại giữa các lần dựng PDF (mở trình xem, lưu, tự lưu…) —
+// đọc lại cả file mỗi lần rất tốn với file lớn. File có form: bản đã làm phẳng theo giá trị đang điền (không giữ).
+const parsed = new WeakMap(); // bytes của nguồn -> Promise<PDFDocument>
+async function sourceDoc(s, cache) {
+  if (!cache.has(s)) {
+    let doc = s.form && await flattenedDoc(s);
+    if (!doc) {
+      if (!parsed.has(s.bytes)) parsed.set(s.bytes, PDFDocument.load(s.bytes, { ignoreEncryption: true, updateMetadata: false }).catch(e => { parsed.delete(s.bytes); throw e; }));
+      doc = await parsed.get(s.bytes);
+    }
+    cache.set(s, doc);
+  }
+  return cache.get(s);
+}
+const PRE = Symbol('pre');
+/**
+ * Chép trước, MỘT lượt cho mỗi file gốc, các trang PDF sắp dựng. pdf-lib chép từng trang một thì mỗi trang mang
+ * theo bản sao riêng của font / ảnh dùng chung -> file ra phình to (vd. 30 trang chung 1 ảnh: 0,2 MB -> 5,4 MB),
+ * dựng và mở chậm. Trang sẽ bị sửa nội dung (che thông tin, sửa chữ tại chỗ) vẫn chép riêng (tài nguyên riêng).
+ * @param list  [{ s, idx }]
+ */
+export async function prepareCopies(out, list, cache) {
+  const by = new Map();
+  for (const { s, idx } of list) if (s?.kind === 'pdf' && !s.encrypted) (by.get(s) || by.set(s, []).get(s)).push(idx);
+  const pre = new Map();
+  for (const [s, idxs] of by) {
+    if (idxs.length < 2) continue;
+    const pages = await out.copyPages(await sourceDoc(s, cache), idxs), m = new Map();
+    idxs.forEach((idx, k) => (m.get(idx) || m.set(idx, []).get(idx)).push(pages[k]));
+    pre.set(s, m);
+  }
+  cache.set(PRE, pre);
+}
+
 export const kinds = {
   pdf: {
     async thumb(s, idx, size) {
@@ -60,11 +94,13 @@ export const kinds = {
       const url = c.toDataURL('image/jpeg', .85); c.width = c.height = 0;
       return url;
     },
-    async addToPdf(out, s, idx, cache) {
+    async addToPdf(out, s, idx, cache, _opts, own = false) {
       if (s.encrypted) return addRasterPage(out, s, idx); // pdf-lib không đọc được nội dung đã mã hoá
-      // file có form: xuất bản đã làm phẳng (giá trị đã điền thành nội dung thường của trang)
-      if (!cache.has(s)) cache.set(s, (s.form && await flattenedDoc(s)) || await PDFDocument.load(s.bytes, { ignoreEncryption: true, updateMetadata: false }));
-      const [page] = await out.copyPages(cache.get(s), [idx]);
+      const doc = await sourceDoc(s, cache);
+      // trang đã chép sẵn cùng lượt với các trang khác của file (dùng chung font / ảnh, xem prepareCopies);
+      // own: trang sẽ bị sửa nội dung -> bản chép riêng
+      const q = !own && cache.get(PRE)?.get(s)?.get(idx);
+      const page = q?.length ? q.shift() : (await out.copyPages(doc, [idx]))[0];
       out.addPage(page);
       contentFrame.set(page, { box: page.getCropBox(), R: ((page.getRotation().angle % 360) + 360) % 360 });
       return page;
