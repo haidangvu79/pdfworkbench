@@ -66,7 +66,7 @@ export default {
           <div class="cz-bar"><i style="width:${Math.max(2, Math.min(100, r.bytes.length / src.length * 100))}%"></i></div>
           <p class="hint">${ctx.esc(msg)}</p>`;
         out.hidden = false;
-        ctx.download(r.bytes, `${ctx.baseName()}-${t('cz.suffix')}.pdf`, 'application/pdf');
+        ctx.download(r.bytes, ctx.outName(pages, '-compressed'), 'application/pdf');
         ctx.toast(msg, 8000);
       });
     },

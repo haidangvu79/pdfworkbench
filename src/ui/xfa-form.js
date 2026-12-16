@@ -62,7 +62,7 @@ export async function openXfaForm(srcId = currentXfaSource()) {
     await run(t('xfa.saving'), async () => {
       const bytes = dirty ? await commitXfa(s) : await saveXfa(s);
       if (dirty) { forgetThumbs(srcId); emit(); dirty = false; }
-      download(bytes, s.name.replace(/\.pdf$/i, '') + '.pdf', 'application/pdf');
+      download(bytes, s.name.replace(/\.pdf$/i, '') + '-filled.pdf', 'application/pdf');
     });
     toast(t('xfa.saved'), 8000);
   };

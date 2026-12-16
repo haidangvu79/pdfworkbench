@@ -7,13 +7,13 @@ test('merge and split', async ({ page }) => {
   await addFiles(page, 'a.pdf', 'b.pdf');
   await expect(page.locator('.pg')).toHaveCount(5);
   const merged = await download(page, () => page.click('[data-act=save]'));
-  expect(merged.name).toBe('result.pdf');
+  expect(merged.name).toBe('a-merged.pdf');
   expect(await pageCount(merged.bytes)).toBe(5);
 
   await openTool(page, 'split');
   await page.fill('#split [data-opt=ranges]', '1-2, 3-');
   const zip = await download(page, () => page.click('#split [data-action=go]'));
-  expect(zip.name).toMatch(/\.zip$/);
+  expect(zip.name).toBe('a-split.zip');
 
   await page.fill('#split [data-opt=ranges]', '0');
   await page.click('#split [data-action=go]');

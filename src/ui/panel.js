@@ -43,7 +43,7 @@ function render(openOverride) {
   const openId = openOverride || (location.hash || '').slice(1) || getSetting('ui.openTool', tools[0].id);
 
   panel.innerHTML = `
-    <div class="panel-head"><label class="f">${esc(t('panel.outName'))}<input type="text" data-global="outName" value="${esc(getSetting('outName', ''))}" placeholder="${esc(t('out.default'))}"></label></div>
+    <div class="panel-head"><label class="f">${esc(t('panel.outName'))}<input type="text" data-global="outName" value="${esc(getSetting('outName', ''))}" placeholder="${esc(t('out.auto'))}"></label></div>
     <div class="tiles" role="tablist">${groups.map(g => tools.filter(x => x.group === g).map(x => `
       <button class="tile" role="tab" data-tile="${x.id}" data-group="${esc(g)}" title="${esc(t(x.id + '.title') + ' — ' + t(x.id + '.desc'))}" aria-controls="${x.id}">
         <span class="ti" aria-hidden="true">${x.icon || '•'}</span><span class="tl">${esc(t(x.id + '.title'))}</span></button>`).join('')).join('<span class="tile-sep" aria-hidden="true"></span>')}</div>

@@ -9,8 +9,8 @@ export default {
     <button data-action="selection" data-needs="selection">${t('merge.sel')}</button>
     <p class="hint">${t('merge.hint')}</p>`,
   actions: {
-    all: (ctx) => exportPdf(ctx, ctx.store.pages, ctx.baseName() + '.pdf'),
-    selection: (ctx) => exportPdf(ctx, ctx.selected(), `${ctx.baseName()}-${t('merge.selSuffix')}.pdf`),
+    all: (ctx) => exportPdf(ctx, ctx.store.pages, ctx.outName(ctx.store.pages)),
+    selection: (ctx) => exportPdf(ctx, ctx.selected(), ctx.outName(ctx.selected())),
   },
 };
 

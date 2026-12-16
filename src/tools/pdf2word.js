@@ -18,7 +18,7 @@ export default {
       const pages = ctx.pagesIn(o.scope);
       if (!pages.length) { ctx.toast(t('pdf2img.none')); return; }
       await ctx.run(t('pdf2word.busy'), async () => {
-        const base = ctx.baseName();
+        const base = ctx.baseName(pages);
         const { blob, stats } = await pdfToDocx(pages, { mode: o.mode, images: o.imgs !== 'no' }, base);
         ctx.download(blob, base + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         ctx.toast(stats.image && o.mode === 'text' ? t('pdf2word.doneImg', { n: stats.image }) : t('pdf2word.done'));

@@ -2,6 +2,10 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.25.0] - 2026-12-16
+### Changed
+- **Tên file xuất theo tên file gốc + việc đã làm**: `hopdong-merged.pdf` (ghép nhiều file), `hopdong-extracted.pdf` (chỉ một phần trang), `hopdong-edited.pdf` (đủ trang nhưng đã sửa / xoay / đổi thứ tự), `hopdong-copy.pdf` (không đổi gì), `hopdong-compressed.pdf`, `hopdong-split.zip`, `hopdong-filled.pdf` (form đã điền), `hopdong.docx`. Tên gốc lấy từ file của trang đầu tiên. Ô "Tên file" vẫn dùng được: tự đặt tên thì dùng đúng tên đó.
+
 ## [0.24.0] - 2026-12-16
 ### Added
 - **Sửa chữ tại chỗ** (`core/inplace.js`): đổi vài ký tự trong một dòng (vd. `12/04/1985` → `15/07/1985`) thì khi lưu, app thay thẳng mã ký tự trong nội dung PDF: **đúng font và cỡ chữ gốc** (cùng lệnh Tf), vẫn là chữ thật, phần còn lại của dòng không động tới, không thêm font / ảnh nào. Chỉ dùng ký tự mà font đó đã có trong file (đã xuất hiện ở đâu đó trong tài liệu) — chắc chắn font có hình chữ; font không nhúng (14 font chuẩn): mọi ký tự trong bảng mã. Đọc chữ qua ToUnicode / bảng mã; hỗ trợ font đơn giản và Type0 Identity-H (PDF in từ Chrome…).

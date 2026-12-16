@@ -266,7 +266,32 @@ export async function pageToCanvas(p, dpi = 150, { overlays = true, crop = true 
   return crop && hasCropFit(p) ? applyCanvas(c, p, dpi) : c;
 }
 
-export const baseName = () => safeName(getSetting('outName', '')) || t('out.default');
+// Tên file xuất: <tên file gốc>-<việc đã làm>.pdf, vd. hopdong-merged.pdf, hopdong-extracted.pdf.
+// Người dùng tự đặt tên (ô "Tên file") thì dùng đúng tên đó.
+const stem = n => safeName(String(n || '').replace(/\.[a-z0-9]{2,5}$/i, ''));
+function origStem(pages) {
+  for (const p of pages || []) { const s = store.sources.get(p.src); if (s && s.kind !== 'blank' && s.name) return stem(s.name); }
+  return '';
+}
+/** gốc tên file (không đuôi, không hậu tố): tên tự đặt, hoặc tên file gốc của trang đầu */
+export const baseName = (pages = store.pages) => safeName(getSetting('outName', '')) || origStem(pages) || t('out.default');
+/** hậu tố theo việc đã làm với các trang:
+ *  nhiều file gốc -> -merged; chỉ một phần trang của file gốc -> -extracted; đủ trang nhưng đã sửa / xoay / đổi thứ tự -> -edited */
+export function outSuffix(pages) {
+  const srcs = [...new Set(pages.map(p => p.src).filter(id => store.sources.get(id)?.kind !== 'blank'))];
+  if (srcs.length > 1) return '-merged';
+  if (!srcs.length) return '';
+  const id = srcs[0], s = store.sources.get(id), mine = pages.filter(p => p.src === id);
+  if (s.kind === 'image') return '';                               // ảnh -> PDF: đã khác đuôi file
+  if (new Set(mine.map(p => p.idx)).size < (s.count || 0)) return '-extracted';
+  const same = pages.length === mine.length && mine.every((p, i) => p.idx === i);
+  return same && !pages.some(p => p.rot || p.ov?.length || p.crop || p.fit) ? '-copy' : '-edited';
+}
+/** tên file PDF đầy đủ; extra: hậu tố của công cụ (vd. '-compressed') */
+export function outName(pages = store.pages, extra = '', ext = '.pdf') {
+  if (safeName(getSetting('outName', ''))) return baseName(pages) + extra + ext;
+  return baseName(pages) + (extra || outSuffix(pages)) + ext;
+}
 
 export function saveBlobDefault(blob, name) {
   const a = document.createElement('a');

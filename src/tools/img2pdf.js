@@ -17,7 +17,7 @@ export default {
     <p class="hint">${t('img2pdf.hint')}</p>`,
   actions: {
     async export(ctx) {
-      const name = ctx.baseName() + '.pdf';
+      const name = ctx.outName(ctx.store.pages);
       await ctx.run(t('merge.busy', { n: ctx.store.pages.length }), async () => {
         ctx.download(await ctx.buildPdf(ctx.store.pages), name, 'application/pdf');
         ctx.toast(t('merge.done', { name }));

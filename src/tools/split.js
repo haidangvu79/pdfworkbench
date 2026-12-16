@@ -42,7 +42,7 @@ export default {
           progress(t('split.progress', { i: i + 1, n: groups.length }));
           outs.push({ name: groups[i].name + '.pdf', data: await ctx.buildPdf(groups[i].pages), type: 'application/pdf' });
         }
-        ctx.saveOutputs(outs, `${ctx.baseName()}_${t('split.suffix')}.zip`);
+        ctx.saveOutputs(outs, `${ctx.baseName(ctx.store.pages)}-split.zip`);
         ctx.toast(t('split.done', { n: outs.length }));
       });
     },

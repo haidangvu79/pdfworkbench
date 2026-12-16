@@ -49,7 +49,7 @@ export async function openAcroForm(srcId) {
     await new Promise(r => setTimeout(r, 30));
     await run(t('xfa.saving'), async () => {
       if (dirty) { await commitForm(s); forgetThumbs(srcId); emit(); dirty = false; }
-      download(s.bytes, s.name.replace(/\.pdf$/i, '') + '.pdf', 'application/pdf');
+      download(s.bytes, s.name.replace(/\.pdf$/i, '') + '-filled.pdf', 'application/pdf');
     });
     toast(t('form.saved'), 8000);
   };

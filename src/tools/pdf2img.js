@@ -17,7 +17,7 @@ export default {
     async go(ctx, o) {
       const pages = ctx.pagesIn(o.scope);
       if (!pages.length) { ctx.toast(t('pdf2img.none')); return; }
-      const mime = 'image/' + o.fmt, ext = o.fmt === 'png' ? 'png' : 'jpg', base = ctx.baseName(), pf = t('out.pageFile');
+      const mime = 'image/' + o.fmt, ext = o.fmt === 'png' ? 'png' : 'jpg', base = ctx.baseName(pages), pf = t('out.pageFile');
       await ctx.run(t('pdf2img.busy'), async progress => {
         const outs = [];
         for (let i = 0; i < pages.length; i++) {
