@@ -2,6 +2,16 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.20.0] - 2026-12-16
+Hướng người dùng (mục tiêu 8/10), đợt 1.
+### Added
+- **Màn hình bắt đầu "Bạn muốn làm gì?"** với 6 việc: Đọc PDF · Điền & ký · Làm bộ hồ sơ · Giảm dung lượng · Chụp giấy tờ · Che thông tin. Chọn việc → chọn file → vào thẳng đúng chỗ (trình xem; trình sửa ở chế độ ký, hoặc điền form nếu file có form; công cụ ghép; công cụ nén; máy quét; trình sửa ở chế độ che). Vẫn còn "Chọn file…", kéo thả và "tất cả công cụ".
+- **Nén giữ được mã 2D-Doc / QR** (`core/codes.js`): dò vùng có mã trên trang; ảnh có mã không bị thu nhỏ dưới 200 dpi; ở chế độ nén tối đa (trang thành ảnh) vùng mã được vẽ lại ở 300 dpi. Thông báo cho người dùng khi có giữ nét. 3 trường hợp hỏng trước đây giờ đọc được (test `barcode.spec.js`). Không nhận nhầm trên 8 file thử (văn bản, ảnh, scan 40 trang).
+- **Sửa chữ: "Xoá hẳn chữ cũ khi lưu"** (mặc định bật): trang có chữ đã sửa được lưu thành ảnh 200 dpi, chữ cũ không còn trong file. Bỏ chọn để giữ trang là chữ thật (chữ cũ chỉ bị che).
+- Điện thoại: tay cầm đổi cỡ to hơn (vùng chạm ≥ 44 px).
+### Notes
+- Nén tới giới hạn rất nhỏ (vd. 0,1 MB) với trang có mã: có thể không đạt được giới hạn, vì vùng mã được giữ nét — app báo rõ.
+
 ## [0.19.0] - 2026-12-09
 ### Fixed
 - **Đóng trình xem làm hỏng bộ máy PDF**: mở lại ngay (hoặc mở file khác) báo "PDFWorker.fromPort - the worker is being destroyed" và không mở được gì nữa. Nguyên nhân: huỷ tài liệu của trình xem huỷ luôn worker pdf.js dùng chung. Giờ mọi tài liệu dùng một worker truyền tường minh, không bao giờ bị huỷ theo.

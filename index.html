@@ -25,11 +25,19 @@
 </header>
 <main>
   <div id="desk">
-    <div id="empty"><div>
-      <div class="stack"><i></i><i></i><i></i></div>
-      <h2 data-i18n="empty.title"></h2>
-      <p data-i18n="empty.desc"></p>
-      <p class="empty-btns"><button id="bAdd2" class="primary" data-i18n="empty.choose"></button><button id="bScan2">📷 <span data-i18n="empty.scan"></span></button></p>
+    <div id="empty"><div class="start">
+      <h2 data-i18n="start.title"></h2>
+      <p class="start-sub" data-i18n="empty.desc"></p>
+      <div class="tasks">
+        <button type="button" data-task="view"><b class="tk-i" aria-hidden="true">👁</b><b data-i18n="task.view"></b><small data-i18n="task.view.d"></small></button>
+        <button type="button" data-task="sign"><b class="tk-i" aria-hidden="true">✍</b><b data-i18n="task.sign"></b><small data-i18n="task.sign.d"></small></button>
+        <button type="button" data-task="merge"><b class="tk-i" aria-hidden="true">📎</b><b data-i18n="task.merge"></b><small data-i18n="task.merge.d"></small></button>
+        <button type="button" data-task="compress"><b class="tk-i" aria-hidden="true">🗜</b><b data-i18n="task.compress"></b><small data-i18n="task.compress.d"></small></button>
+        <button type="button" data-task="scan"><b class="tk-i" aria-hidden="true">📷</b><b data-i18n="task.scan"></b><small data-i18n="task.scan.d"></small></button>
+        <button type="button" data-task="redact"><b class="tk-i" aria-hidden="true">▮</b><b data-i18n="task.redact"></b><small data-i18n="task.redact.d"></small></button>
+      </div>
+      <p class="start-alt"><button id="bAdd2" type="button" class="linkish" data-i18n="empty.choose"></button> · <span data-i18n="empty.drop"></span> · <button type="button" class="linkish" data-task="tools" data-i18n="task.tools"></button></p>
+      <button id="bScan2" hidden></button>
     </div></div>
     <div id="grid" role="listbox" aria-multiselectable="true"></div>
   </div>

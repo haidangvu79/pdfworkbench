@@ -7,7 +7,8 @@ import { pageToCanvas } from '../core/output.js';
 import { rotatePage } from '../core/overlays.js';
 import { esc } from '../core/util.js';
 import { toast, run } from './feedback.js';
-import { openSigEditor } from './page-editor.js';
+import { openSigEditor, openPageEditor } from './page-editor.js';
+import { showTool } from './panel.js';
 import { openForm } from './xfa-form.js';
 import { openPreview, mountPreview, previewOpen } from './preview.js';
 import { t, onLangChange } from '../core/i18n.js';
@@ -86,6 +87,21 @@ function moveIds(ids, target, after, from) {
   animateFrom(before);
 }
 
+// ---------- việc người dùng chọn ở màn hình bắt đầu ----------
+let pendingTask = null; // { task, at }
+const takeTask = () => { const t0 = pendingTask; pendingTask = null; return t0 && Date.now() - t0.at < 10 * 60_000 ? t0.task : null; };
+function routeTask(task, r) {
+  const added = store.pages.slice(-r.added), first = added[0];
+  const pick = () => update(s => { s.sel.clear(); s.sel.add(first.id); });
+  if (task === 'view') openViewer();
+  else if (task === 'sign') {
+    if (r.forms?.length) openForm(r.forms[0]);
+    else { pick(); openPageEditor(first.id, { mode: 'sig' }); toast(t('task.signHint'), 6000); }
+  } else if (task === 'redact') { pick(); openPageEditor(first.id, { mode: 'redact' }); }
+  else if (task === 'merge') { showTool('merge'); toast(t('task.mergeHint'), 7000); }
+  else if (task === 'compress') { showTool('compress'); toast(t('task.compressHint'), 6000); }
+}
+
 export async function addFiles(list) {
   const files = [...list]; if (!files.length) return;
   if (viewerOpen()) closeViewer(); // thả file vào khi đang xem: về bàn trang để thấy file mới
@@ -97,6 +113,8 @@ export async function addFiles(list) {
   else if (r.added && !(wasEmpty && files.length === 1)) toast(t('desk.added', { n: r.added }));
   // mở 1 file vào bàn trống -> vào thẳng trình xem (có nút "Điền form" nếu file có form);
   // mở nhiều file (để ghép, sắp xếp) hoặc thêm vào việc đang làm -> ở lại bàn trang
+  const task = takeTask();
+  if (task && r.added) { routeTask(task, r); return; }
   if (wasEmpty && files.length === 1 && r.added && getSetting('openIn', 'viewer') === 'viewer') openViewer();
   else if (r.forms?.length === 1 && files.length === 1) openForm(r.forms[0]); // mở 1 file có form -> vào thẳng chế độ điền
 }
@@ -220,8 +238,17 @@ function bindFileDrop() {
   body.addEventListener('drop', e => { body.classList.remove('over'); if (!e.dataTransfer.files.length) return; e.preventDefault(); addFiles(e.dataTransfer.files); });
   const input = $('fileIn');
   input.accept = acceptAttr();
-  $('bAdd').onclick = $('bAdd2').onclick = () => input.click();
+  $('bAdd').onclick = $('bAdd2').onclick = () => { pendingTask = null; input.click(); };
   $('bScan2').onclick = () => openScanner();
+  // màn hình bắt đầu: chọn việc cần làm -> chọn file -> vào thẳng đúng chỗ (routeTask)
+  $('empty').addEventListener('click', e => {
+    const task = e.target.closest('[data-task]')?.dataset.task; if (!task) return;
+    if (task === 'scan') { pendingTask = null; openScanner(); return; }
+    if (task === 'tools') { pendingTask = null; showTool(getSetting('ui.openTool', 'merge')); return; }
+    pendingTask = { task, at: Date.now() };
+    input.click();
+  });
+  input.addEventListener('cancel', () => { pendingTask = null; });
   input.onchange = () => { addFiles(input.files); input.value = ''; };
 }
 

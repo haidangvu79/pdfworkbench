@@ -58,6 +58,7 @@ export default {
           r = await compressPdf(src, LEVELS[o.level] || LEVELS.medium);
           msg = r.level ? t('cz.done', { a: fmt(src.length), b: fmt(r.bytes.length), p: Math.round((1 - r.bytes.length / src.length) * 100) }) : t('cz.noGain', { a: fmt(src.length) });
         }
+        if (r.codes) msg += ' ' + t('cz.codes');
         if (r.level?.mode === 'raster') msg += ' ' + t('cz.rasterNote');
         const pct = Math.round((1 - r.bytes.length / src.length) * 100);
         out.innerHTML = `<div class="cz-row"><span>${ctx.esc(t('cz.before'))}</span><b>${fmt(src.length)}</b></div>

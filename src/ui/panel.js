@@ -23,6 +23,14 @@ const optionsOf = tool => Object.fromEntries(Object.entries(tool.defaults || {})
 
 let cleanups = [];
 
+/** Mở một công cụ trong khung bên (trên điện thoại: kéo ngăn công cụ lên) */
+export function showTool(id) {
+  const d = document.getElementById(id); if (!d) return;
+  d.open = true;
+  if (matchMedia('(max-width: 820px)').matches && !document.body.classList.contains('drawer-open')) document.getElementById('fab')?.click();
+  requestAnimationFrame(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+}
+
 export function mountPanel() {
   render();
   onLangChange(() => { const open = document.querySelector('details.tool[open]')?.dataset.tool; render(open); });

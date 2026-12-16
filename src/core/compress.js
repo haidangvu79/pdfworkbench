@@ -4,6 +4,7 @@
 //   'raster' : vẽ lại mỗi trang thành 1 ảnh JPEG — nhỏ nhất với file scan, nhưng không còn chọn / tìm chữ được.
 // compressToTarget(): thử dần các mức cho tới khi file ≤ giới hạn.
 // Không bao giờ trả về file lớn hơn bản gốc.
+import { findCodeRegions } from './codes.js';
 import { PDFDocument, PDFName, PDFRawStream, PDFNumber, PDFArray, PDFRef, decodePDFRawStream } from 'pdf-lib';
 import { openPdf } from './pdfjs.js';
 import { dataURLToBytes } from './util.js';
@@ -61,6 +62,9 @@ async function imageCanvas(stream, maxSide) {
   return null;
 }
 
+const CODE_SIDE = Math.round(200 * A4_LONG_IN); // ảnh có mã: không thu nhỏ dưới ~200 dpi
+let keptCodes = 0; // số ảnh / trang giữ nét vì có mã (để báo cho người dùng)
+
 async function compressImages(bytes, { dpi, q }) {
   const doc = await PDFDocument.load(bytes, { updateMetadata: false });
   const maxSide = Math.round(dpi * A4_LONG_IN);
@@ -72,10 +76,20 @@ async function compressImages(bytes, { dpi, q }) {
   let done = 0;
   for (const [ref, st] of imgs) {
     await step('prog.compress', ++done, imgs.length);
-    let c;
-    try { c = await imageCanvas(st, maxSide); } catch { c = null; }
+    let c, qq = q;
+    try {
+      const d = st.dict, W = num(d.lookup(PDFName.of('Width'))), H = num(d.lookup(PDFName.of('Height')));
+      if (Math.max(W, H) > maxSide && maxSide < CODE_SIDE) {
+        // sắp thu nhỏ mạnh: xem trước ở ~200 dpi; có mã 2D-Doc / QR thì dừng ở 200 dpi, chất lượng cao (mã còn đọc được)
+        const probe = await imageCanvas(st, CODE_SIDE);
+        if (probe && findCodeRegions(probe, 25.4 / 200).length) { c = probe; qq = Math.max(q, .85); keptCodes++; }
+        else if (probe) { c = document.createElement('canvas'); const k = maxSide / Math.max(probe.width, probe.height);
+          c.width = Math.max(1, Math.round(probe.width * k)); c.height = Math.max(1, Math.round(probe.height * k));
+          const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(probe, 0, 0, c.width, c.height); probe.width = probe.height = 0; }
+      } else c = await imageCanvas(st, maxSide);
+    } catch { c = null; }
     if (!c) continue;
-    const jpg = await toJpeg(c, q);
+    const jpg = await toJpeg(c, qq);
     if (jpg.length >= st.contents.length * .95) { c.width = c.height = 0; continue; } // không lợi: giữ ảnh cũ
     const dict = { Type: 'XObject', Subtype: 'Image', Width: c.width, Height: c.height, ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode' };
     const ns = doc.context.stream(jpg, dict);
@@ -91,13 +105,30 @@ async function rasterize(bytes, { dpi, q }) {
   try {
     for (let i = 1; i <= js.numPages; i++) {
       await step('prog.compress', i, js.numPages);
-      const pg = await js.getPage(i), vp1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: dpi / 72 });
-      const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      const pg = await js.getPage(i), vp1 = pg.getViewport({ scale: 1 });
+      // vẽ ở ≥ 150 dpi để dò mã, rồi thu về dpi đích cho ảnh nền
+      const rd = Math.max(dpi, 150), vpr = pg.getViewport({ scale: rd / 72 });
+      const r = document.createElement('canvas'); r.width = Math.ceil(vpr.width); r.height = Math.ceil(vpr.height);
+      const gr = r.getContext('2d'); gr.fillStyle = '#fff'; gr.fillRect(0, 0, r.width, r.height);
+      await pg.render({ canvasContext: gr, viewport: vpr }).promise;
+      const codes = findCodeRegions(r, 25.4 / rd);
+      const c = document.createElement('canvas'); c.width = Math.ceil(vp1.width * dpi / 72); c.height = Math.ceil(vp1.height * dpi / 72);
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r, 0, 0, c.width, c.height); r.width = r.height = 0;
       const img = await out.embedJpg(dataURLToBytes(c.toDataURL('image/jpeg', q)));
-      c.width = c.height = 0; pg.cleanup();
-      out.addPage([vp1.width, vp1.height]).drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+      c.width = c.height = 0;
+      const page = out.addPage([vp1.width, vp1.height]);
+      page.drawImage(img, { x: 0, y: 0, width: vp1.width, height: vp1.height });
+      // vùng có mã 2D-Doc / QR: vẽ lại ở 300 dpi, JPEG chất lượng cao, đặt chồng lên đúng chỗ
+      for (const b of codes) {
+        const s3 = 300 / 72, x = b.x * vp1.width, y = b.y * vp1.height, w = b.w * vp1.width, h = b.h * vp1.height;
+        const cc = document.createElement('canvas'); cc.width = Math.ceil(w * s3); cc.height = Math.ceil(h * s3);
+        const gc = cc.getContext('2d'); gc.fillStyle = '#fff'; gc.fillRect(0, 0, cc.width, cc.height);
+        await pg.render({ canvasContext: gc, viewport: pg.getViewport({ scale: s3, offsetX: -x * s3, offsetY: -y * s3 }) }).promise;
+        const im = await out.embedJpg(dataURLToBytes(cc.toDataURL('image/jpeg', .9))); cc.width = cc.height = 0;
+        page.drawImage(im, { x, y: vp1.height - y - h, width: w, height: h });
+        keptCodes++;
+      }
+      pg.cleanup();
     }
   } finally { await js.destroy(); }
   out.setProducer('PDF Workbench (local)');
@@ -106,8 +137,10 @@ async function rasterize(bytes, { dpi, q }) {
 
 /** Nén theo một mức. Trả về { bytes, level } — không lớn hơn bản gốc. */
 export async function compressPdf(bytes, level) {
+  keptCodes = 0;
   const r = level.mode === 'raster' ? await rasterize(bytes, level) : await compressImages(bytes, level);
-  return r.length < bytes.length ? { bytes: r, level } : { bytes, level: null };
+  // codes: số ảnh / vùng có mã 2D-Doc, QR được giữ nét
+  return r.length < bytes.length ? { bytes: r, level, codes: keptCodes } : { bytes, level: null, codes: 0 };
 }
 
 /** Thử dần các mức (nhẹ -> mạnh) cho tới khi ≤ maxBytes. allowRaster = false: không bao giờ biến trang thành ảnh.

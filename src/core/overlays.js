@@ -39,7 +39,9 @@ export function rotatePage(p, d, ar = Math.SQRT1_2) {
   if (ov) p.ov = ov;
 }
 
-export const hasRedaction = p => !!p.ov?.some(o => o.type === 'rect' && o.mode === 'redact');
+// trang phải 'làm phẳng' khi xuất (thành ảnh) để chữ bên dưới bị xoá thật: có ô che đen, hoặc ô che của
+// chức năng sửa chữ được đánh dấu erase (xoá hẳn chữ cũ)
+export const hasRedaction = p => !!p.ov?.some(o => o.type === 'rect' && (o.mode === 'redact' || o.erase));
 
 // Điểm (dx,dy) trên trang hiển thị -> toạ độ PDF (chưa xoay, gốc dưới-trái) của trang xoay R độ
 export function toUser(dx, dy, R, W, H) {

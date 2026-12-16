@@ -19,7 +19,7 @@ function codes(bytes, tag) {
 }
 const ORIGINAL = ['DataMatrix', 'DataMatrix+QRCode', 'DataMatrix'];
 // Lỗi đã biết (05/12/2026): các trường hợp này làm hỏng mã -> test.fail cho tới khi sửa
-const KNOWN_BAD = new Set(['strong', 'max', '0.1']);
+const KNOWN_BAD = new Set(); // v0.20: vùng có mã được giữ nét khi nén (core/codes.js)
 
 test.skip(!hasReader, 'cần python3 + zxing-cpp + pdftoppm');
 test.beforeEach(async ({ page }) => { await openApp(page); await addFiles(page, 'doc-2ddoc.pdf'); });
@@ -31,6 +31,7 @@ for (const level of ['light', 'medium', 'strong', 'max']) {
     await page.selectOption('#compress [data-opt=level]', level);
     const out = await download(page, () => page.click('#compress [data-action=go]'));
     await waitIdle(page);
+    console.log('SIZE', level, out.bytes.length);
     expect(codes(out.bytes, level)).toEqual(ORIGINAL);
   });
 }
@@ -42,6 +43,7 @@ for (const mb of ['0.4', '0.2', '0.1']) {
     await page.fill('#compress [data-opt=maxmb]', mb);
     const out = await download(page, () => page.click('#compress [data-action=go]'));
     await waitIdle(page);
+    console.log('SIZE', mb, out.bytes.length);
     expect(codes(out.bytes, 'mb' + mb)).toEqual(ORIGINAL);
   });
 }

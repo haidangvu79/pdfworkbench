@@ -67,7 +67,7 @@ test('auto-sign a French form', async ({ page }) => {
 });
 
 test('scanner straightens a document photo', async ({ page }) => {
-  await page.click('#bScan2');
+  await page.click('#empty [data-task=scan]');
   await page.setInputFiles('[data-pickfile]', fx('scan.jpg'));
   await expect(page.locator('[data-view=edit]')).toBeVisible();
   await page.click('[data-use]');
@@ -84,7 +84,7 @@ test('language choice is remembered', async ({ page }) => {
   await setLang(page, 'fr');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.locator('#empty h2')).toHaveText('Déposez des PDF ou des images ici');
+  await expect(page.locator('#empty h2')).toHaveText('Que voulez-vous faire ?');
 });
 
 test('history restores the last session', async ({ page }) => {

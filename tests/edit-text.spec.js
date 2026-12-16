@@ -91,4 +91,21 @@ print(min(cols), max(cols), min(rows), max(rows))`]).toString().trim().split(' '
   expect(after[1]).toBeLessThan(before[1] - 50);
   expect(Math.abs(after[2] - before[2])).toBeLessThanOrEqual(2);
   expect(Math.abs(after[3] - before[3])).toBeLessThanOrEqual(2);
+  // mặc định "xoá hẳn chữ cũ": chữ cũ không còn trong file
+  expect(execFileSync('pdftotext', ['-f', '1', '-l', '1', join(d, 'o.pdf'), '-']).toString()).not.toContain('LOCATION');
+});
+
+test('without "remove for good", the old text stays in the file (only covered)', async ({ page }) => {
+  let ok = true; try { execFileSync('pdftotext', ['-v'], { stdio: 'ignore' }); } catch { ok = false; }
+  test.skip(!ok, 'cần pdftotext');
+  await openEditor(page, 'bail.pdf');
+  await page.locator('[data-erase]').uncheck();
+  await clickOnPaper(page, .19, .079);
+  await ta(page).fill('CONTRAT DE BAIL'); await page.keyboard.press('Enter');
+  await page.click('[data-ok]');
+  const out = await download(page, () => page.click('[data-act=save]'));
+  const d = mkdtempSync(join(tmpdir(), 'edit2-')); writeFileSync(join(d, 'o.pdf'), out.bytes);
+  const txt = execFileSync('pdftotext', ['-f', '1', '-l', '1', join(d, 'o.pdf'), '-']).toString();
+  expect(txt).toContain('LOCATION');                                  // chữ cũ vẫn trích được
+  expect(txt).toContain('Article');                                   // trang vẫn là chữ thật (không thành ảnh)
 });

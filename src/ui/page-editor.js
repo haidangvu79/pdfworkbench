@@ -95,6 +95,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
           <p class="hint">${t('ed.editHint')}</p>
           <p class="font-info" data-fontinfo hidden></p>
           ${canUseLocalFonts() ? `<button data-localfonts hidden>🖥 ${t('ed.localFonts')}</button>` : ''}
+          <label class="chk"><input type="checkbox" data-erase${getSetting('ed.erase', true) ? ' checked' : ''}><span>${t('ed.erase')}</span></label>
         </div>
         <div data-panel="draw">
           <div class="swatches">${colorChips('ic', st.inkColor)}</div>
@@ -411,7 +412,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     showFontInfo(font);
     begin();
     const pad = run.size * .08 * ratio.get(pid); // lề che thêm theo chiều ngang
-    const cover = { type: 'rect', mode: 'white', fill: bg, cx: (run.x0 + run.x1) / 2, cy: (run.top + run.bottom) / 2, w: run.x1 - run.x0 + pad * 2, h: run.bottom - run.top, opacity: 1 };
+    const cover = { type: 'rect', mode: 'white', fill: bg, cx: (run.x0 + run.x1) / 2, cy: (run.top + run.bottom) / 2, w: run.x1 - run.x0 + pad * 2, h: run.bottom - run.top, opacity: 1,
+      edit: true, erase: !!getSetting('ed.erase', true) }; // erase: khi lưu, trang này thành ảnh -> chữ cũ bị xoá thật
     works.get(pid).push(cover); cur = null; redraw(pid);
     const paper = paperOf(pid), r = paper.getBoundingClientRect(), fs = run.size * r.height;
     const ta = document.createElement('textarea');
@@ -462,6 +464,11 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     });
   });
   view.addEventListener('pointerleave', hideHover);
+  // bật / tắt "xoá hẳn chữ cũ": áp dụng cho mọi chỗ đã sửa chữ trong lần mở này
+  $('[data-erase]').onchange = e => {
+    setSetting('ed.erase', e.target.checked);
+    change(() => { for (const [pid, w] of works) { let hit = false; for (const o of w) if (o.edit) { o.erase = e.target.checked; hit = true; } if (hit) redraw(pid); } });
+  };
   $('[data-localfonts]')?.addEventListener('click', async () => {
     if (!(await allowLocalFonts())) { toast(t('ed.localFontsNo')); return; }
     toast(t('ed.localFontsOk'));
