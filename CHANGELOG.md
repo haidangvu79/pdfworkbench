@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.21.0] - 2026-12-16
+Hướng người dùng, đợt 2 (bản web trước).
+### Changed
+- **Chữ gõ thêm được lưu thành chữ thật** thay vì ảnh: ô chữ (sans / serif), số trang, watermark, và chữ đã sửa khi app dùng font thay thế cùng khổ (Arimo / Tinos / Cousine). Dùng font chuẩn của PDF (Helvetica / Times / Courier, không cần nhúng): in nét ở mọi cỡ, tìm và chọn / sao chép được, file nhẹ hơn. Vị trí, cỡ, màu, độ nghiêng, độ mờ giữ đúng như bản xem trước (font hiển thị Arimo / Tinos cùng độ rộng chữ với Helvetica / Times).
+- Chữ có ký tự ngoài bảng mã chuẩn (tiếng Việt có dấu, chữ viết tay, con dấu, font lấy từ file PDF hay từ máy) vẫn lưu dạng ảnh như trước. Tiếng Pháp (é, à, ç, œ, €…) là chữ thật.
+
 ## [0.20.0] - 2026-12-16
 Hướng người dùng (mục tiêu 8/10), đợt 1.
 ### Added

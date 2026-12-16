@@ -5,11 +5,17 @@ import { ensureFonts } from './lazyfonts.js';
 import { update } from './store.js';
 import { dataURLToBytes } from './util.js';
 
+// sans / serif dùng Arimo / Tinos (cùng độ rộng chữ với Helvetica / Times): khi lưu PDF, chữ tiếng Pháp / Anh được
+// ghi thành CHỮ THẬT bằng font chuẩn của PDF (Helvetica / Times-Roman) — nét khi in, tìm / chọn được, file nhẹ —
+// mà vẫn đúng vị trí như ảnh xem trước. Chữ có ký tự ngoài bảng mã chuẩn (vd. tiếng Việt) vẫn lưu dạng ảnh.
 export const FONTS = {
   hand: '"Dancing Script", "Segoe Script", "Brush Script MT", cursive',
-  sans: 'Helvetica, Arial, "Noto Sans", sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
+  sans: 'Arimo, Helvetica, Arial, "Noto Sans", sans-serif',
+  serif: 'Tinos, "Times New Roman", Times, serif',
 };
+const STD = { sans: 'Helvetica', serif: 'Times' };
+/** font chuẩn PDF ứng với họ font CSS (chỉ các font cùng độ rộng chữ) */
+const stdOf = family => /^\s*"?Arimo/.test(family) ? 'Helvetica' : /^\s*"?Tinos/.test(family) ? 'Times' : /^\s*"?Cousine/.test(family) ? 'Courier' : null;
 let seq = 0;
 
 /**
@@ -20,7 +26,7 @@ let seq = 0;
  */
 export async function makeTextImage(text, o = {}) {
   if (o.family) { ensureFonts('pdf', 'hand'); return makeFittedText(text, o); }
-  if (o.font === 'hand') ensureFonts('hand');
+  if (o.font === 'hand') ensureFonts('hand'); else ensureFonts('pdf');
   const px = o.stamp ? 90 : 110, family = FONTS[o.font || 'sans'], weight = o.bold || o.stamp ? '700 ' : '';
   const font = `${weight}${px}px ${family}`;
   try { await document.fonts.load(font, text); } catch { /* font dự phòng */ }
@@ -28,17 +34,22 @@ export async function makeTextImage(text, o = {}) {
   g.font = font;
   const lh = px * 1.25, padX = o.stamp ? px * .55 : px * .25, padY = o.stamp ? px * .45 : px * .18;
   const tw = Math.max(1, ...lines.map(l => g.measureText(l).width));
+  // đường chân chữ: căn hộp chữ (ascent + descent) vào giữa mỗi dòng — biết chính xác để ghi chữ thật vào PDF
+  const m = g.measureText('Hg'), A = m.fontBoundingBoxAscent || px * .9, D = m.fontBoundingBoxDescent || px * .22;
+  const base0 = padY + lh / 2 + (A - D) / 2;
   c.width = Math.ceil(tw + padX * 2); c.height = Math.ceil(lines.length * lh + padY * 2);
-  g.font = font; g.fillStyle = g.strokeStyle = o.color || '#18181c'; g.textBaseline = 'middle';
+  g.font = font; g.fillStyle = g.strokeStyle = o.color || '#18181c'; g.textBaseline = 'alphabetic';
   g.textAlign = o.stamp ? 'center' : 'left';
-  lines.forEach((l, i) => g.fillText(l, o.stamp ? c.width / 2 : padX, padY + lh * (i + .5)));
+  lines.forEach((l, i) => g.fillText(l, o.stamp ? c.width / 2 : padX, base0 + lh * i));
   if (o.stamp) { // khung đôi bo góc như con dấu
     const r = px * .25, lw = px * .09;
     g.lineWidth = lw; roundRect(g, lw, lw, c.width - lw * 2, c.height - lw * 2, r); g.stroke();
     g.lineWidth = lw * .45; roundRect(g, lw * 3, lw * 3, c.width - lw * 6, c.height - lw * 6, r * .7); g.stroke();
   }
   const url = c.toDataURL('image/png'), id = 't' + (++seq) + Math.random().toString(36).slice(2, 5);
-  update(s => { s.signatures.set(id, { id, kind: o.kind || 'text', text, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height, params: { color: o.color } }); });
+  const std = !o.stamp && STD[o.font || 'sans'];
+  const vec = std && { std, bold: !!o.bold, italic: false, em: px / c.height, base: base0 / c.height, lh: lh / c.height, left: padX / c.width, color: o.color || '#18181c' };
+  update(s => { s.signatures.set(id, { id, kind: o.kind || 'text', text, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height, params: { color: o.color }, vec }); });
   return id;
 }
 
@@ -57,8 +68,11 @@ async function makeFittedText(text, o) {
   g.font = font; g.fillStyle = o.color || '#18181c'; g.textBaseline = 'alphabetic';
   lines.forEach((l, i) => g.fillText(l, padX, padT + asc + i * lh));
   const url = c.toDataURL('image/png'), id = 't' + (++seq) + Math.random().toString(36).slice(2, 5);
+  // font thay thế cùng độ rộng chữ với font chuẩn PDF (Arimo / Tinos / Cousine): ghi được thành chữ thật khi lưu
+  const std = stdOf(o.family);
+  const vec = std && { std, bold: (o.weight || 400) >= 600, italic: o.style === 'italic', em: px / c.height, base: (padT + asc) / c.height, lh: lh / c.height, left: padX / c.width, color: o.color || '#18181c' };
   update(s => { s.signatures.set(id, { id, kind: 'text', text, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height,
-    fit: { em: px / c.height, base: (padT + asc) / c.height, left: padX / c.width }, params: { color: o.color } }); });
+    fit: { em: px / c.height, base: (padT + asc) / c.height, left: padX / c.width }, params: { color: o.color }, vec }); });
   return id;
 }
 

@@ -68,10 +68,16 @@ test('page numbers and watermark', async ({ page }) => {
   await page.fill('#pagenum [data-opt=wmtext]', 'CONFIDENTIEL');
   await page.click('#pagenum [data-action=watermark]');
   let out = await download(page, () => page.click('[data-act=save]'));
-  for (const i of [0, 1, 2]) expect(await imagesOnPage(out.bytes, i)).toBe(2);   // số trang + watermark
+  // số trang + watermark giờ là chữ thật (font chuẩn PDF), không còn là ảnh
+  for (const i of [0, 1, 2]) {
+    expect(await imagesOnPage(out.bytes, i)).toBe(0);
+    const t = await pageText(out.bytes, i);
+    expect(t).toContain('CONFIDENTIEL'); expect(t).toContain(String(i + 1));
+  }
   await page.click('#pagenum [data-action=clearNum]');
   out = await download(page, () => page.click('[data-act=save]'));
-  expect(await imagesOnPage(out.bytes, 0)).toBe(1);
+  expect(await pageText(out.bytes, 0)).toContain('CONFIDENTIEL');
+  expect(await pageText(out.bytes, 0)).not.toMatch(/\b1\s*\/\s*3\b/);
 });
 
 test('annotations survive a reload via session history', async ({ page }) => {

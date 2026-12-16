@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openApp, fx, imagesOnPage } from './helpers.js';
+import { openApp, fx, imagesOnPage, pageText } from './helpers.js';
 import { mkdtemp, writeFile, readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -34,6 +34,7 @@ test('batch recipe: remove blanks, number, watermark several files', async ({ pa
   const stack = await readFile(join(dir, 'stack_ok.pdf')), a = await readFile(join(dir, 'a_ok.pdf'));
   expect((await PDFDocument.load(stack)).getPageCount()).toBe(4);   // 6 trang - 2 trang trắng
   expect((await PDFDocument.load(a)).getPageCount()).toBe(3);
-  expect(await imagesOnPage(stack, 0)).toBe(2);                      // số trang + watermark
+  expect(await imagesOnPage(stack, 0)).toBe(0);                      // số trang + watermark: chữ thật, không phải ảnh
+  expect(await pageText(stack, 0)).toContain('COPIE');
   await expect(page.locator('.pg')).toHaveCount(0);                  // bàn không bị đụng tới
 });

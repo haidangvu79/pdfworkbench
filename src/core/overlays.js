@@ -4,7 +4,7 @@
 //   sig có thể có blend: 'normal' (chữ sửa lại: giữ đúng màu, không nhân với nền)
 //   w: bề rộng / bề rộng trang; h (rect): chiều cao / chiều cao trang
 // Trang có ô 'redact' được chuyển thành ảnh khi xuất (xem output.js) để chữ bên dưới bị xoá thật.
-import { degrees, BlendMode, rgb } from 'pdf-lib';
+import { degrees, BlendMode, rgb, StandardFonts } from 'pdf-lib';
 import { store } from './store.js';
 import { loadImg } from './util.js';
 import { contentFrame } from './kinds.js';
@@ -74,6 +74,7 @@ export async function drawOverlaysPdf(out, page, ov, cache) {
       continue;
     }
     const s = store.signatures.get(o.sig); if (!s) continue;
+    if (s.vec && await drawVectorText(out, page, o, s, { R, W, H, Dw, Dh, box, cache })) continue;
     const key = 'sig:' + o.sig;
     if (!cache.has(key)) cache.set(key, await out.embedPng(s.bytes));
     const w = o.w * Dw, h = w / s.aspect;
@@ -83,6 +84,33 @@ export async function drawOverlaysPdf(out, page, ov, cache) {
       rotate: degrees(R - a), opacity: o.opacity ?? .95, blendMode: o.blend === 'normal' ? BlendMode.Normal : BlendMode.Multiply,
     });
   }
+}
+
+// Chữ thật (font chuẩn PDF, không cần nhúng): đúng vị trí, cỡ, màu, góc nghiêng như ảnh xem trước.
+// Trả về false nếu chữ có ký tự font chuẩn không ghi được (vd. tiếng Việt) -> dùng ảnh như cũ.
+const STD_NAME = {
+  Helvetica: ['Helvetica', 'HelveticaBold', 'HelveticaOblique', 'HelveticaBoldOblique'],
+  Times: ['TimesRoman', 'TimesRomanBold', 'TimesRomanItalic', 'TimesRomanBoldItalic'],
+  Courier: ['Courier', 'CourierBold', 'CourierOblique', 'CourierBoldOblique'],
+};
+async function drawVectorText(out, page, o, s, { R, W, H, Dw, Dh, box, cache }) {
+  const v = s.vec, name = STD_NAME[v.std]?.[(v.bold ? 1 : 0) + (v.italic ? 2 : 0)];
+  if (!name) return false;
+  const key = 'std:' + name;
+  if (!cache.has(key)) cache.set(key, await out.embedFont(StandardFonts[name]));
+  const font = cache.get(key), lines = String(s.text).split('\n');
+  try { lines.forEach(l => font.encodeText(l)); } catch { return false; }
+  const a = o.angle || 0, rad = a * Math.PI / 180, w = o.w * Dw, h = w / s.aspect, size = h * v.em;
+  const cx = o.cx * Dw, cy = o.cy * Dh, color = rgb(...hexRgb(/^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#18181c'));
+  lines.forEach((l, i) => {
+    if (!l) return;
+    // điểm đầu đường chân chữ trong khung ảnh (gốc trên-trái, y xuống) -> quanh tâm -> nghiêng -> toạ độ PDF
+    const lx = v.left * w - w / 2, ly = (v.base + i * v.lh) * h - h / 2;
+    const dx = cx + lx * Math.cos(rad) - ly * Math.sin(rad), dy = cy + lx * Math.sin(rad) + ly * Math.cos(rad);
+    const [ux, uy] = toUser(dx, dy, R, W, H);
+    page.drawText(l, { x: box.x + ux, y: box.y + uy, size, font, color, rotate: degrees(R - a), opacity: o.opacity ?? 1 });
+  });
+  return true;
 }
 
 export async function drawOverlaysCanvas(c, ov) {
