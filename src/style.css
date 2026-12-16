@@ -603,3 +603,15 @@ body.viewing #busy{z-index:35}body.viewing #toast{z-index:36}
   .vw-bar .vw-btn{min-width:32px;padding:0 5px}
   .vw-nav input{width:38px}
 }
+/* chữ gõ trong trình xem */
+.vw-t{font:700 17px/1 Georgia,serif}
+.vw-txt{position:absolute;pointer-events:auto;cursor:move;user-select:none;-webkit-user-drag:none;touch-action:none;height:auto;max-width:none}
+.viewer[data-tool=text] .pdfViewer .page{cursor:text}
+.vw-tedit{position:absolute;z-index:31}
+.vw-tedit textarea{display:block;min-width:120px;padding:0 2px;margin:0;border:1.5px dashed #1c3f94;border-radius:3px;background:rgba(255,255,255,.85);outline:none;resize:none;overflow:hidden;white-space:pre;box-sizing:content-box}
+.vw-tbar{position:absolute;bottom:100%;left:0;margin-bottom:6px;display:flex;gap:2px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap}
+.vw-tbar button{min-width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:inherit;font:700 14px/1 Georgia,serif;cursor:pointer;display:grid;place-items:center}
+.vw-tbar [data-size=s]{font-size:11px}.vw-tbar [data-size=l]{font-size:18px}
+.vw-tbar button.on{background:var(--desk);outline:1.5px solid #1c3f94}
+.vw-tbar .sw{min-width:24px;width:24px;height:24px;margin:3px;border-radius:50%}
+.vw-tbar svg{width:16px;height:16px}

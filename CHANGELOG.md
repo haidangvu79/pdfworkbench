@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.3] - 2026-12-16
+### Added
+- **Chữ trong trình xem** (nút T / phím T): bấm vào trang rồi gõ — chữ hiện thẳng trên trang, 3 cỡ (nhỏ / vừa / lớn), 3 màu (đen / xanh / đỏ); bấm vào chữ để sửa / xoá, kéo để dời. Lưu ra là chữ thật trong PDF (có dấu tiếng Việt). Cũng sửa được trong trình sửa trang.
+### Fixed
+- **Ảnh thu nhỏ ở cột trái trình xem có thể trắng mãi**: bàn trang (bị ẩn sau trình xem) huỷ các thumbnail đang chờ mà trình xem cũng đang chờ. Nay đếm số nơi chờ mỗi thumbnail; thêm dự phòng: sau 2,5 s chưa có thì trình xem tự vẽ từ tài liệu đang xem; 1 trang vẽ quá 20 s không còn chặn cả hàng đợi.
+
 ## [1.0.0-beta.2] - 2026-12-16
 Theo góp ý của người test.
 ### Added

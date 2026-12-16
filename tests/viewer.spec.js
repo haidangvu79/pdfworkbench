@@ -118,3 +118,34 @@ test('closing the viewer does not break the PDF engine (reopen at once, open ano
   await expect(page.locator('.pg .th img').last()).toBeVisible();
   await expect(page.locator('#toast')).not.toContainText('Cannot');
 });
+
+test('sidebar thumbnails all get drawn, also for a heavy file (desk hidden behind the viewer)', async ({ page }) => {
+  const { PDFDocument } = await import('pdf-lib');
+  const { readFileSync } = await import('node:fs');
+  const { fx } = await import('./helpers.js');
+  const doc = await PDFDocument.create(), jpg = await doc.embedJpg(readFileSync(fx('scan.jpg')));
+  for (let i = 0; i < 14; i++) { const p = doc.addPage([595, 842]); p.drawImage(jpg, { x: 20, y: 20, width: 555, height: 800 }); p.drawText('Page ' + (i + 1), { x: 40, y: 40, size: 30 }); }
+  const buffer = Buffer.from(await doc.save());
+  await openApp(page, { viewer: true });
+  await page.setInputFiles('#fileIn', { name: 'lourd.pdf', mimeType: 'application/pdf', buffer });
+  await expect(vw(page)).toBeVisible();
+  await expect(page.locator('.vw-side')).toBeVisible();
+  const ths = page.locator('.vw-th');
+  await expect(ths).toHaveCount(14);
+  // sửa trong lúc thumbnail còn đang vẽ (thêm ghi chú) -> bàn trang (ẩn) vẽ lại
+  await page.locator('.viewer .vw-container').focus(); await page.keyboard.press('n');
+  const pb = await page.locator('.viewer .page').first().boundingBox();
+  await page.mouse.click(pb.x + 100, pb.y + 100);
+  await page.locator('.vw-pop textarea').fill('x'); await page.keyboard.press('Control+Enter');
+  for (let i = 0; i < 14; i += 3) { await ths.nth(i).scrollIntoViewIfNeeded(); await page.waitForTimeout(150); }
+  await ths.nth(13).scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.vw-th canvas')].filter(c => c.width > 1).length), { timeout: 30000 }).toBe(14);
+});
+
+test('sidebar thumbnails still appear when the shared thumbnail queue does not answer', async ({ page }) => {
+  await openApp(page, { viewer: true });
+  await page.evaluate(() => { globalThis.__pdfwNoThumbs = true; });
+  await addFiles(page, 'stack.pdf');
+  await expect(page.locator('.vw-side')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.vw-th canvas')].filter(c => c.width > 1).length), { timeout: 15000 }).toBe(6);
+});

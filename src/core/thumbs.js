@@ -17,6 +17,9 @@ export const thumbSize = () => size;
 const MAX = matchMedia('(pointer: coarse)').matches ? 250 : 2000;
 const cache = new Map(); // "src:idx" -> dataURL | 'pending'
 const queue = [];
+// số nơi đang chờ mỗi thumbnail (bàn trang, cột bên của trình xem…): chỉ bỏ khỏi hàng đợi khi không còn ai chờ.
+// (trước đây: mở trình xem làm bàn trang ẩn -> bàn trang huỷ các thumbnail đang chờ -> cột bên trình xem trắng)
+const wants = new Map();
 const listeners = new Set();
 let running = 0;
 
@@ -56,28 +59,37 @@ function measure(key, url) {
 }
 
 export function requestThumb(key) {
+  if (globalThis.__pdfwNoThumbs) return; // (cho test: giả lập bộ thumbnail bị kẹt)
+  if (cache.get(key) === 'pending') { wants.set(key, (wants.get(key) || 1) + 1); return; }
   if (cache.has(key)) return;
   const { s, idx, sz } = parse(key); if (!s) return;
   const r = kinds[s.kind].thumb(s, idx, sz);
   if (typeof r === 'string') { remember(key, r); measure(key, r); listeners.forEach(fn => fn(key, r)); return; } // có sẵn, không cần hàng đợi
-  cache.set(key, 'pending');
+  cache.set(key, 'pending'); wants.set(key, 1);
   queue.push(key); pump();
 }
 
 /** Trang ra khỏi vùng nhìn trước khi tới lượt: bỏ khỏi hàng đợi (khi quay lại sẽ xin lại). */
 export function cancelThumb(key) {
   const i = queue.indexOf(key); if (i < 0) return;
-  queue.splice(i, 1); cache.delete(key);
+  const n = (wants.get(key) || 1) - 1;
+  if (n > 0) { wants.set(key, n); return; }  // còn nơi khác đang chờ
+  wants.delete(key); queue.splice(i, 1); cache.delete(key);
 }
 
 function pump() {
   while (running < 2 && queue.length) {
     const key = queue.shift(), { s, idx, sz } = parse(key);
+    wants.delete(key);
     if (!s) { cache.delete(key); continue; }
     running++;
+    // 1 trang vẽ mãi không xong (file lỗi…) không được chặn cả hàng đợi: quá 20 s thì nhả chỗ
+    let freed = false;
+    const free = () => { if (!freed) { freed = true; running--; pump(); } };
+    const guard = setTimeout(() => { if (cache.get(key) === 'pending') cache.delete(key); free(); }, 20000);
     Promise.resolve(kinds[s.kind].thumb(s, idx, sz))
       .then(url => { remember(key, url); measure(key, url); listeners.forEach(fn => fn(key, url)); })
       .catch(e => { console.error(e); cache.delete(key); })
-      .finally(() => { running--; pump(); });
+      .finally(() => { clearTimeout(guard); free(); });
   }
 }

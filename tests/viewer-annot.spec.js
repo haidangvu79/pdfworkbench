@@ -116,3 +116,37 @@ test('notes survive the page editor', async ({ page }) => {
   await page.click('[data-ok]');
   expect((await ovs(page))[0].filter(o => o.type === 'note')).toHaveLength(1);
 });
+
+test('text tool: type on the page (Vietnamese too), edit, move; saved as real text', async ({ page }) => {
+  await addFiles(page, 'bail.pdf');
+  await page.locator('.viewer .vw-container').focus();
+  await page.keyboard.press('t');
+  await expect(page.locator('.viewer [data-tool=text]')).toHaveAttribute('aria-pressed', 'true');
+  const pb = await page.locator('.viewer .page').first().boundingBox();
+  await page.mouse.click(pb.x + pb.width * .55, pb.y + pb.height * .08);
+  await page.locator('.vw-tedit textarea').fill('Lu et approuvé — Nguyễn Văn Ánh');
+  await page.click('.vw-tbar [data-color="#1c3f94"]');
+  await page.keyboard.press('Control+Enter');
+  await expect(page.locator('.viewer .vw-txt')).toHaveCount(1);
+  const tb = await page.locator('.viewer .vw-txt').boundingBox();
+  expect(Math.abs(tb.x - (pb.x + pb.width * .55))).toBeLessThan(pb.width * .03);   // bắt đầu đúng chỗ bấm
+  // bấm vào chữ -> sửa
+  await page.mouse.click(tb.x + tb.width / 2, tb.y + tb.height / 2);
+  await expect(page.locator('.vw-tedit textarea')).toHaveValue('Lu et approuvé — Nguyễn Văn Ánh');
+  await page.locator('.vw-tedit textarea').fill('Lu et approuvé — Nguyễn Văn Bình');
+  await page.click('.vw-tbar [data-size=l]');
+  await page.mouse.click(pb.x + pb.width * .5, pb.y + pb.height * .3);   // bấm ra ngoài = xong (bút chữ vẫn bật -> mở ô mới trống)
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.viewer .vw-txt')).toHaveCount(1);
+  await expect.poll(async () => (await page.locator('.viewer .vw-txt').boundingBox()).height).toBeGreaterThan(tb.height * 1.2); // cỡ lớn
+  const tb2 = await page.locator('.viewer .vw-txt').boundingBox();
+  // kéo sang chỗ khác
+  await page.mouse.move(tb2.x + 10, tb2.y + tb2.height / 2); await page.mouse.down();
+  await page.mouse.move(tb2.x + 10, tb2.y + tb2.height / 2 + 100, { steps: 6 }); await page.mouse.up();
+  const ov = (await ovs(page))[0].filter(o => o.type === 'sig' && o.vt);
+  expect(ov).toHaveLength(1);
+  expect(ov[0].cy).toBeGreaterThan(.1);
+  const out = await download(page, () => page.keyboard.press('Control+s'));
+  const f = join(d, 't.pdf'); writeFileSync(f, out.bytes);
+  expect(execFileSync('pdftotext', ['-f', '1', '-l', '1', f, '-']).toString()).toContain('Lu et approuvé — Nguyễn Văn Bình');
+});

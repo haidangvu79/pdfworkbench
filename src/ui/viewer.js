@@ -222,8 +222,22 @@ export async function openViewer({ page: startPage = 1 } = {}) {
     const p = deskPages[+en.target.dataset.th - 1]; if (!p) return;
     en.target.dataset.done = 1; io.unobserve(en.target);
     const key = thumbKey(p), url = getThumb(key);
-    if (url) paint(en.target, url); else { wanted.set(key, en.target); requestThumb(key); }
+    if (url) paint(en.target, url);
+    else {
+      wanted.set(key, en.target); requestThumb(key);
+      // dự phòng: bộ thumbnail chung chưa trả về (đang bận / bị huỷ) -> tự vẽ từ tài liệu đang xem
+      const btn = en.target;
+      setTimeout(() => { if (open?.doc === doc && wanted.get(key) === btn) { wanted.delete(key); cancelThumb(key); drawOwn(btn); } }, 2500);
+    }
   }), { root: thumbsEl, rootMargin: '400px 0px' });
+  async function drawOwn(btn) {
+    try {
+      const pg = await doc.getPage(+btn.dataset.th), v0 = pg.getViewport({ scale: 1 });
+      const vp = pg.getViewport({ scale: 240 / Math.max(v0.width, v0.height) });
+      const c = btn.querySelector('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height); c.style.aspectRatio = `${c.width}/${c.height}`;
+      await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    } catch { /* trình xem đã đóng */ }
+  }
   thumbsEl.querySelectorAll('[data-th]').forEach(b => io.observe(b));
   open.cleanup = () => { annot.cleanup(); document.removeEventListener('keydown', onKey, true); io.disconnect(); offThumb(onReady); for (const k of wanted.keys()) cancelThumb(k); wanted.clear(); };
   function markThumb(k, scroll) {

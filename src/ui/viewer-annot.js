@@ -2,6 +2,8 @@
 //   - Bôi đen chữ -> hiện nút nhanh [Tô sáng] [Ghi chú] [Sao chép]; bật bút tô (H) thì bôi là tô luôn;
 //     bút tô kéo trên chỗ không có chữ (bản scan có OCR, hình…) -> tô theo khung kéo.
 //   - Ghi chú (N): bấm vào trang để đặt; bấm vào biểu tượng để đọc / sửa / xoá; kéo để dời.
+//   - Chữ (T): bấm vào trang rồi gõ — chữ hiện thẳng trên trang (3 cỡ, 3 màu); bấm vào chữ để sửa, kéo để dời.
+//     Khi lưu là chữ thật trong PDF (font chuẩn / Arimo có dấu tiếng Việt), như chữ gõ ở trình sửa trang.
 //   - Bấm vào chỗ đã tô -> đổi màu / xoá.  Ctrl+Z / Ctrl+Y: hoàn tác / làm lại.
 // Lưu vào lớp phủ của trang (như trình sửa trang): chỗ tô được in vào PDF khi lưu, ghi chú thành chú thích
 // PDF thật (biểu tượng ghi chú, mở ra đọc được trong Acrobat, trình xem của trình duyệt…).
@@ -12,17 +14,22 @@ import { t } from '../core/i18n.js';
 import { esc } from '../core/util.js';
 import { toast } from './feedback.js';
 import { icon } from './icons.js';
+import { makeTextImage, FONTS } from '../core/textimg.js';
+import { getSetting, setSetting } from '../core/store.js';
 
 export const HL_COLORS = ['#ffe033', '#7be07b', '#ff8fc8', '#7cc4ff'];
 export const NOTE_COLOR = '#ffc83d';
 /** lớp phủ trình xem vẽ trực tiếp (không cần dựng lại PDF) */
-export const isLive = o => (o.type === 'rect' && o.mode === 'highlight') || o.type === 'note';
+export const isLive = o => (o.type === 'rect' && o.mode === 'highlight') || o.type === 'note' || (o.type === 'sig' && !!o.vt);
+const TEXT_SIZES = { s: .018, m: .026, l: .036 };   // chiều cao 1 dòng / chiều cao trang
+const TEXT_COLORS = ['#18181c', '#1c3f94', '#c8322b'];
 /** trang mà vị trí trên trình xem = vị trí lớp phủ (PDF, không cắt lề / đổi khổ) */
 export const liveOk = p => store.sources.get(p?.src)?.kind === 'pdf' && !hasCropFit(p);
 
 export function toolsHtml() {
   return `<div class="vw-tools" role="group">
     <button class="vw-btn" data-tool="highlight" aria-pressed="false" title="${t('vw.hl')} (H)">${icon('marker')}<i class="vw-swatch"></i></button>
+    <button class="vw-btn" data-tool="text" aria-pressed="false" title="${t('vw.text')} (T)"><b class="vw-t">T</b></button>
     <button class="vw-btn" data-tool="note" aria-pressed="false" title="${t('vw.note')} (N)">${icon('note')}</button>
   </div>`;
 }
@@ -31,7 +38,7 @@ export function toolsHtml() {
  * Gắn vào trình xem đang mở. ctx: { root, viewer, eventBus, container }. Trả về { cleanup, onKey(e) -> true nếu đã xử lý }.
  */
 export function mountAnnot({ root, eventBus, container }) {
-  let tool = null, color = HL_COLORS[0], chip = null, pop = null, drag = null;
+  let tool = null, color = HL_COLORS[0], chip = null, pop = null, drag = null, txt = null;
   const pages = () => store.pages;
   const pageDivs = () => [...root.querySelectorAll('.pdfViewer .page[data-page-number]')];
   const pageOfEl = el => el?.closest?.('.page[data-page-number]');
@@ -51,6 +58,10 @@ export function mountAnnot({ root, eventBus, container }) {
     L.innerHTML = (p.ov || []).map((o, k) => {
       if (o.type === 'rect' && o.mode === 'highlight')
         return `<div class="vw-hl" data-k="${k}" style="left:${(o.cx - o.w / 2) * 100}%;top:${(o.cy - o.h / 2) * 100}%;width:${o.w * 100}%;height:${o.h * 100}%;background:${esc(o.fill || HL_COLORS[0])};${o.angle ? `transform:rotate(${o.angle}deg)` : ''}"></div>`;
+      if (o.type === 'sig' && o.vt) {
+        const sg = store.signatures.get(o.sig); if (!sg) return '';
+        return `<img class="vw-txt" data-k="${k}" src="${sg.url}" alt="${esc(sg.text || '')}" draggable="false" style="left:${o.cx * 100}%;top:${o.cy * 100}%;width:${o.w * 100}%;transform:translate(-50%,-50%)${o.angle ? ` rotate(${o.angle}deg)` : ''};opacity:${o.opacity ?? 1}${txt?.i === i && txt.k === k ? ';visibility:hidden' : ''}">`;
+      }
       if (o.type === 'note')
         return `<button class="vw-note" data-k="${k}" style="left:${o.cx * 100}%;top:${o.cy * 100}%;--c:${esc(o.color || NOTE_COLOR)}" title="${esc(o.text || '')}" aria-label="${t('vw.note')}">${icon('note')}</button>`;
       return '';
@@ -191,12 +202,83 @@ export function mountAnnot({ root, eventBus, container }) {
     requestAnimationFrame(() => openPop(i, k, true));
   }
 
+  // ---------- chữ gõ trên trang ----------
+  // txt = { i, k (-1: mới), x, y (góc trên-trái, phần trang), size, color, el, ta }
+  function textStyle() { return { size: getSetting('vw.textSize', 'm'), color: getSetting('vw.textColor', TEXT_COLORS[0]) }; }
+  function placeText() {
+    if (!txt) return;
+    const div = pageDivs().find(d => idxOf(d) === txt.i); if (!div) return;
+    const b = boxOf(div), r = root.getBoundingClientRect(), lh = TEXT_SIZES[txt.size] * b.height;
+    Object.assign(txt.ta.style, { fontSize: lh * .78 + 'px', lineHeight: lh + 'px', color: txt.color });
+    txt.el.style.left = b.left - r.left + txt.x * b.width + 'px';
+    txt.el.style.top = b.top - r.top + txt.y * b.height - lh * .1 + 'px';
+  }
+  function openText(i, x, y, k) {
+    commitText(); closePop(); hideChip();
+    const p = pages()[i]; if (!liveOk(p)) { notHere(); return; }
+    const o = k >= 0 ? p.ov?.[k] : null, sg = o && store.signatures.get(o.sig);
+    const st = o?.vt ? { size: o.vt.size || 'm', color: sg?.style?.color || TEXT_COLORS[0] } : textStyle();
+    if (o) { // góc trên-trái của chữ đang có
+      const div = pageDivs().find(d => idxOf(d) === i), b = div && boxOf(div), hf = b ? (o.w * b.width / sg.aspect) / b.height : 0;
+      x = o.cx - o.w / 2; y = o.cy - hf / 2;
+    } else y -= TEXT_SIZES[st.size] / 2;
+    const el = document.createElement('div'); el.className = 'vw-tedit';
+    el.innerHTML = `<div class="vw-tbar">${Object.keys(TEXT_SIZES).map(z => `<button data-size="${z}" class="${z === st.size ? 'on' : ''}" title="${t('vw.tsize.' + z)}">${{ s: 'A', m: 'A', l: 'A' }[z]}</button>`).join('')}
+      ${TEXT_COLORS.map(c => `<button data-color="${c}" class="sw ${c === st.color ? 'on' : ''}" style="background:${c}" aria-label="${c}"></button>`).join('')}
+      ${o ? `<button data-del title="${t('vw.del')}">${icon('trash')}</button>` : ''}</div>
+      <textarea rows="${Math.max(1, (sg?.text || '').split('\n').length)}" spellcheck="false" placeholder="${t('vw.textPh')}"></textarea>`;
+    root.appendChild(el);
+    const ta = el.querySelector('textarea'); ta.value = sg?.text || ''; ta.style.fontFamily = FONTS.sans;
+    txt = { i, k, x: Math.max(0, x), y: Math.max(0, y), size: st.size, color: st.color, el, ta };
+    placeText(); drawAll();
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; ta.style.width = 'auto'; ta.style.width = Math.max(120, ta.scrollWidth + 8) + 'px'; };
+    ta.addEventListener('input', grow); grow();
+    el.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+    el.querySelector('.vw-tbar').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.size) { txt.size = b.dataset.size; setSetting('vw.textSize', txt.size); }
+      if (b.dataset.color) { txt.color = b.dataset.color; setSetting('vw.textColor', txt.color); }
+      if (b.dataset.del) { ta.value = ''; commitText(); return; }
+      el.querySelectorAll('[data-size]').forEach(x => x.classList.toggle('on', x.dataset.size === txt.size));
+      el.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x.dataset.color === txt.color));
+      placeText(); grow(); ta.focus();
+    });
+    ta.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); cancelText(); }
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commitText(); }
+    });
+    setTimeout(() => ta.focus(), 0);
+  }
+  function cancelText() { if (!txt) return; txt.el.remove(); txt = null; drawAll(); }
+  function commitText() {
+    if (!txt) return;
+    const { i, k, x, y, size, color, el, ta } = txt; txt = null; el.remove();
+    const text = ta.value.replace(/\s+$/, ''), p = pages()[i], o = k >= 0 ? p?.ov?.[k] : null, sg = o && store.signatures.get(o.sig);
+    if (!text) { if (o) change(i, ov => ov.splice(k, 1)); else drawAll(); return; }
+    if (o && sg?.text === text && o.vt?.size === size && sg?.style?.color === color) { drawAll(); return; }
+    const div = pageDivs().find(d => idxOf(d) === i), b = div ? boxOf(div) : { width: 1, height: 1.414 };
+    makeTextImage(text, { font: 'sans', color }).then(id => {
+      const n = store.signatures.get(id), lines = text.split('\n').length;
+      const hf = TEXT_SIZES[size] * lines, wf = Math.min(.98, hf * (b.height / b.width) * n.aspect);
+      const no = { type: 'sig', sig: id, cx: Math.min(1 - wf / 2, x + wf / 2), cy: y + hf / 2, w: wf, angle: 0, opacity: 1, blend: 'normal', vt: { size } };
+      change(i, ov => { if (o && ov[k] === o) ov[k] = no; else ov.push(no); });
+    });
+  }
+
   // ---------- con trỏ ----------
   const fracAt = (div, e) => { const b = boxOf(div); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]; };
   const onDown = e => {
     if (e.button !== 0) return;
     if (pop && !e.target.closest('.vw-pop')) closePop();
     if (e.target.closest('.vw-chip, .vw-pop')) return;
+    if (txt && !e.target.closest('.vw-tedit')) commitText();
+    if (e.target.closest('.vw-tedit')) return;
+    const timg = e.target.closest('.vw-txt'), tdiv = pageOfEl(e.target);
+    if (timg && tdiv) { // bấm / kéo chữ
+      e.preventDefault();
+      drag = { kind: 'text', div: tdiv, i: idxOf(tdiv), k: +timg.dataset.k, el: timg, x: e.clientX, y: e.clientY, moved: false };
+      return;
+    }
     const note = e.target.closest('.vw-note'), div = pageOfEl(e.target);
     if (note && div) { // bấm / kéo ghi chú
       e.preventDefault();
@@ -205,6 +287,7 @@ export function mountAnnot({ root, eventBus, container }) {
     }
     if (!div) { hideChip(); return; }
     if (tool === 'note') { e.preventDefault(); const [x, y] = fracAt(div, e); addNote(idxOf(div), x, y); return; }
+    if (tool === 'text') { e.preventDefault(); const [x, y] = fracAt(div, e); openText(idxOf(div), x, y, -1); return; }
     if (tool === 'highlight' && e.pointerType !== 'touch' && !e.target.closest('.textLayer span')) {
       // bút tô trên chỗ không có chữ: kéo khung
       e.preventDefault();
@@ -219,6 +302,14 @@ export function mountAnnot({ root, eventBus, container }) {
   };
   const onMove = e => {
     if (!drag) return;
+    if (drag.kind === 'text') {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+      if (!drag.moved) return;
+      const b = boxOf(drag.div), o = pages()[drag.i]?.ov?.[drag.k]; if (!o) return;
+      drag.to = [o.cx + (e.clientX - drag.x) / b.width, o.cy + (e.clientY - drag.y) / b.height];
+      drag.el.style.left = drag.to[0] * 100 + '%'; drag.el.style.top = drag.to[1] * 100 + '%';
+      return;
+    }
     if (drag.kind === 'note') {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
       if (!drag.moved) return;
@@ -233,6 +324,11 @@ export function mountAnnot({ root, eventBus, container }) {
   };
   const onUp = e => {
     const d = drag; drag = null;
+    if (d?.kind === 'text') {
+      if (d.moved && d.to) change(d.i, ov => { ov[d.k] = { ...ov[d.k], cx: Math.max(0, Math.min(1, d.to[0])), cy: Math.max(0, Math.min(1, d.to[1])) }; });
+      else openText(d.i, 0, 0, d.k);
+      return;
+    }
     if (d?.kind === 'note') {
       if (d.moved && d.to) change(d.i, ov => { ov[d.k] = { ...ov[d.k], cx: d.to[0], cy: d.to[1] }; });
       else openPop(d.i, d.k);
@@ -268,7 +364,8 @@ export function mountAnnot({ root, eventBus, container }) {
   let selT;
   const onSel = () => { clearTimeout(selT); selT = setTimeout(() => { if (!drag && matchMedia('(pointer: coarse)').matches) selectionChip(); }, 450); };
   document.addEventListener('selectionchange', onSel);
-  container.addEventListener('scroll', hideChip, { passive: true });
+  container.addEventListener('scroll', () => { hideChip(); placeText(); }, { passive: true });
+  eventBus.on('scalechanging', () => requestAnimationFrame(placeText));
 
   // ---------- nút công cụ ----------
   const setTool = tl => {
@@ -277,13 +374,14 @@ export function mountAnnot({ root, eventBus, container }) {
     root.dataset.tool = tool || '';
     hideChip();
     if (tool === 'note') toast(t('vw.noteHint'), 3500);
+    if (tool === 'text') toast(t('vw.textHint'), 3500);
     if (tool === 'highlight') toast(t('vw.hlHint'), 3500);
   };
   root.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
 
   return {
     cleanup() {
-      closePop(); hideChip(); unsub();
+      commitText(); closePop(); hideChip(); unsub();
       eventBus.off('pagerendered', onRendered); eventBus.off('pagesinit', drawAll);
       removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp);
       document.removeEventListener('selectionchange', onSel);
@@ -296,6 +394,7 @@ export function mountAnnot({ root, eventBus, container }) {
       if (mod || e.altKey) return false;
       if (k === 'h') { setTool('highlight'); return true; }
       if (k === 'n') { setTool('note'); return true; }
+      if (k === 't') { setTool('text'); return true; }
       if (e.key === 'Escape' && (chip || tool)) { hideChip(); if (tool) setTool(tool); return true; }
       return false;
     },
