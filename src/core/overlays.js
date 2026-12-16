@@ -46,11 +46,13 @@ export function rotatePage(p, d, ar = Math.SQRT1_2) {
 export const hasRedaction = p => !!p.ov?.some(o => o.type === 'rect' && (o.mode === 'redact' || o.erase));
 
 /** các ô che (che đen + xoá hẳn chữ cũ khi sửa) của trang, thành đa giác trong toạ độ PDF của `page` */
-export function redactPolys(page, ov) {
+export const redactPolys = (page, ov) => rectPolys(page, (ov || []).filter(o => o.type === 'rect' && (o.mode === 'redact' || o.erase)));
+/** các ô chữ nhật (lớp phủ) thành đa giác trong toạ độ PDF của `page` */
+export function rectPolys(page, rects) {
   const R = ((page.getRotation().angle % 360) + 360) % 360;
   const box = contentFrame.get(page)?.box || page.getCropBox(), W = box.width, H = box.height;
   const [Dw, Dh] = R % 180 ? [H, W] : [W, H];
-  return (ov || []).filter(o => o.type === 'rect' && (o.mode === 'redact' || o.erase)).map(o => {
+  return rects.map(o => {
     const rad = (o.angle || 0) * Math.PI / 180, w = o.w * Dw, h = o.h * Dh, cx = o.cx * Dw, cy = o.cy * Dh;
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => {
       const x = sx * w / 2, y = sy * h / 2;

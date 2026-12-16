@@ -5,7 +5,8 @@ import { kinds } from './kinds.js';
 import { zipStore } from './zip.js';
 import { safeName, dataURLToBytes } from './util.js';
 import { t } from './i18n.js';
-import { drawOverlaysPdf, drawOverlaysCanvas, hasRedaction, redactPolys } from './overlays.js';
+import { drawOverlaysPdf, drawOverlaysCanvas, hasRedaction, redactPolys, rectPolys } from './overlays.js';
+import { editInPlace, usedGlyphs } from './inplace.js';
 import { openPdf, pdfjsLib } from './pdfjs.js';
 import { redactPage, inside, mul, ap } from './redact.js';
 import { contentFrame } from './kinds.js';
@@ -29,8 +30,9 @@ export const layoutOptions = () => ({ size: getSetting('layout.size', 'a4'), mar
 
 export async function buildPdf(pages, opts = layoutOptions()) {
   const out = await PDFDocument.create(), cache = new Map(), jobs = [], rasterize = new Set();
-  lastRedaction = null; fallbackWhy = [];
-  for (const [i, p] of pages.entries()) {
+  lastRedaction = null; fallbackWhy = []; lastInplace = 0;
+  for (const [i, p0] of pages.entries()) {
+    let p = p0;
     await step('prog.build', i + 1, pages.length);
     const s = store.sources.get(p.src);
     const page = await kinds[s.kind].addToPdf(out, s, p.idx, cache, opts);
@@ -42,17 +44,21 @@ export async function buildPdf(pages, opts = layoutOptions()) {
       }
     }
     if (p.rot) page.setRotation(degrees((page.getRotation().angle + p.rot) % 360));
+    // chữ sửa lại: thử thay thẳng trong nội dung trang (đúng font / cỡ gốc); làm được thì bỏ ô che + ảnh chữ mới
+    if (p.ov?.some(o => o.inplace) && s.kind === 'pdf' && !s.encrypted && !hasCropFit(p) && cache.get(s) instanceof PDFDocument)
+      p = { ...p, ov: await inplaceJob(out, page, p.ov, cache.get(s)) };
     if (hasRedaction(p)) await redactJob(out, page, p, i, jobs, rasterize);
     if (p.ov?.length) await drawOverlaysPdf(out, page, p.ov, cache);
     if (hasCropFit(p)) await applyPdf(out, page, p, contentFrame.get(page)); // cắt lề / đổi khổ: sau cùng
   }
   out.setProducer('PDF Workbench (local)');
+  lastRedaction = { vector: 0, raster: 0, reasons: [], inplace: lastInplace };
   if (!jobs.length && !rasterize.size) return out.save();
   // trang đã che chỉ đúng vùng: kiểm tra lại; sai -> trả nội dung gốc, trang đó chuyển thành ảnh
   for (const j of await verifyRedactions(jobs)) { j.res.restore(); rasterize.add(j.i); }
   for (const j of jobs) if (!rasterize.has(j.i)) j.res.finalize();
   lastRedaction = { vector: jobs.length - jobs.filter(j => rasterize.has(j.i)).length, raster: rasterize.size,
-    reasons: jobs.filter(j => rasterize.has(j.i)).map(j => j.why).concat(fallbackWhy) };
+    reasons: jobs.filter(j => rasterize.has(j.i)).map(j => j.why).concat(fallbackWhy), inplace: lastInplace };
   // dựng lại file chỉ với những gì các trang còn dùng: nội dung gốc (chữ đã che) không còn nằm trong file
   return flattenPages(await out.save(), rasterize);
 }
@@ -73,6 +79,51 @@ async function redactJob(out, page, p, i, jobs, rasterize) {
   if (!res.ok) { jobs.pre.removePage(jobs.pre.getPageCount() - 1); rasterize.add(i); fallbackWhy.push(res.reason); return; }
   const [b] = await jobs.post.copyPages(out, [out.getPageCount() - 1]); jobs.post.addPage(b);
   jobs.push({ i, polys, res, k: jobs.length });
+}
+
+/** sửa tại chỗ + kiểm tra lại ngay; trả về danh sách lớp phủ còn phải vẽ */
+let lastInplace = 0;
+async function inplaceJob(out, page, ov, srcDoc) {
+  const edits = ov.filter(o => o.type === 'rect' && o.inplace && o.erase && o.eid && ov.some(x => x.type === 'sig' && x.eid === o.eid)), polys = rectPolys(page, edits);
+  if (!edits.length) return ov;
+  const pre = await PDFDocument.create(), [a] = await pre.copyPages(out, [out.getPageCount() - 1]); pre.addPage(a);
+  let r;
+  try { r = editInPlace(out, page, edits.map((e, k) => ({ poly: polys[k], old: e.inplace.old, text: e.inplace.text })), usedGlyphs(srcDoc)); }
+  catch { return ov; }
+  if (!r.done.size) return ov;
+  const post = await PDFDocument.create(), [b] = await post.copyPages(out, [out.getPageCount() - 1]); post.addPage(b);
+  const ok = [...r.done];
+  // vùng của chữ mới (có thể dài hơn dòng cũ): ô che + khung ảnh chữ mới của cùng chỗ sửa
+  const textPoly = e => {
+    const o = ov.find(x => x.type === 'sig' && x.eid === e.eid), sg = o && store.signatures.get(o.sig);
+    if (!sg) return null;
+    const R = ((page.getRotation().angle % 360) + 360) % 360, box = contentFrame.get(page)?.box || page.getCropBox();
+    const [Dw, Dh] = R % 180 ? [box.height, box.width] : [box.width, box.height];
+    return rectPolys(page, [{ cx: o.cx, cy: o.cy, w: o.w, h: o.w * Dw / sg.aspect / Dh, angle: o.angle }])[0];
+  };
+  const areas = ok.map(k => [polys[k], textPoly(edits[k])].filter(Boolean));
+  let good = false;
+  const A = await openPdf({ data: await pre.save() }), B = await openPdf({ data: await post.save() });
+  try {
+    const [pa, pb] = await Promise.all([A.getPage(1), B.getPage(1)]);
+    const [ta, tb] = await Promise.all([pa.getTextContent(), pb.getTextContent()]);
+    const strip = x => x.normalize('NFKC').replace(/\s+/g, '');
+    const textIn = (tc, pls) => strip(tc.items.filter(it => it.str && pls.some(pl => itemHits(it, pl))).map(it => it.str).join(''));
+    good = ok.every((k, j) => textIn(ta, [polys[k]]).includes(strip(edits[k].inplace.old)) && textIn(tb, areas[j]).includes(strip(edits[k].inplace.text)))
+      && await sameOutside(pa, pb, areas.flat(), []);
+  } catch { good = false; }
+  finally { await A.destroy(); await B.destroy(); }
+  if (!good || globalThis.__pdfwFailVerify) { r.restore(); return ov; }
+  lastInplace += ok.length;
+  const eids = new Set(ok.map(k => edits[k].eid));
+  return ov.filter(o => !(o.eid && eids.has(o.eid)));
+}
+/** mục chữ của pdf.js có chạm đa giác không */
+function itemHits(it, pl) {
+  const [a, b, , , e, f] = it.transform, n = Math.hypot(a, b) || 1, ux = a / n, uy = b / n, h = it.height || n;
+  const q = [[e, f], [e + ux * it.width, f + uy * it.width], [e + ux * it.width - uy * h, f + uy * it.width + ux * h], [e - uy * h, f + ux * h]];
+  const c = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2];
+  return inside(pl, c) || q.some(pt => inside(pl, pt)) || pl.some(pt => inside(q, pt));
 }
 
 const VERIFY_SCALE = 1.5;

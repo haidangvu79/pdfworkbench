@@ -97,7 +97,7 @@ print(min(cols), max(cols), min(rows), max(rows))`]).toString().trim().split(' '
   // chỉ chữ được thay bị xoá: phần còn lại của trang và chữ mới đều là chữ thật (trang không thành ảnh)
   expect(txt).toContain('Article 7');
   expect(txt).toContain('CONTRAT DE BAIL');
-  expect(await page.evaluate(() => window.__pdfwRedaction())).toMatchObject({ vector: 1, raster: 0 });
+  expect(await page.evaluate(() => window.__pdfwRedaction())).toMatchObject({ raster: 0, inplace: 1 }); // sửa tại chỗ, đúng font gốc
 });
 
 test('without "remove for good", the old text stays in the file (only covered)', async ({ page }) => {

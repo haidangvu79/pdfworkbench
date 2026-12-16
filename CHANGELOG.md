@@ -2,6 +2,12 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [0.24.0] - 2026-12-16
+### Added
+- **Sửa chữ tại chỗ** (`core/inplace.js`): đổi vài ký tự trong một dòng (vd. `12/04/1985` → `15/07/1985`) thì khi lưu, app thay thẳng mã ký tự trong nội dung PDF: **đúng font và cỡ chữ gốc** (cùng lệnh Tf), vẫn là chữ thật, phần còn lại của dòng không động tới, không thêm font / ảnh nào. Chỉ dùng ký tự mà font đó đã có trong file (đã xuất hiện ở đâu đó trong tài liệu) — chắc chắn font có hình chữ; font không nhúng (14 font chuẩn): mọi ký tự trong bảng mã. Đọc chữ qua ToUnicode / bảng mã; hỗ trợ font đơn giản và Type0 Identity-H (PDF in từ Chrome…).
+- Kiểm tra lại ngay bằng pdf.js (chữ cũ / mới đọc đúng, ngoài chỗ sửa trang giống hệt). Không làm được (ký tự chưa có trong font, sửa cả dấu cách cũ, chữ dài / ngắn hơn mà phía sau có chữ đặt vị trí riêng…) → cách cũ: che dòng cũ + chữ mới bằng font giống nhất.
+- Áp dụng khi "Xoá hẳn chữ cũ" đang bật (mặc định); tắt thì như trước (chỉ che).
+
 ## [0.23.0] - 2026-12-16
 ### Changed
 - **Che thông tin chỉ đúng vùng**: trang có ô che đen (hoặc chữ sửa với "Xoá hẳn chữ cũ") **không còn bị biến cả trang thành ảnh**. App sửa thẳng nội dung trang (`core/redact.js`): bỏ từng ký tự nằm dưới ô che (chữ còn lại giữ nguyên vị trí), bỏ hình vẽ nằm gọn trong ô che, xử lý cả nội dung lồng (form XObject), bỏ chú thích / link chạm ô che, ảnh thu nhỏ của trang, và ActualText / Alt của đoạn bị che. Khoảng trống để lại được gộp thành một số duy nhất, không để lộ độ rộng từng ký tự đã xoá. Phần còn lại của trang vẫn là chữ thật: nét, tìm / copy được, file nhẹ.

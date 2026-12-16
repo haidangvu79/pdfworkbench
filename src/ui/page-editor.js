@@ -445,7 +445,10 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       showFontInfo(font);
       const id = await makeTextImage(text, { family: font.css, weight: font.weight, style: font.style, color: ink, fontName: font.name, source: font.source });
       const n = store.signatures.get(id);
-      w.push({ type: 'sig', sig: id, ...fitBox(pid, n, run.size, run.left, run.base), angle: 0, opacity: 1, blend: 'normal' });
+      // eid + inplace: khi lưu, app thử thay thẳng các ký tự trong file (đúng font / cỡ gốc); được thì bỏ ô che và ảnh chữ này
+      const eid = 'e' + Math.random().toString(36).slice(2, 9);
+      edit.cover.eid = eid; edit.cover.inplace = { old: run.str, text };
+      w.push({ type: 'sig', sig: id, ...fitBox(pid, n, run.size, run.left, run.base), angle: 0, opacity: 1, blend: 'normal', eid });
       cur = { pid, i: w.length - 1 }; redraw(pid);
     });
   }

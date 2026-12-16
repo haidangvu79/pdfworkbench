@@ -12,12 +12,12 @@ import { PDFName, PDFArray, PDFDict, PDFNumber, PDFRawStream, PDFStream, decodeP
 import { Font, Encodings } from '@pdf-lib/standard-fonts';
 
 // ---------- hình học ----------
-const I = [1, 0, 0, 1, 0, 0];
+export const I = [1, 0, 0, 1, 0, 0];
 export const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
   a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
 export const ap = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
-const quad = (m, x0, y0, x1, y1) => [ap(m, x0, y0), ap(m, x1, y0), ap(m, x1, y1), ap(m, x0, y1)];
-function area(p) { let s = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, d] = p[(i + 1) % p.length]; s += a * d - b * c; } return Math.abs(s) / 2; }
+export const quad = (m, x0, y0, x1, y1) => [ap(m, x0, y0), ap(m, x1, y0), ap(m, x1, y1), ap(m, x0, y1)];
+export function area(p) { let s = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, d] = p[(i + 1) % p.length]; s += a * d - b * c; } return Math.abs(s) / 2; }
 /** cắt đa giác lồi `subj` theo đa giác lồi `clip` (Sutherland–Hodgman) */
 function clipPoly(subj, clip) {
   let out = subj;
@@ -128,8 +128,8 @@ export function parseOps(b) {
 }
 
 // ---------- ghi lại toán hạng ----------
-const num = n => { const v = Math.round(n * 1000) / 1000; return Object.is(v, -0) ? '0' : String(v); };
-const hex = u => '<' + Array.from(u, x => x.toString(16).padStart(2, '0')).join('') + '>';
+export const num = n => { const v = Math.round(n * 1000) / 1000; return Object.is(v, -0) ? '0' : String(v); };
+export const hex = u => '<' + Array.from(u, x => x.toString(16).padStart(2, '0')).join('') + '>';
 const nameOut = s => '/' + Array.from(s, ch => { const c = ch.charCodeAt(0); return c < 33 || c > 126 || '#()<>[]{}/%'.includes(ch) ? '#' + c.toString(16).padStart(2, '0') : ch; }).join('');
 function ser(o) {
   if (!o) return 'null';
@@ -162,7 +162,7 @@ function stdFontFor(base) {
   return null;
 }
 let winAnsiNames = null;
-function winAnsi() {
+export function winAnsi() {
   if (!winAnsiNames) {
     winAnsiNames = [];
     for (const cp of Encodings.WinAnsi.supportedCodePoints) { const { code, name } = Encodings.WinAnsi.encodeUnicodeCodePoint(cp); winAnsiNames[code] = name; }
@@ -173,7 +173,7 @@ const n = (d, k) => { const v = d?.lookup(PDFName.of(k)); return v instanceof PD
 const nm = (d, k) => { const v = d?.lookup(PDFName.of(k)); return v instanceof PDFName ? v.decodeText() : undefined; };
 
 /** { twoByte, width(code) -> em, ok } — ok=false: không đọc chắc chắn được font này */
-function fontInfo(dict) {
+export function fontInfo(dict) {
   const sub = nm(dict, 'Subtype');
   if (sub === 'Type0') {
     const enc = nm(dict, 'Encoding');
@@ -222,7 +222,7 @@ function fontInfo(dict) {
       if (x instanceof PDFNumber) code = x.asNumber(); else if (x instanceof PDFName) names[code++] = x.decodeText();
     }
   }
-  return { ok: true, twoByte: false, width: c => (F.getWidthOfGlyph(names[c] || '') ?? 0) / 1000, asc: .75, desc: -.2 };
+  return { ok: true, twoByte: false, std: true, names, width: c => (F.getWidthOfGlyph(names[c] || '') ?? 0) / 1000, asc: .75, desc: -.2 };
 }
 function vert(fd) {
   const a = n(fd, 'Ascent'), d = n(fd, 'Descent');
@@ -230,8 +230,8 @@ function vert(fd) {
 }
 
 // ---------- xử lý nội dung ----------
-const bytesOf = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
-function streamBytes(obj) {
+export const bytesOf = s => { const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255; return u; };
+export function streamBytes(obj) {
   if (obj instanceof PDFRawStream) return decodePDFRawStream(obj).decode();
   if (obj?.getUnencodedContents) return obj.getUnencodedContents();
   throw new Error('stream');
