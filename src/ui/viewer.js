@@ -19,6 +19,7 @@ import { saveAllPdf } from './save-all.js';
 import { icon } from './icons.js';
 import { thumbKey, getThumb, requestThumb, cancelThumb, onThumb, offThumb } from '../core/thumbs.js';
 import { modeSwitchHtml } from './toolbar.js';
+import { toolsHtml, mountAnnot, isLive, liveOk } from './viewer-annot.js';
 
 let open = null; // trình xem đang mở
 export const viewerOpen = () => !!open;
@@ -38,13 +39,15 @@ function pristineSource() {
   const pages = store.pages; if (!pages.length) return null;
   const id = pages[0].src, s = store.sources.get(id);
   if (!s || !['pdf', 'xfa'].includes(s.kind) || !s.js || s.js.numPages !== pages.length) return null;
-  const ok = pages.every((p, i) => p.src === id && p.idx === i && !((p.rot || 0) % 360) && !p.ov?.length && !p.crop && !p.fit);
+  const ok = pages.every((p, i) => p.src === id && p.idx === i && !((p.rot || 0) % 360) && !p.crop && !p.fit && !p.ov?.some(o => !(isLive(o) && liveOk(p))));
   return ok ? s : null;
 }
 
 // PDF dựng từ bàn trang lần trước: mở lại trình xem mà bàn trang chưa đổi gì thì dùng lại, khỏi dựng lại
 let built = null; // { key, bytes }
-const stateKey = () => JSON.stringify([store.pages.map(p => [p.src, p.idx, p.rot, p.ov, p.crop, p.fit]),
+// chỗ tô / ghi chú trên trang PDF: trình xem vẽ bằng HTML chồng lên (viewer-annot.js), không dựng vào PDF xem
+const viewPages = () => store.pages.map(p => liveOk(p) && p.ov?.some(isLive) ? { ...p, ov: p.ov.filter(o => !isLive(o)) } : p);
+const stateKey = () => JSON.stringify([viewPages().map(p => [p.src, p.idx, p.rot, p.ov, p.crop, p.fit]),
   [...store.sources].map(([id, s]) => [id, s.v || 0]), [...store.signatures.values()].map(g => g.v || 0), layoutOptions()]);
 
 export async function openViewer({ page: startPage = 1 } = {}) {
@@ -55,7 +58,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   if (src) { built = null; bytes = src.bytes.slice(); }
   else {
     const key = stateKey();
-    if (built?.key !== key) { built = null; const b = await run(t('vw.building'), () => buildPdf(store.pages)); if (b) built = { key, bytes: b }; }
+    if (built?.key !== key) { built = null; const b = await run(t('vw.building'), () => buildPdf(viewPages())); if (b) built = { key, bytes: b }; }
     bytes = built?.bytes.slice();
   }
   if (!bytes) return;
@@ -83,6 +86,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
         <select data-zsel aria-label="${t('vw.zoom')}">${zoomOpts}</select>
         <button class="vw-btn" data-zin title="${t('vw.zin')}">+</button>
       </div>
+      ${toolsHtml()}
       <div class="vw-actions">
         <button class="vw-btn" data-find title="${t('vw.find')} (Ctrl+F)">${icon('search')}</button>
         ${hasForm ? `<button class="vw-btn" data-form title="${t('act.form.t')}">${icon('form')}</button>` : ''}
@@ -120,6 +124,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   linkService.setViewer(viewer);
   viewer.setDocument(doc); linkService.setDocument(doc, null);
   open = { root, doc, viewer };
+  const annot = mountAnnot({ root, eventBus, container });
 
   const pgIn = $('[data-pg]'), zsel = $('[data-zsel]');
   eventBus.on('pagesinit', () => {
@@ -220,7 +225,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
     if (url) paint(en.target, url); else { wanted.set(key, en.target); requestThumb(key); }
   }), { root: thumbsEl, rootMargin: '400px 0px' });
   thumbsEl.querySelectorAll('[data-th]').forEach(b => io.observe(b));
-  open.cleanup = () => { document.removeEventListener('keydown', onKey, true); io.disconnect(); offThumb(onReady); for (const k of wanted.keys()) cancelThumb(k); wanted.clear(); };
+  open.cleanup = () => { annot.cleanup(); document.removeEventListener('keydown', onKey, true); io.disconnect(); offThumb(onReady); for (const k of wanted.keys()) cancelThumb(k); wanted.clear(); };
   function markThumb(k, scroll) {
     thumbsEl.querySelector('.vw-th.on')?.classList.remove('on');
     const b = thumbsEl.querySelector(`[data-th="${k}"]`); if (!b) return;
@@ -256,7 +261,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   eventBus.on('updatefindcontrolstate', e => { if (e.state === V.FindState.NOT_FOUND) showCount({ current: 0, total: 0 }); else if (e.matchesCount) showCount(e.matchesCount); });
 
   // ---------- in, tải về, chỉnh sửa, điền form ----------
-  $('[data-print]').onclick = () => printDoc(doc);
+  $('[data-print]').onclick = () => printCurrent(doc);
   $('[data-dl]').onclick = () => saveAllPdf();
   $('[data-mode=edit]').onclick = () => {
     const p = store.pages[viewer.currentPageNumber - 1];
@@ -272,12 +277,13 @@ export async function openViewer({ page: startPage = 1 } = {}) {
     if (document.querySelector('.sheet-back')) return; // có hộp thoại khác đang mở phía trên
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'f') { e.preventDefault(); openFind(); return; }
-    if (mod && k === 'p') { e.preventDefault(); printDoc(doc); return; }
+    if (mod && k === 'p') { e.preventDefault(); printCurrent(doc); return; }
     if (mod && k === 's') { e.preventDefault(); saveAllPdf(); return; }
     if (mod && (e.key === '+' || e.key === '=')) { e.preventDefault(); zoomTo(viewer.currentScale * 1.25); return; }
     if (mod && e.key === '-') { e.preventDefault(); zoomTo(viewer.currentScale / 1.25); return; }
     if (mod && e.key === '0') { e.preventDefault(); viewer.currentScaleValue = 'auto'; return; }
     if (e.target.matches?.('input, select, textarea')) return;
+    if (annot.onKey(e)) return;
     if (e.key === 'Home') { e.preventDefault(); go(1); }
     else if (e.key === 'End') { e.preventDefault(); go(n); }
     else if (e.key === 'Escape' && !fb.hidden) closeFind();
@@ -294,6 +300,14 @@ export function closeViewer() {
   root.remove();
   document.body.classList.remove('viewing'); delete document.body.dataset.modal;
   dispatchEvent(new Event('resize')); // bàn trang hiện lại: tính lại lưới, vẽ thumbnail đang thấy
+}
+
+// In: có chỗ tô / ghi chú vẽ bằng HTML -> in bản PDF đầy đủ (như khi lưu), không thì in tài liệu đang xem
+async function printCurrent(doc) {
+  if (!store.pages.some(p => liveOk(p) && p.ov?.some(isLive))) return printDoc(doc);
+  const bytes = await run(t('vw.building'), () => buildPdf(store.pages)); if (!bytes) return;
+  const full = await openPdf({ data: bytes });
+  try { await printDoc(full); } finally { full.destroy(); }
 }
 
 // In: vẽ từng trang thành ảnh (150 dpi) vào một vùng chỉ hiện khi in. Chạy được ở mọi trình duyệt, cả file://.

@@ -2,6 +2,19 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.2] - 2026-12-16
+Theo góp ý của người test.
+### Added
+- **Tô sáng + ghi chú ngay trong trình xem** (`ui/viewer-annot.js`):
+  - Bôi đen chữ → nút nhanh **Tô sáng / Ghi chú / Sao chép** (cả trên điện thoại: giữ để bôi đen).
+  - **Bút tô** (phím H, 4 màu): bôi là tô luôn; kéo khung trên chỗ không có chữ. Bấm vào chỗ đã tô → đổi màu / xoá.
+  - **Ghi chú** (phím N): bấm vào trang để đặt, bấm biểu tượng để đọc / sửa / xoá, kéo để dời. Khi lưu, ghi chú thành **chú thích PDF thật** (mở được trong Acrobat, trình đọc của trình duyệt, điện thoại…).
+  - Hiện ngay (vẽ chồng lên trang, không dựng lại PDF); Ctrl+Z / Ctrl+Y; in từ trình xem có cả phần tô. Dùng được trên trang PDF chưa cắt lề; trang khác: báo dùng Chỉnh sửa.
+- **Tự lưu ra file** (menu ⋯ → Tự lưu ra file…, `ui/autofile.js`): chọn 1 file PDF trên máy một lần, sau mỗi lần sửa (ngừng tay ~3 s) app ghi đè bản mới nhất vào file đó; nút trạng thái trên thanh trên cùng ("đã lưu 23:41"). Mở lại phiên từ Lịch sử → đề nghị tiếp tục tự lưu vào file cũ. Chỉ Chrome / Edge trên máy tính (trình duyệt khác báo rõ).
+### Changed
+- Tự lưu phiên trong Lịch sử nhanh hơn (0,7 s sau thay đổi cuối thay vì 1,2 s); xin trình duyệt giữ dữ liệu lâu dài (`navigator.storage.persist`).
+- Ghi chú có sẵn trong file PDF hiện thành ô màu trong trình xem (trước: biểu tượng hỏng). Thanh trình xem trên điện thoại gọn hơn.
+
 ## [1.0.0-beta.1] - 2026-12-16
 Bản thử nghiệm đầu tiên cho người dùng ngoài (bạn bè test). Nội dung giống 0.25.0, chỉ đổi số phiên bản.
 

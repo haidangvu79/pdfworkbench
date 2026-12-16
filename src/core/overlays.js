@@ -5,7 +5,7 @@
 //   w: bề rộng / bề rộng trang; h (rect): chiều cao / chiều cao trang
 // Ô 'redact' (và ô che có erase): khi xuất, chữ bên dưới bị xoá thật khỏi nội dung trang (core/redact.js);
 // không làm được an toàn thì cả trang được chuyển thành ảnh (output.js).
-import { degrees, BlendMode, rgb, StandardFonts } from 'pdf-lib';
+import { degrees, BlendMode, rgb, StandardFonts, PDFHexString, PDFString } from 'pdf-lib';
 import { store } from './store.js';
 import { loadImg } from './util.js';
 import { contentFrame } from './kinds.js';
@@ -31,6 +31,7 @@ export function rotatePage(p, d, ar = Math.SQRT1_2) {
   for (let k = 0; k < steps && ov?.length; k++) {
     ov = ov.map(o => {
       const n = { ...o, cx: 1 - o.cy, cy: o.cx };              // (x, y) -> (1 - y, x)
+      if (o.type === 'note') return n;                        // ghi chú: chỉ là 1 điểm
       if (o.type === 'rect') { n.w = o.h; n.h = o.w; }          // khung thẳng: đổi rộng / cao
       else { n.w = o.w * disp; n.angle = ((o.angle || 0) + 90) % 360; } // ảnh: giữ kích thước thật, xoay theo trang
       return n;
@@ -85,6 +86,7 @@ export async function drawOverlaysPdf(out, page, ov, cache) {
   const [Dw, Dh] = R % 180 ? [H, W] : [W, H];
   for (const o of ov) {
     const a = o.angle || 0;
+    if (o.type === 'note') { addNoteAnnot(out, page, o, toUser(o.cx * Dw, o.cy * Dh, R, W, H), box); continue; }
     if (o.type === 'rect') {
       const st = RECT_STYLE[o.mode] || RECT_STYLE.highlight, w = o.w * Dw, h = o.h * Dh;
       const [ux, uy] = toUser(...bottomLeft(o.cx * Dw, o.cy * Dh, w, h, a), R, W, H);
@@ -103,6 +105,20 @@ export async function drawOverlaysPdf(out, page, ov, cache) {
       rotate: degrees(R - a), opacity: o.opacity ?? .95, blendMode: o.blend === 'normal' ? BlendMode.Normal : BlendMode.Multiply,
     });
   }
+}
+
+/** Ghi chú -> chú thích PDF thật (biểu tượng ghi chú, mở ra đọc được ở mọi trình đọc PDF) */
+function addNoteAnnot(out, page, o, [ux, uy], box) {
+  if (!o.text?.trim()) return;
+  const S = 20, x = box.x + ux, y = box.y + uy;
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const ref = out.context.register(out.context.obj({
+    Type: 'Annot', Subtype: 'Text', Rect: [x, y - S, x + S, y], Name: 'Comment', Open: false,
+    Contents: PDFHexString.fromText(o.text.trim()), C: hexRgb(/^#[0-9a-f]{6}$/i.test(o.color) ? o.color : '#ffc83d'),
+    F: 4 | 8 | 16, // in được, không phóng to / xoay theo trang
+    M: PDFString.of(`D:${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`),
+  }));
+  page.node.addAnnot(ref);
 }
 
 // Chữ thật (font chuẩn PDF, không cần nhúng): đúng vị trí, cỡ, màu, góc nghiêng như ảnh xem trước.
@@ -142,7 +158,10 @@ export async function drawOverlaysCanvas(c, ov) {
   for (const o of ov) {
     g.save();
     g.translate(o.cx * W, o.cy * H); g.rotate((o.angle || 0) * Math.PI / 180);
-    if (o.type === 'rect') {
+    if (o.type === 'note') { // biểu tượng ghi chú nhỏ
+      const k = Math.max(8, Math.min(W, H) * .03); g.fillStyle = o.color || '#ffc83d'; g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = Math.max(1, k / 12);
+      g.beginPath(); g.roundRect?.(0, 0, k, k * .8, k * .15) ?? g.rect(0, 0, k, k * .8); g.fill(); g.stroke();
+    } else if (o.type === 'rect') {
       const st = RECT_STYLE[o.mode] || RECT_STYLE.highlight;
       g.globalAlpha = o.opacity ?? st.opacity; g.globalCompositeOperation = st.blend === 'multiply' ? 'multiply' : 'source-over';
       g.fillStyle = o.fill || st.css; g.fillRect(-o.w * W / 2, -o.h * H / 2, o.w * W, o.h * H);

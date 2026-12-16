@@ -11,6 +11,7 @@ import { saveAllPdf } from './save-all.js';
 import { openScanner } from './scanner.js';
 import { openHistory, startNewSession } from './history.js';
 import { saveSession } from '../core/history.js';
+import { toggleAutoFile } from './autofile.js';
 import { openPageEditor } from './page-editor.js';
 import { openViewer } from './viewer.js';
 import { openForm, currentXfaSource } from './xfa-form.js';
@@ -21,6 +22,7 @@ const lastSelectedIndex = () => store.pages.reduce((m, p, i) => store.sel.has(p.
 
 export const actions = [
   { id: 'scan', svg: 'camera', menu: true, label: 'act.scan', title: 'act.scan.t', enabled: () => true, run: openScanner },
+  { id: 'autofile', svg: 'save', menu: true, label: 'act.autofile', title: 'act.autofile.t', enabled: () => true, run: toggleAutoFile },
   { id: 'history', svg: 'history', menu: true, label: 'act.history', title: 'act.history.t', enabled: () => true, run: openHistory },
   { id: 'undo', svg: 'undo', label: 'act.undo', keys: ['ctrl+z'], enabled: canUndo, run: undo },
   { id: 'redo', svg: 'redo', label: 'act.redo', keys: ['ctrl+y', 'ctrl+shift+z'], enabled: canRedo, run: redo, sepAfter: true },

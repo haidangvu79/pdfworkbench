@@ -60,7 +60,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   // lớp phủ đang sửa của từng trang (bản sao) + bản gốc để biết trang nào đổi
   const works = new Map(), init = new Map();
   for (const p of pages) {
-    const w = (p.ov || []).map(o => ({ ...o }));
+    const w = (p.ov || []).filter(o => o.type !== 'note').map(o => ({ ...o })); // ghi chú: sửa trong trình xem, giữ nguyên ở đây
     if (p.crop) w.push({ type: 'rect', mode: 'crop', ...rotRect(p.crop, p.rot) });
     works.set(p.id, w); init.set(p.id, JSON.stringify(w));
   }
@@ -837,7 +837,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     if (touched.length || all.length) commit(s => {
       for (const q of s.pages) {
         const src = all.includes(q.id) ? pageId : touched.includes(q.id) ? q.id : null; if (!src) continue;
-        q.ov = ovOnly(src);
+        q.ov = [...ovOnly(src), ...(q.ov || []).filter(o => o.type === 'note')];
         if (src !== q.id) continue;
         const c = works.get(q.id).find(o => o.mode === 'crop'); // khung cắt (theo trang đang hiển thị) -> p.crop (theo trang chưa xoay)
         if (c && c.w > .02 && c.h > .02) q.crop = unrotRect({ cx: c.cx, cy: c.cy, w: c.w, h: c.h }, q.rot); else delete q.crop;

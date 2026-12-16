@@ -19,9 +19,11 @@ export async function mountHistory() {
   // nạp thư viện chữ ký đã nhớ (nếu người dùng bật)
   try { for (const item of await loadLibrary()) await restoreSignature(item); } catch (e) { console.warn(e); }
 
-  // tự lưu: chờ 1,2 s sau thay đổi cuối; rời trang / ẩn app thì lưu ngay
+  // xin trình duyệt giữ dữ liệu lâu dài (không tự xoá khi máy thiếu chỗ / lâu không mở)
+  if (getSetting('hist.on', true)) navigator.storage?.persist?.().catch(() => {});
+  // tự lưu: chờ 0,7 s sau thay đổi cuối; rời trang / ẩn app thì lưu ngay
   let timer;
-  const later = () => { clearTimeout(timer); timer = setTimeout(() => saveSession().catch(console.warn), 1200); };
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => saveSession().catch(console.warn), 700); };
   subscribe(later);
   const now = () => { clearTimeout(timer); saveSession().catch(() => {}); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') now(); });

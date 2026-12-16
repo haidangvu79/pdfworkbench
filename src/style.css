@@ -558,3 +558,48 @@ body.viewing #busy{z-index:35}body.viewing #toast{z-index:36}
   .ov .hdl{width:26px;height:26px;right:-13px;bottom:-13px}
   .ov .hdl::after{content:'';position:absolute;inset:-10px;border-radius:50%}
 }
+
+/* ---- trình xem: tô sáng + ghi chú ---- */
+.vw-tools{display:flex;gap:2px;margin-left:4px}
+.vw-tools .vw-btn{position:relative}
+.vw-swatch{position:absolute;left:8px;right:8px;bottom:5px;height:3px;border-radius:2px}
+.vw-ov{position:absolute;inset:0;pointer-events:none;z-index:4}
+.vw-hl{position:absolute;mix-blend-mode:multiply;opacity:.45;border-radius:1px}
+.vw-hl.drawing{opacity:.35;outline:1px dashed rgba(0,0,0,.4)}
+.vw-note{position:absolute;width:24px;height:24px;margin:0;padding:2px;border:1px solid rgba(0,0,0,.35);border-radius:5px;background:var(--c,#ffc83d);color:#3a2a00;pointer-events:auto;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);display:grid;place-items:center;touch-action:none}
+.vw-note svg{width:16px;height:16px}
+.viewer[data-tool=note] .pdfViewer .page{cursor:copy}
+.viewer[data-tool=highlight] .pdfViewer .page{cursor:crosshair}
+.viewer[data-tool=highlight] .pdfViewer .textLayer span{cursor:text}
+.vw-chip{position:absolute;z-index:30;display:flex;gap:2px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.vw-chip button{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.vw-chip button:hover{background:var(--desk)}
+.vw-chip button svg{width:17px;height:17px}
+.vw-chip .sw{width:28px;padding:0;border:1px solid rgba(0,0,0,.2)}
+.vw-pop{position:absolute;z-index:31;width:min(300px,calc(100vw - 24px));padding:8px;background:#fff8dc;border:1px solid #e6c65c;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2);color:#222}
+.vw-pop textarea{width:100%;box-sizing:border-box;border:1px solid #e6c65c;border-radius:6px;padding:6px;font:inherit;font-size:15px;background:#fffdf3;resize:vertical}
+.vw-pop .row{display:flex;align-items:center;gap:6px;margin-top:6px}
+.vw-pop .row .grow{flex:1}
+.vw-pop button{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 10px;border:1px solid #d8b84a;border-radius:7px;background:transparent;font:inherit;cursor:pointer;color:inherit}
+.vw-pop button.primary{background:#2b2b2b;color:#fff;border-color:#2b2b2b}
+.vw-pop button svg{width:15px;height:15px}
+/* ghi chú có sẵn trong file (pdf.js): không có ảnh biểu tượng -> ô màu */
+.annotationLayer .textAnnotation img{opacity:0}
+.annotationLayer .textAnnotation{background:#ffc83d;border:1px solid rgba(0,0,0,.35);border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+@media (max-width:700px){.vw-tools{margin-left:0}}
+
+/* ---- tự lưu ra file ---- */
+#autofile{display:inline-flex;align-items:center;gap:6px;height:32px;max-width:300px;padding:0 10px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+#autofile[hidden]{display:none}
+#autofile svg{width:15px;height:15px;flex:none}
+#autofile .af-name{overflow:hidden;text-overflow:ellipsis;max-width:150px;font-weight:600}
+#autofile .af-st{opacity:.75}
+#autofile.ok{border-color:#9bd3a8;background:#effaf1}
+#autofile.busy{border-color:#e6c65c;background:#fffbea}
+#autofile.err,#autofile.resume{border-color:#e7a19c;background:#fdf0ef}
+@media(max-width:1000px){#autofile .af-st{display:none}}
+@media(max-width:480px){
+  .vw-bar [data-prev],.vw-bar [data-next],.vw-bar [data-print]{display:none}
+  .vw-bar .vw-btn{min-width:32px;padding:0 5px}
+  .vw-nav input{width:38px}
+}

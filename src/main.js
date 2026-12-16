@@ -19,6 +19,7 @@ import { toast } from './ui/feedback.js';
 import { setupPwa } from './core/pwa.js';
 import { emit, store } from './core/store.js';
 import { mountHistory } from './ui/history.js';
+import { mountAutoFile } from './ui/autofile.js';
 
 // Chọn ngôn ngữ (nhớ trong cài đặt; mặc định tiếng Anh)
 const sel = document.getElementById('lang');
@@ -36,7 +37,9 @@ mountMobile();
 mountSaver();
 setupPwa({ onSharedFiles: addFiles, toast });
 emit();
+mountAutoFile(); // tự lưu ra file (Chrome / Edge máy tính)
 mountHistory(); // lịch sử phiên + thư viện chữ ký đã nhớ (chạy nền)
 
 // chẩn đoán (test, bảng điều khiển trình duyệt): số file / ảnh chữ đang giữ trong bộ nhớ
 window.__pdfwStats = () => ({ sources: store.sources.size, sigs: store.signatures.size });
+window.__pdfwStore = () => ({ pages: JSON.parse(JSON.stringify(store.pages)) }); // (cho test)
