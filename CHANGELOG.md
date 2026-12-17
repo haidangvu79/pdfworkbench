@@ -2,6 +2,18 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.5] - 2026-12-17
+Chuẩn bị cho nhiều người dùng hơn.
+### Added
+- **Hướng dẫn trực quan cho người mới** (`ui/guide.js`, `ui/guide-text.js`, 3 ngôn ngữ):
+  - **Tour nhanh:** làm tối màn hình, khoanh sáng từng nút thật kèm thẻ giải thích (Tiếp / Trước / Bỏ qua, phím ← → Esc). Tự chạy một lần ở màn hình bắt đầu, bàn trang (lần đầu có file) và trình xem (lần đầu mở).
+  - **Bảng Hướng dẫn** (menu ⋯ → Hướng dẫn, hoặc phím F1): 9 thẻ theo việc cần làm (xem / tô sáng, ký, điền form, che thông tin, sửa chữ, ghép / tách, nén, chụp giấy tờ, không mất việc). Các bước có "nút" vẽ giống nút thật; nút "Chỉ cho tôi trên màn hình" đưa tới đúng màn hình rồi chạy tour.
+  - **File mẫu:** tạo ngay trên máy, gồm attestation có form để điền / ký và trang dữ liệu giả để thử che / tô sáng. Có link trên màn hình bắt đầu.
+- **Cảnh báo PDF có chữ ký số:** báo khi mở; nhãn "Có chữ ký số" trong trình xem; nhắc lại khi lưu (bản lưu không còn chữ ký hợp lệ).
+- **Giới thiệu** (menu ⋯): phiên bản, quyền riêng tư, chạy offline, bản thử nghiệm, văn bản giấy phép đầy đủ của các thành phần nhúng (`src/licenses.txt`, tạo bằng `scripts/gen-licenses.mjs`).
+- **Báo lỗi / góp ý** (menu ⋯): ô mô tả + thông tin kỹ thuật tự thêm (phiên bản, trình duyệt, màn hình, số trang, loại / cỡ file, lỗi gần nhất), **không kèm tên hay nội dung file**; Sao chép hoặc mở trong ứng dụng email (`src/config.js` → `REPORT_EMAIL`).
+- Tài liệu: `docs/ROADMAP.md` viết lại theo hướng B; `docs/TEST-CHECKLIST.md` (18 mục kiểm tra trên Safari / iPhone / Firefox).
+
 ## [1.0.0-beta.4] - 2026-12-16
 ### Fixed
 - **Chuyển Xem ↔ Chỉnh sửa chậm sau khi sửa** (và file lưu ra phình to): khi dựng PDF, mỗi trang được chép riêng nên font / ảnh dùng chung bị nhân bản theo số trang (30 trang chung 1 ảnh: 0,19 MB → 5,4 MB; dựng 433 ms → 169 ms sau sửa). Nay các trang của cùng file được chép một lượt (dùng chung tài nguyên); trang bị che thông tin / sửa chữ tại chỗ vẫn có bản chép riêng. Bước dựng lại sau khi che cũng chép một lượt.

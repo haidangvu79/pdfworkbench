@@ -12,6 +12,8 @@ import { openScanner } from './scanner.js';
 import { openHistory, startNewSession } from './history.js';
 import { saveSession } from '../core/history.js';
 import { toggleAutoFile } from './autofile.js';
+import { openHelp } from './guide.js';
+import { openAbout, openReport } from './about.js';
 import { openPageEditor } from './page-editor.js';
 import { openViewer } from './viewer.js';
 import { openForm, currentXfaSource } from './xfa-form.js';
@@ -24,6 +26,9 @@ export const actions = [
   { id: 'scan', svg: 'camera', menu: true, label: 'act.scan', title: 'act.scan.t', enabled: () => true, run: openScanner },
   { id: 'autofile', svg: 'save', menu: true, label: 'act.autofile', title: 'act.autofile.t', enabled: () => true, run: toggleAutoFile },
   { id: 'history', svg: 'history', menu: true, label: 'act.history', title: 'act.history.t', enabled: () => true, run: openHistory },
+  { id: 'guide', svg: 'help', menu: true, label: 'act.guide', title: 'act.guide.t', keys: ['f1'], enabled: () => true, run: openHelp },
+  { id: 'report', svg: 'bug', menu: true, label: 'act.report', title: 'act.report.t', enabled: () => true, run: openReport },
+  { id: 'about', svg: 'info', menu: true, label: 'act.about', title: 'act.about.t', enabled: () => true, run: openAbout },
   { id: 'undo', svg: 'undo', label: 'act.undo', keys: ['ctrl+z'], enabled: canUndo, run: undo },
   { id: 'redo', svg: 'redo', label: 'act.redo', keys: ['ctrl+y', 'ctrl+shift+z'], enabled: canRedo, run: redo, sepAfter: true },
   { id: 'all', svg: 'selectAll', label: 'act.all', title: 'act.all.t', keys: ['ctrl+a'], enabled: hasPages,

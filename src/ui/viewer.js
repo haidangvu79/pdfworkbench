@@ -20,6 +20,7 @@ import { icon } from './icons.js';
 import { thumbKey, getThumb, requestThumb, cancelThumb, onThumb, offThumb } from '../core/thumbs.js';
 import { modeSwitchHtml } from './toolbar.js';
 import { toolsHtml, mountAnnot, isLive, liveOk } from './viewer-annot.js';
+import { maybeTour } from './guide.js';
 
 let open = null; // trình xem đang mở
 export const viewerOpen = () => !!open;
@@ -76,6 +77,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
       <button class="vw-btn" data-side title="${t('vw.side')}" aria-pressed="false">${icon('sidebar')}</button>
       ${modeSwitchHtml('view')}
       <span class="vw-name" title="${esc(title)}">${esc(title)}</span>
+      ${store.pages.some(p => store.sources.get(p.src)?.signed) ? `<span class="vw-signed" title="${esc(t('vw.signed.t'))}">🔏<span>${t('vw.signed')}</span></span>` : ''}
       <div class="vw-nav">
         <button class="vw-btn" data-prev title="${t('vw.prev')}">‹</button>
         <input data-pg type="text" inputmode="numeric" value="1" aria-label="${t('vw.page')}"><span class="vw-of">/ ${n}</span>
@@ -125,6 +127,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
   viewer.setDocument(doc); linkService.setDocument(doc, null);
   open = { root, doc, viewer };
   const annot = mountAnnot({ root, eventBus, container });
+  maybeTour('viewer', 1200); // lần đầu mở trình xem: tour nhanh
 
   const pgIn = $('[data-pg]'), zsel = $('[data-zsel]');
   eventBus.on('pagesinit', () => {

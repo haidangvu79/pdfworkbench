@@ -25,10 +25,10 @@ export const importers = [
       } catch (e) { if (/encrypt/i.test(e.message)) encrypted = true; else throw e; }
       const js = await openXfaDoc(bytes); // enableXfa chỉ có tác dụng với form XFA "thuần"
       if (js.isPureXfa) return { kind: 'xfa', bytes, js, count: js.numPages, warn: t('imp.xfa', { name: f.name }) };
-      const form = !encrypted && await hasFormFields(js);
+      const form = !encrypted && await hasFormFields(js), signed = hasDigitalSignature(bytes);
       return {
-        kind: 'pdf', bytes, js, count: js.numPages, encrypted, form, ars,
-        warn: encrypted ? t('imp.encrypted', { name: f.name }) : form ? t('imp.form', { name: f.name }) : null,
+        kind: 'pdf', bytes, js, count: js.numPages, encrypted, form, ars, signed,
+        warn: [signed && t('imp.signed', { name: f.name }), encrypted ? t('imp.encrypted', { name: f.name }) : form ? t('imp.form', { name: f.name }) : null].filter(Boolean).join(' ') || null,
       };
     },
   },
@@ -44,6 +44,17 @@ export const importers = [
 ];
 
 export const acceptAttr = () => importers.map(i => i.accept).join(',');
+
+/** File có chữ ký số (PAdES / Acrobat…): từ điển chữ ký luôn có /ByteRange, nằm ở dạng không nén
+ *  (vì /Contents phải ở đúng vị trí byte) -> tìm thẳng trong bytes là đủ. Sửa rồi lưu = chữ ký mất hiệu lực. */
+export function hasDigitalSignature(bytes) {
+  const pat = [47, 66, 121, 116, 101, 82, 97, 110, 103, 101]; // "/ByteRange"
+  for (let i = bytes.indexOf(47); i >= 0 && i <= bytes.length - pat.length; i = bytes.indexOf(47, i + 1)) {
+    let k = 1; while (k < pat.length && bytes[i + k] === pat[k]) k++;
+    if (k === pat.length) return true;
+  }
+  return false;
+}
 
 /** Nhập danh sách File, trả về { added, warnings, errors }. */
 const BIG_MOBILE = 80e6; // điện thoại: file > 80 MB dễ làm trình duyệt hết RAM

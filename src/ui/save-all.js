@@ -11,6 +11,8 @@ export async function saveAllPdf() {
   await run(t('merge.busy', { n: store.pages.length }), async () => {
     download(await buildPdf(store.pages), name, 'application/pdf');
     const r = redactionReport();
-    toast(r?.raster ? t('rd.rasterized', { n: r.raster }) : t('merge.done', { name }), r?.raster ? 8000 : undefined);
+    const signed = [...new Set(store.pages.map(p => store.sources.get(p.src)).filter(s => s?.signed))];
+    toast([r?.raster ? t('rd.rasterized', { n: r.raster }) : t('merge.done', { name }), ...signed.map(s => t('save.signed', { name: s.name }))].join(' '),
+      r?.raster || signed.length ? 9000 : undefined);
   });
 }

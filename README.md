@@ -81,10 +81,15 @@ Sau khi đã `npm install` một lần, máy chỉ cần Node 18+ để build. L
 - **Hiệu năng:** pdf.js chạy trên luồng chính (để chạy được ở mọi nơi), nên với file vài trăm trang giao diện có thể khựng lúc vẽ thumbnail.
 - **Lưu file:** tải file về chỉ hoạt động khi mở bằng trình duyệt thật. Khung preview trong các ứng dụng khác thường chặn việc này.
 
+## Cho người dùng mới
+
+App có sẵn hướng dẫn: tour nhanh tự chạy lần đầu (màn hình bắt đầu, bàn trang, trình xem), bảng **Hướng dẫn** (menu ⋯ hoặc phím F1) có các thẻ theo việc cần làm, và **file mẫu** để tập. Menu ⋯ còn có **Báo lỗi / góp ý** (tạo sẵn thông tin kỹ thuật, không kèm nội dung file) và **Giới thiệu** (phiên bản, quyền riêng tư, giấy phép). Đặt email nhận báo lỗi trong `src/config.js` (`REPORT_EMAIL`).
+
 ## Tài liệu
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cấu trúc mã nguồn, cách thêm tool, quy ước i18n, ghi chú kỹ thuật.
-- [docs/ROADMAP.md](docs/ROADMAP.md): các việc dự kiến làm tiếp.
+- [docs/ROADMAP.md](docs/ROADMAP.md): hướng đi và các việc dự kiến làm tiếp.
+- [docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md): danh sách kiểm tra trên máy thật (Safari / iPhone / Firefox) cho người test.
 - [CHANGELOG.md](CHANGELOG.md): lịch sử các phiên bản.
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md): giấy phép của các thư viện và font đi kèm.
 

@@ -6,11 +6,13 @@ export const fx = name => new URL(`./fixtures/${name}`, import.meta.url).pathnam
 
 /** Mở app (tiếng Anh, bàn trống). Mặc định mở file vào bàn trang (đa số test thao tác trên bàn);
  *  { viewer: true } = như người dùng thật: mở 1 file thì vào trình xem */
-export async function openApp(page, { viewer = false } = {}) {
-  if (!viewer) await page.addInitScript(() => {
+export async function openApp(page, { viewer = false, guide = false } = {}) {
+  await page.addInitScript(([viewer, guide]) => {
     const k = 'pdf-blv.settings', s = JSON.parse(localStorage.getItem(k) || '{}');
-    if (!('openIn' in s)) localStorage.setItem(k, JSON.stringify({ ...s, openIn: 'desk' }));
-  });
+    if (!viewer && !('openIn' in s)) s.openIn = 'desk';
+    if (!guide && !('guide.auto' in s)) s['guide.auto'] = false; // tour hướng dẫn lần đầu: tắt trong test (trừ test hướng dẫn)
+    localStorage.setItem(k, JSON.stringify(s));
+  }, [viewer, guide]);
   if (process.env.REPORT_ERRORS) {
     page.on('pageerror', e => console.log('PAGEERROR', e.message));
     page.on('console', m => { if (m.type() === 'error') console.log('CONSOLEERROR', m.text().slice(0, 300)); });
