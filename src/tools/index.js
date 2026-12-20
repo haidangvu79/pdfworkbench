@@ -15,5 +15,6 @@ import redact from './redact.js';
 import pagenum from './pagenum.js';
 import compare from './compare.js';
 import batch from './batch.js';
+import protect from './protect.js';
 
-export const tools = [merge, split, compress, crop, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, pdf2word, batch];
+export const tools = [merge, split, compress, protect, crop, sign, annotate, redact, pagenum, find, compare, scan, img2pdf, pdf2img, pdf2word, batch];

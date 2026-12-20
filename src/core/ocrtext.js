@@ -3,14 +3,28 @@
 import { degrees } from 'pdf-lib';
 import { toUser } from './overlays.js';
 import { loadScript } from './loadscript.js';
+import { inlineOcr } from 'virtual:inline-ocr';
 
-let fontBytes = null;
+let fontBytes = null, inlineFkUrl = null;
+
+function b64Bytes(b64) {
+  const bin = atob(b64), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
 
 async function getFont(out) {
   if (!out.__ocrFont) {
-    const fontkit = await loadScript(new URL('./ocr/fontkit.umd.min.js', location.href).href, 'fontkit');
+    let fontkit;
+    if (__INLINE_OCR__ && inlineOcr) {
+      inlineFkUrl ??= URL.createObjectURL(new Blob([inlineOcr.fontkit], { type: 'text/javascript' }));
+      fontkit = await loadScript(inlineFkUrl, 'fontkit');
+      fontBytes ??= b64Bytes(inlineOcr.noto);
+    } else {
+      fontkit = await loadScript(new URL('./ocr/fontkit.umd.min.js', location.href).href, 'fontkit');
+      fontBytes ??= new Uint8Array(await (await fetch(new URL('./ocr/NotoSans-Regular.ttf', location.href))).arrayBuffer());
+    }
     out.registerFontkit(fontkit);
-    fontBytes ??= new Uint8Array(await (await fetch(new URL('./ocr/NotoSans-Regular.ttf', location.href))).arrayBuffer());
     out.__ocrFont = await out.embedFont(fontBytes, { subset: true });
   }
   return out.__ocrFont;

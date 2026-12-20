@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-pwa/
+dist-ocr/
 release/
 test-results/
 playwright-report/

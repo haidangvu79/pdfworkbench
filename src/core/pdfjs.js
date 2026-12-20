@@ -2,10 +2,10 @@
 // Mã worker được nhúng sẵn (chuỗi) và chạy từ một Blob URL, nên bản 1 file mở bằng file:// vẫn dùng được.
 // Môi trường không cho tạo Worker từ blob (vài iframe sandbox / trình xem file): tự quay về chạy
 // trên luồng chính như trước — chậm hơn với file nặng nhưng vẫn đúng.
-import * as pdfjsLib from 'pdfjs-dist';
-import workerCode from 'pdfjs-dist/build/pdf.worker.min.js?raw';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.min.mjs';
+import workerCode from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?raw';
 
-// Bộ trình xem của pdf.js (pdfjs-dist/web/pdf_viewer.js, dùng trong ui/viewer.js) đọc thư viện qua biến toàn cục này.
+// Bộ trình xem của pdf.js (pdfjs-dist/legacy/web/pdf_viewer.mjs, dùng trong ui/viewer.js) đọc thư viện qua biến toàn cục này.
 // File này được nạp trước mọi phần khác (xem main.js) nên biến có sẵn khi trình xem được nạp.
 globalThis.pdfjsLib = pdfjsLib;
 
@@ -17,12 +17,12 @@ let sharedWorker = null;
 /** 'worker' | 'main' — để test / chẩn đoán */
 export const pdfjsMode = () => mode;
 
-function probe(url) { // thử tạo một worker nhỏ từ blob: có chạy và trả lời được không
+function probe(url) { // thử tạo một module worker nhỏ từ blob: có chạy và trả lời được không
   return new Promise(resolve => {
     let w, probeUrl;
     try {
       probeUrl = URL.createObjectURL(new Blob(['onmessage=e=>postMessage(e.data)'], { type: 'text/javascript' }));
-      w = new Worker(probeUrl);
+      w = new Worker(probeUrl, { type: 'module' });
     } catch { if (probeUrl) URL.revokeObjectURL(probeUrl); resolve(false); return; }
     const done = ok => { clearTimeout(timer); w.terminate(); URL.revokeObjectURL(probeUrl); resolve(ok); };
     const timer = setTimeout(() => done(false), 2000);
@@ -31,21 +31,11 @@ function probe(url) { // thử tạo một worker nhỏ từ blob: có chạy v�
     w.postMessage(1);
   }).then(ok => {
     if (!ok) return false;
-    try { pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url); return true; } catch { return false; }
+    try { pdfjsLib.GlobalWorkerOptions.workerPort = new Worker(url, { type: 'module' }); return true; } catch { return false; }
   });
 }
 
-function loadWorkerScript(url) {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = url;
-    s.onload = () => { s.remove(); resolve(); };
-    s.onerror = () => { s.remove(); reject(new Error('worker script failed')); };
-    document.head.appendChild(s);
-  });
-}
-
-// Khởi động worker khi trình duyệt rảnh (sau lần vẽ đầu), hoặc ngay khi cần mở tài liệu: tạo Blob ~1 MB mã worker
+// Khởi động worker khi trình duyệt rảnh (sau lần vẽ đầu), hoặc ngay khi cần mở tài liệu: tạo Blob ~1,4 MB mã worker
 // không còn nằm trong tác vụ khởi động app.
 let readyP = null;
 const ready = () => (readyP ??= (async () => {
@@ -55,9 +45,8 @@ const ready = () => (readyP ??= (async () => {
     sharedWorker = pdfjsLib.PDFWorker.fromPort({ port: pdfjsLib.GlobalWorkerOptions.workerPort });
     mode = 'worker'; document.documentElement.dataset.pdfjs = mode; return;
   }
-  // dự phòng: chạy mã worker ngay trên luồng chính (pdf.js dùng "fake worker" qua globalThis.pdfjsWorker)
-  // ưu tiên thẻ <script src="blob:"> để không cần 'unsafe-eval' trong CSP
-  try { await loadWorkerScript(url); } catch { (0, eval)(workerCode); }
+  // dự phòng: nạp ES module worker ngay trên luồng chính (pdf.js dùng "fake worker" qua globalThis.pdfjsWorker)
+  globalThis.pdfjsWorker = await import(/* @vite-ignore */ url);
   mode = 'main'; document.documentElement.dataset.pdfjs = mode;
 })());
 if (typeof window !== 'undefined') (window.requestIdleCallback || (f => setTimeout(f, 50)))(ready, { timeout: 300 });

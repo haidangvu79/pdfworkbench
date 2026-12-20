@@ -5,7 +5,7 @@ import { openApp, addFiles, download, openTool, pageText, dragOnPaper } from './
 import { PDFDocument, PDFName, PDFNumber, PDFHexString, StandardFonts } from 'pdf-lib';
 
 async function getOutlineTitlesAndPages(bytes) {
-  const m = await import('pdfjs-dist/legacy/build/pdf.js'), pdfjs = m.getDocument ? m : m.default;
+  const m = await import('pdfjs-dist/legacy/build/pdf.mjs'), pdfjs = m.getDocument ? m : m.default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise;
   try {
     const out = await doc.getOutline();
@@ -21,7 +21,7 @@ async function getOutlineTitlesAndPages(bytes) {
 }
 
 async function pageNoteTexts(bytes, pageIndex = 0) {
-  const m = await import('pdfjs-dist/legacy/build/pdf.js'), pdfjs = m.getDocument ? m : m.default;
+  const m = await import('pdfjs-dist/legacy/build/pdf.mjs'), pdfjs = m.getDocument ? m : m.default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, verbosity: 0 }).promise;
   try {
     const pg = await doc.getPage(pageIndex + 1);

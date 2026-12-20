@@ -1,12 +1,13 @@
 import { t } from '../core/i18n.js';
 import { isBlank, bookmarkStarts, firstTitle } from '../core/pagecheck.js';
 import { pageLines, fold } from '../core/textlayer.js';
+import { pageQr } from '../core/qr.js';
 import { safeName } from '../core/util.js';
 
 export default {
   id: 'split', icon: '✂',
   group: 'group.export',
-  defaults: { mode: 'ranges', ranges: '1-3, 4-', every: '2', pattern: 'Facture|Invoice|Hóa đơn', autoname: 'no' },
+  defaults: { mode: 'ranges', ranges: '1-3, 4-', every: '2', pattern: 'Facture|Invoice|Hóa đơn', qrPrefix: '', qrDrop: 'keep', autoname: 'no' },
   view: () => `
     <label class="f">${t('split.mode')}
       <select data-opt="mode">
@@ -17,12 +18,16 @@ export default {
         <optgroup label="${t('split.smart')}">
           <option value="blank">${t('split.m.blank')}</option>
           <option value="text">${t('split.m.text')}</option>
+          <option value="qr">${t('split.m.qr')}</option>
           <option value="bookmarks">${t('split.m.bookmarks')}</option>
         </optgroup>
       </select></label>
     <p class="hint" data-show="mode=blank">${t('split.blankHint')}</p>
     <label class="f" data-show="mode=text">${t('split.pattern')}<input data-opt="pattern" type="text" placeholder="Facture|Invoice"></label>
     <p class="hint" data-show="mode=text">${t('split.textHint')}</p>
+    <label class="f" data-show="mode=qr">${t('split.qrPrefix')}<input data-opt="qrPrefix" type="text" placeholder="${t('split.qrPrefix.ph')}"></label>
+    <label class="f" data-show="mode=qr">${t('split.qrPage')}<select data-opt="qrDrop"><option value="keep">${t('split.qrKeep')}</option><option value="drop">${t('split.qrDrop')}</option></select></label>
+    <p class="hint" data-show="mode=qr">${t('split.qrHint')}</p>
     <label class="f" data-show="mode=ranges">${t('split.ranges')}<input data-opt="ranges" type="text" placeholder="${t('split.ranges.ph')}"></label>
     <label class="f" data-show="mode=every">${t('split.every')}<input data-opt="every" type="number" min="1"></label>
     <label class="f">${t('split.naming')}<select data-opt="autoname"><option value="no">${t('split.n.num')}</option><option value="yes">${t('split.n.content')}</option></select></label>
@@ -94,6 +99,29 @@ async function makeGroups(ctx, o) {
       }
       if (!out.some(g => g.hit)) throw new Error(t('split.e.noMatch'));
       return out;
+    }
+    case 'qr': { // mỗi trang có mã QR (khớp tiền tố nếu nhập) bắt đầu một tài liệu mới
+      const prefix = (o.qrPrefix || '').trim(), pFold = fold(prefix), drop = o.qrDrop === 'drop';
+      const out = [];
+      let hits = 0;
+      for (const p of pages) {
+        const val = await pageQr(p);
+        const match = val && (!pFold || fold(val).startsWith(pFold));
+        if (match) {
+          hits++;
+          let label = val;
+          if (prefix && label.length > prefix.length) {
+            const stripped = label.slice(prefix.length).replace(/^[\s:/_-]+/, '');
+            if (stripped) label = stripped;
+          }
+          out.push({ name: label || `${base}_${String(hits).padStart(2, '0')}`, pages: drop ? [] : [p], hit: true });
+        } else {
+          if (!out.length) out.push({ name: `${base}_00`, pages: [], hit: false });
+          out[out.length - 1].pages.push(p);
+        }
+      }
+      if (!hits) throw new Error(t('split.e.noQr'));
+      return out.filter(g => g.pages.length);
     }
     case 'bookmarks': {
       const marks = await bookmarkStarts(pages); if (!marks.length) throw new Error(t('split.e.noBookmarks'));

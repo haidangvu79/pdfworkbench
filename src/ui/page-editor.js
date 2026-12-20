@@ -95,6 +95,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
         </div>
         <div data-panel="edit">
           <p class="hint">${t('ed.editHint')}</p>
+          <label class="chk"><input type="checkbox" data-editpara${getSetting('ed.para', false) ? ' checked' : ''}><span>${t('ed.editPara')}</span></label>
           <p class="font-info" data-fontinfo hidden></p>
           ${canUseLocalFonts() ? `<button data-localfonts hidden>🖥 ${t('ed.localFonts')}</button>` : ''}
           <label class="chk"><input type="checkbox" data-erase${getSetting('ed.erase', true) ? ' checked' : ''}><span>${t('ed.erase')}</span></label>
@@ -367,27 +368,100 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const h = em / n.fit.em, w = h * n.aspect * ratio.get(pid), x = left - n.fit.left * w, y = base - n.fit.base * h;
     return { cx: x + w / 2, cy: y + h / 2, w };
   };
-  // mảnh chữ dưới con trỏ, gộp các mảnh liền nhau cùng font và cỡ trên cùng dòng
-  const runAt = async (pid, x, y) => {
-    const p = byId.get(pid); if (((p.rot % 360) + 360) % 360) return null;
-    const lines = (await linesOf(pid)).filter(l => l.horiz && l.font && l.size);
-    const hit = lines.find(l => x >= l.x - .003 && x <= l.x + l.w + .003 && y >= l.base - l.size * 1.05 && y <= l.base + l.size * .3);
-    if (!hit) return null;
-    const em = hit.size * ratio.get(pid); // cỡ chữ theo bề rộng trang
-    const row = lines.filter(l => l.font === hit.font && Math.abs(l.size - hit.size) < hit.size * .05 && Math.abs(l.base - hit.base) < hit.size * .3).sort((a, b) => a.x - b.x);
-    let a = row.indexOf(hit), b = a;
-    while (a > 0 && row[a].x - (row[a - 1].x + row[a - 1].w) < em * 1.2) a--;
-    while (b < row.length - 1 && row[b + 1].x - (row[b].x + row[b].w) < em * 1.2) b++;
-    const part = row.slice(a, b + 1);
+  // mảnh chữ dưới con trỏ, gộp các mảnh liền nhau cùng font và cỡ trên cùng dòng (hoặc cả đoạn nếu asPara)
+  const makeRowRun = (part, lines, hit) => {
+    const em = hit.size * ratio.get(hit._pid);
     let str = '';
     part.forEach((l, k) => { if (k && l.x - (part[k - 1].x + part[k - 1].w) > em * .15 && !/\s$/.test(str) && !/^\s/.test(l.str)) str += ' '; str += l.str; });
     const x0 = Math.min(...part.map(l => l.x)), x1 = Math.max(...part.map(l => l.x + l.w));
-    // vùng che: từ đỉnh chữ có dấu tới chân chữ g, p — nhưng không lấn sang dòng trên / dưới
     const near = lines.filter(l => !part.includes(l) && l.x < x1 && l.x + l.w > x0);
     const above = near.filter(l => l.base < hit.base - hit.size * .3).map(l => l.base + l.size * .28);
     const below = near.filter(l => l.base > hit.base + hit.size * .3).map(l => l.base - l.size * .8);
     const top = Math.max(hit.base - hit.size * 1.02, ...above), bottom = Math.min(hit.base + hit.size * .3, ...below);
-    return { str: str.replace(/\s+$/, ''), font: hit.font, size: hit.size, base: hit.base, left: part[0].x0 ?? x0, x0, x1, top, bottom };
+    return { str: str.replace(/\s+$/, ''), font: hit.font, size: hit.size, base: hit.base, left: part[0].x0 ?? x0, x0, x1, top, bottom, part };
+  };
+  const runAt = async (pid, x, y, asPara = false) => {
+    const p = byId.get(pid); if (((p.rot % 360) + 360) % 360) return null;
+    const lines = (await linesOf(pid)).filter(l => l.horiz && l.font && l.size);
+    const hit = lines.find(l => x >= l.x - .003 && x <= l.x + l.w + .003 && y >= l.base - l.size * 1.05 && y <= l.base + l.size * .3);
+    if (!hit) return null;
+    const rat = ratio.get(pid), em = hit.size * rat; // cỡ chữ theo bề rộng trang
+    const splitRow = items => {
+      const sorted = items.slice().sort((a, b) => a.x - b.x), groups = [];
+      for (const it of sorted) {
+        const g = groups[groups.length - 1];
+        if (!g || it.x - (g[g.length - 1].x + g[g.length - 1].w) >= em * 1.2) groups.push([it]);
+        else g.push(it);
+      }
+      return groups;
+    };
+    const sameRow = lines.filter(l => l.font === hit.font && Math.abs(l.size - hit.size) < hit.size * .05 && Math.abs(l.base - hit.base) < hit.size * .3);
+    const hitGroup = splitRow(sameRow).find(g => g.includes(hit));
+    if (!hitGroup) return null;
+    const seed = makeRowRun(hitGroup, lines, { ...hit, _pid: pid });
+    if (!asPara) return seed;
+
+    // gom mọi dòng cùng font & gần cùng cỡ chữ trong tài liệu, tách cột theo khoảng hở ngang
+    const sameFont = lines.filter(l => l.font === hit.font && Math.abs(l.size - hit.size) <= hit.size * .08).sort((a, b) => a.base - b.base);
+    const buckets = [];
+    for (const l of sameFont) {
+      const b = buckets[buckets.length - 1];
+      if (!b || Math.abs(l.base - b.base) >= hit.size * .3) buckets.push({ base: l.base, items: [l] });
+      else b.items.push(l);
+    }
+    const rowRuns = [];
+    for (const b of buckets) {
+      for (const g of splitRow(b.items)) {
+        const ref = g[0];
+        rowRuns.push(makeRowRun(g, lines, { ...ref, base: b.base, _pid: pid }));
+      }
+    }
+    const si = rowRuns.findIndex(r => r.part.includes(hit));
+    if (si < 0) return seed;
+    const picked = [rowRuns[si]];
+    let px0 = seed.x0, px1 = seed.x1, lead = null;
+    const colOk = c => c.x0 < px1 && c.x1 > px0 && Math.abs(c.x0 - px0) <= em * 3.5;
+    const dyOk = dy => dy > hit.size * .7 && dy <= hit.size * 1.9 && (!lead || dy <= lead * 1.38);
+    // mở rộng xuống dưới
+    for (let k = si + 1; k < rowRuns.length; k++) {
+      const prev = picked[picked.length - 1], c = rowRuns[k], dy = c.base - prev.base;
+      if (dy > hit.size * 2.2) break;
+      if (dy < hit.size * .3 || !colOk(c) || !dyOk(dy)) continue;
+      const curW = px1 - px0;
+      if (picked.length > 1 && curW > em * 10 && prev.x1 < px1 - em * 5 && (prev.x1 - prev.x0) < curW * .75) break;
+      picked.push(c); px0 = Math.min(px0, c.x0); px1 = Math.max(px1, c.x1); lead ??= dy;
+    }
+    // mở rộng lên trên
+    for (let k = si - 1; k >= 0; k--) {
+      const next = picked[0], c = rowRuns[k], dy = next.base - c.base;
+      if (dy > hit.size * 2.2) break;
+      if (dy < hit.size * .3 || !colOk(c) || !dyOk(dy)) continue;
+      const curW = px1 - px0;
+      if (curW > em * 10 && c.x1 < px1 - em * 5 && (c.x1 - c.x0) < curW * .75) break;
+      picked.unshift(c); px0 = Math.min(px0, c.x0); px1 = Math.max(px1, c.x1); lead ??= dy;
+    }
+    if (picked.length <= 1) return seed;
+    const gaps = [];
+    for (let i = 1; i < picked.length; i++) gaps.push(picked[i].base - picked[i - 1].base);
+    gaps.sort((a, b) => a - b);
+    const medLead = gaps[gaps.length >> 1] || hit.size * 1.25;
+    const allParts = new Set(picked.flatMap(r => r.part));
+    const x0 = Math.min(...picked.map(r => r.x0)), x1 = Math.max(...picked.map(r => r.x1)), paraW = x1 - x0;
+    const near = lines.filter(l => !allParts.has(l) && l.x < x1 && l.x + l.w > x0);
+    const first = picked[0], last = picked[picked.length - 1];
+    const above = near.filter(l => l.base < first.base - hit.size * .3).map(l => l.base + l.size * .28);
+    const below = near.filter(l => l.base > last.base + hit.size * .3).map(l => l.base - l.size * .8);
+    const top = Math.max(first.base - hit.size * 1.02, ...above);
+    const bottom = Math.min(last.base + hit.size * .3, ...below);
+    // nối dòng đầy chiều ngang thành đoạn tự động xuống dòng; giữ \n sau dòng ngắn (địa chỉ, gạch đầu dòng…)
+    let str = '';
+    picked.forEach((r, i) => {
+      if (!i) { str = r.str; return; }
+      const prev = picked[i - 1], full = (prev.x1 - prev.x0) >= paraW * .78 && !/[:•]$/.test(prev.str);
+      if (full && /[a-zA-ZÀ-ỹ]-$/.test(prev.str)) str = str.slice(0, -1) + r.str;
+      else str += (full ? ' ' : '\n') + r.str;
+    });
+    return { str, font: hit.font, size: hit.size, base: first.base, left: x0, x0, x1, top, bottom, multi: true, lead: medLead, paraW };
   };
   // màu nền và màu chữ quanh vùng đó (lấy từ ảnh trang đang hiển thị)
   const sampleColors = (pid, r) => {
@@ -438,11 +512,16 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     works.get(pid).push(cover); cur = null; redraw(pid);
     const paper = paperOf(pid), r = paper.getBoundingClientRect(), fs = run.size * r.height;
     const ta = document.createElement('textarea');
-    ta.className = 'ed-inline fit'; ta.rows = 1; ta.value = run.str; ta.spellcheck = false;
-    Object.assign(ta.style, { left: `calc(${run.left * 100}% - 3px)`, top: (run.base * r.height - fs * 1.0) + 'px', fontSize: fs + 'px', lineHeight: fs * 1.25 + 'px',
+    ta.className = 'ed-inline fit' + (run.multi ? ' para' : ''); ta.rows = 1; ta.value = run.str; ta.spellcheck = false;
+    const lhPx = (run.lead ? run.lead * r.height : fs * 1.25);
+    Object.assign(ta.style, { left: `calc(${run.left * 100}% - 3px)`, top: (run.base * r.height - fs * 1.0) + 'px', fontSize: fs + 'px', lineHeight: lhPx + 'px',
       fontFamily: font.css, fontWeight: font.weight, fontStyle: font.style, color: ink });
+    if (run.multi) ta.style.width = Math.max(80, run.paraW * r.width + 10) + 'px';
     paper.appendChild(ta);
-    const grow = () => { ta.style.width = '0px'; ta.style.width = Math.max(40, ta.scrollWidth + 6) + 'px'; ta.rows = Math.max(1, ta.value.split('\n').length); };
+    const grow = () => {
+      if (run.multi) { ta.style.height = 'auto'; ta.style.height = Math.max(lhPx, ta.scrollHeight + 2) + 'px'; return; }
+      ta.style.width = '0px'; ta.style.width = Math.max(40, ta.scrollWidth + 6) + 'px'; ta.rows = Math.max(1, ta.value.split('\n').length);
+    };
     // gõ ký tự mà font gốc không có -> đổi sang font thay thế ngay (và nói rõ)
     let refontTimer;
     const refont = async () => {
@@ -451,7 +530,10 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       inline.edit.font = f; Object.assign(ta.style, { fontFamily: f.css, fontWeight: f.weight, fontStyle: f.style }); showFontInfo(f); grow();
     };
     ta.addEventListener('input', () => { grow(); clearTimeout(refontTimer); refontTimer = setTimeout(refont, 200); });
-    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitInline(); } });
+    ta.addEventListener('keydown', e => {
+      if (run.multi) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); commitInline(); } }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitInline(); }
+    });
     ta.addEventListener('blur', () => setTimeout(() => { if (inline?.ta === ta) commitInline(); }));
     inline = { pid, ta, i: -1, edit: { run, cover, font, ink } };
     grow(); requestAnimationFrame(() => { ta.focus(); ta.select(); });
@@ -464,11 +546,14 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     change(async () => {
       const font = await resolveFont(byId.get(pid), run.font, text); // kiểm tra lại với chữ cuối cùng
       showFontInfo(font);
-      const id = await makeTextImage(text, { family: font.css, weight: font.weight, style: font.style, color: ink, fontName: font.name, source: font.source });
+      const fitOpts = { family: font.css, weight: font.weight, style: font.style, color: ink, fontName: font.name, source: font.source };
+      if (run.multi) { fitOpts.lineH = run.lead / run.size; fitOpts.maxW = (run.paraW / (run.size * ratio.get(pid))) * 1.02; }
+      const id = await makeTextImage(text, fitOpts);
       const n = store.signatures.get(id);
-      // eid + inplace: khi lưu, app thử thay thẳng các ký tự trong file (đúng font / cỡ gốc); được thì bỏ ô che và ảnh chữ này
       const eid = 'e' + Math.random().toString(36).slice(2, 9);
-      edit.cover.eid = eid; edit.cover.inplace = { old: run.str, text };
+      edit.cover.eid = eid;
+      // sửa 1 dòng: khi lưu thử thay thẳng ký tự trong file (đúng font / cỡ gốc); sửa cả đoạn thì che + vẽ đoạn chữ thật
+      if (!run.multi && !text.includes('\n')) edit.cover.inplace = { old: run.str, text };
       w.push({ type: 'sig', sig: id, ...fitBox(pid, n, run.size, run.left, run.base), angle: 0, opacity: 1, blend: 'normal', eid });
       cur = { pid, i: w.length - 1 }; redraw(pid);
     });
@@ -481,13 +566,15 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     hoverRaf = requestAnimationFrame(async () => {
       hoverRaf = 0;
       const paper = e.target.closest?.('.paper'); if (!paper || e.target.closest('.ov')) { hideHover(); return; }
-      const r = paper.getBoundingClientRect(), run = await runAt(paper.dataset.pid, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      const asPara = !!$('[data-editpara]')?.checked || e.shiftKey;
+      const r = paper.getBoundingClientRect(), run = await runAt(paper.dataset.pid, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, asPara);
       if (!run || st.mode !== 'edit' || inline) { hideHover(); return; }
       if (hoverEl?.parentElement !== paper) { hideHover(); hoverEl = document.createElement('div'); hoverEl.className = 'edit-hover'; paper.appendChild(hoverEl); }
       Object.assign(hoverEl.style, { left: run.x0 * 100 + '%', top: run.top * 100 + '%', width: (run.x1 - run.x0) * 100 + '%', height: (run.bottom - run.top) * 100 + '%' });
     });
   });
   view.addEventListener('pointerleave', hideHover);
+  $('[data-editpara]').onchange = e => { setSetting('ed.para', e.target.checked); hideHover(); };
   // bật / tắt "xoá hẳn chữ cũ": áp dụng cho mọi chỗ đã sửa chữ trong lần mở này
   $('[data-erase]').onchange = e => {
     setSetting('ed.erase', e.target.checked);
@@ -722,7 +809,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     }
     if (m === 'edit') {
       select(null); hideHover();
-      const run = await runAt(pid, x, y);
+      const asPara = !!$('[data-editpara]')?.checked || e.shiftKey;
+      const run = await runAt(pid, x, y, asPara);
       if (run) editRun(pid, run);
       else toast(t(byId.get(pid).rot % 360 ? 'ed.editRot' : (await linesOf(pid)).some(l => l.font) ? 'ed.editNone' : 'ed.editNoText'), 4000);
       return;

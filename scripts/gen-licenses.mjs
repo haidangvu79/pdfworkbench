@@ -7,6 +7,7 @@ const items = [
   ['pdf-lib', 'LICENSE.md', 'PDF: đọc / ghi'],
   ['@pdf-lib/standard-fonts', 'LICENSE.md', 'số đo 14 font chuẩn PDF'],
   ['pdfjs-dist', 'LICENSE', 'PDF.js: hiển thị PDF'],
+  ['jsqr', 'LICENSE', 'jsQR: đọc mã QR offline'],
   ['@fontsource-variable/inter', 'LICENSE', 'font giao diện Inter'],
   ['@fontsource/dancing-script', 'LICENSE', 'font chữ viết tay'],
   ['@fontsource/arimo', 'LICENSE', 'font Arimo'], ['@fontsource/tinos', 'LICENSE', 'font Tinos'], ['@fontsource/cousine', 'LICENSE', 'font Cousine'],

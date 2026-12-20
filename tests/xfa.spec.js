@@ -3,7 +3,7 @@ import { openApp, addFiles, download, imagesOnPage, pageCount, waitIdle } from '
 
 /** Giá trị trong form XFA của một file (pdf.js bản Node, enableXfa) */
 async function xfaJson(bytes) {
-  const m = await import('pdfjs-dist/legacy/build/pdf.js'), pdfjs = m.getDocument ? m : m.default;
+  const m = await import('pdfjs-dist/legacy/build/pdf.mjs'), pdfjs = m.getDocument ? m : m.default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), enableXfa: true, isEvalSupported: false, verbosity: 0 }).promise;
   expect(doc.isPureXfa).toBe(true);
   return JSON.stringify(await (await doc.getPage(1)).getXfa());

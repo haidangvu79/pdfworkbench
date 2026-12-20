@@ -60,7 +60,7 @@ export const pageSize = async (bytes, i = 0) => (await PDFDocument.load(bytes)).
 
 /** Chữ trích được từ một trang PDF (dùng pdf.js bản Node) */
 export async function pageText(bytes, index) {
-  const m = await import('pdfjs-dist/legacy/build/pdf.js'), pdfjs = m.getDocument ? m : m.default;
+  const m = await import('pdfjs-dist/legacy/build/pdf.mjs'), pdfjs = m.getDocument ? m : m.default;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, verbosity: 0 }).promise;
   const tc = await (await doc.getPage(index + 1)).getTextContent();
   return tc.items.map(i => i.str).join(' ');
