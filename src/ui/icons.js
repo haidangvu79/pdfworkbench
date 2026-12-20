@@ -1,7 +1,8 @@
-// Bộ icon nét mảnh (24×24, stroke = currentColor) cho thanh công cụ — đồng đều trên mọi hệ điều hành,
-// thay cho ký tự/emoji (mỗi máy vẽ một kiểu).
+// Bộ icon nét mảnh (24×24, stroke = currentColor) đồng nhất cho toàn bộ ứng dụng —
+// thanh công cụ, màn hình bắt đầu, cột công cụ, thẻ trang và trình sửa trang.
 const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   history: '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
@@ -16,7 +17,7 @@ const P = {
   blank: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>',
   reverse: '<path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/>',
   clear: '<path d="M20 20H9L4 15a1.5 1.5 0 0 1 0-2.1L13 4a1.5 1.5 0 0 1 2.1 0l4.9 4.9a1.5 1.5 0 0 1 0 2.1L11.5 19.5"/><path d="M8.5 9.5l6 6"/>',
-  newSession: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>',
+  newSession: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/>',
   save: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
   view: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15"/>',
@@ -27,7 +28,31 @@ const P = {
   note: '<path d="M5 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-4.5 4v-4H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 8.5h8M8 12h5"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
   print: '<path d="M7 9V4h10v5M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 5 9h14a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 19 17h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>',
+  // --- Công cụ sidebar & trang bắt đầu ---
+  merge: '<rect x="7" y="3" width="12" height="14" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h10"/>',
+  split: '<circle cx="6.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="16.5" r="2.5"/><path d="M8.7 9 19 18M8.7 15 19 6"/>',
+  compress: '<path d="M4 12h6m0 0-2.5-2.5M10 12l-2.5 2.5M20 12h-6m0 0 2.5-2.5M14 12l2.5 2.5M12 4v16"/>',
+  protect: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1"/>',
+  crop: '<path d="M6 3v13a2 2 0 0 0 2 2h13"/><path d="M3 6h13a2 2 0 0 1 2 2v13"/>',
+  sign: '<path d="M3 19h18"/><path d="M4 15.5c2-4 3.5-7 5-7s1 5.5 2.5 5.5c1.5 0 2.5-3.5 4-3.5 1 0 1.5 2 2.5 2 1 0 1.8-.8 2-1.5"/>',
+  annotate: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  redact: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h10" stroke-width="4.2"/>',
+  pagenum: '<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>',
+  find: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+  compare: '<rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/><path d="M12 8v8"/>',
+  scan: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  img2pdf: '<rect x="3" y="5" width="12" height="12" rx="2"/><circle cx="7.5" cy="9.5" r="1.3"/><path d="m3 14 3.5-3 3 2.5 2.5-2 3 2.5"/><path d="M18 11v8M15 16l3 3 3-3"/>',
+  pdf2img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5-5 5-2.5-2.5L3 19"/>',
+  pdf2word: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  batch: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
+  // --- Chế độ Trình sửa trang ---
+  cursor: '<path d="M5 4l6 16 2.5-6.5L20 11z"/>',
+  textAdd: '<path d="M5 6h14M12 6v13M9 19h6"/>',
+  textEdit: '<path d="M4 17 8 6l4 11M5.3 13.5h5.4M15 11.5a2.8 2.8 0 0 1 5 1.8V17m0-2.5c-1.5 0-4.5.3-4.5 2s2 1.8 4.5-.2"/>',
+  draw: '<path d="M3 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M16 5l3 3-5 5-3-3z"/>',
+  whiteout: '<rect x="4" y="6" width="16" height="12" rx="2" stroke-dasharray="3 2"/>',
+  stamp: '<path d="M5 20h14M6 16h12v-2a2 2 0 0 0-2-2h-2v-3a2 2 0 1 0-4 0v3H8a2 2 0 0 0-2 2z"/>',
 };
-export const icon = name => P[name]
-  ? `<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`
+export const icon = (name, size = 18) => P[name]
+  ? `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`
   : '';

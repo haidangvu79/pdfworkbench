@@ -54,7 +54,7 @@ export const actions = [
   // Phiên mới: lưu phiên hiện tại vào Lịch sử rồi dọn bàn. Lịch sử tắt -> chỉ xoá bàn (Ctrl+Z lấy lại được).
   // chuyển sang trình xem: nút nằm ở công tắc Xem | Chỉnh sửa (toolbar.js); ở đây chỉ để giữ phím tắt
   { id: 'view', svg: 'view', label: 'act.view', title: 'act.view.t', keys: ['ctrl+o'], noButton: true, enabled: hasPages, run: viewSelected },
-  { id: 'clear', svg: 'newSession', label: 'act.new', title: 'act.new.t', end: true, wideLabel: 'always', enabled: hasPages,
+  { id: 'clear', svg: 'newSession', label: 'act.new', title: 'act.new.t', end: true, wideLabel: true, sepAfter: true, enabled: hasPages,
     run: async () => {
       const kept = getSetting('hist.on', true) && await saveSession().then(() => true, () => false);
       commit(s => { s.pages = []; s.sel.clear(); });

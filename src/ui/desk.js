@@ -14,6 +14,7 @@ import { openPreview, mountPreview, previewOpen } from './preview.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { bindPageDrag } from './page-drag.js';
 import { openScanner } from './scanner.js';
+import { icon } from './icons.js';
 
 const p_hasOv = id => !!store.pages.find(p => p.id === id)?.ov?.length;
 
@@ -152,6 +153,7 @@ function render() {
   const grid = $('grid');
   layout();
   $('empty').hidden = store.pages.length > 0;
+  document.body.classList.toggle('is-empty', store.pages.length === 0);
   // Chỉ dựng lại thẻ nào thật sự đổi (so chuỗi HTML của thẻ); trạng thái chọn chỉ đổi class.
   // Bấm chọn 1 trang trong 1000 trang không còn phải dựng lại cả lưới.
   const old = new Map([...grid.children].map(el => [el.dataset.id, el]));
@@ -161,8 +163,8 @@ function render() {
     const ck = needsComp(p) ? compKey(p) : null, curl = ck && comp.get(ck);
     const h = `<div class="th" data-key="${key}" data-rot="${p.rot}"${curl ? ' data-comp="1"' : ''}>${curl ? `<img src="${curl}" alt="">` : url ? `<img src="${url}" alt="" style="${imgStyle(p.rot, pageAr(p))}">` : '<span class="ph">…</span>'}</div>
       <div class="meta"><span class="dot" style="background:${s.color}"></span><span class="num">${n + 1}</span><span class="src" title="${esc(s.name)}">${esc(s.name)} · ${t('desk.pageAbbr')}${p.idx + 1}</span></div>
-      ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">✍ ${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">✎ ${esc(t('desk.editedBadge'))}</span>`) : ''}
-      <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">✍</button><button data-pa="rot" title="${esc(t('act.rotr'))}">⟳</button><button data-pa="del" title="${esc(t('desk.delPage'))}">✕</button></div>`;
+      ${p.ov?.length ? (isSigned(p) ? `<span class="badge" title="${esc(t('desk.sigBadge', { n: p.ov.length }))}">${icon('sign', 12)}${esc(t('desk.signedBadge'))}</span>` : `<span class="badge edited">${icon('edit', 12)}${esc(t('desk.editedBadge'))}</span>`) : ''}
+      <div class="tools"><button data-pa="sign" title="${esc(t('desk.signBtn'))}">${icon('sign', 15)}</button><button data-pa="rot" title="${esc(t('act.rotr'))}">${icon('rotr', 15)}</button><button data-pa="del" title="${esc(t('desk.delPage'))}">${icon('close', 15)}</button></div>`;
     let el = old.get(p.id);
     if (el) old.delete(p.id);
     if (!el || el._h !== h) {

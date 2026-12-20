@@ -11,7 +11,7 @@ const defaultLangs = () => ({ vi: ['vie', 'eng'], fr: ['fra', 'eng'] }[getLang()
 
 export default {
   id: 'batch', icon: '⚙',
-  group: 'group.auto',
+  group: 'group.text',
   defaults: {},
   view: () => `
     <div class="row"><select data-saved></select><button data-del title="${t('batch.delete')}">🗑</button></div>

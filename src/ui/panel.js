@@ -17,6 +17,7 @@ import { esc, fmtSize } from '../core/util.js';
 import { t, onLangChange } from '../core/i18n.js';
 import { tools } from '../tools/index.js';
 import { ctx } from './context.js';
+import { icon } from './icons.js';
 
 const settingKey = (tool, k) => k.startsWith('@') ? k.slice(1) : `${tool.id}.${k}`;
 const optionsOf = tool => Object.fromEntries(Object.entries(tool.defaults || {}).map(([k, v]) => [k.replace(/^@/, ''), getSetting(settingKey(tool, k), v)]));
@@ -44,9 +45,9 @@ function render(openOverride) {
 
   panel.innerHTML = `
     <div class="panel-head"><label class="f">${esc(t('panel.outName'))}<input type="text" data-global="outName" value="${esc(getSetting('outName', ''))}" placeholder="${esc(t('out.auto'))}"></label></div>
-    <div class="tiles" role="tablist">${groups.map(g => tools.filter(x => x.group === g).map(x => `
+    <div class="tiles" role="tablist">${groups.map(g => `<div class="tile-grp" aria-hidden="true">${esc(t(g))}</div>` + tools.filter(x => x.group === g).map(x => `
       <button class="tile" role="tab" data-tile="${x.id}" data-group="${esc(g)}" title="${esc(t(x.id + '.title') + ' — ' + t(x.id + '.desc'))}" aria-controls="${x.id}">
-        <span class="ti" aria-hidden="true">${x.icon || '•'}</span><span class="tl">${esc(t(x.id + '.title'))}</span></button>`).join('')).join('<span class="tile-sep" aria-hidden="true"></span>')}</div>
+        <span class="ti" aria-hidden="true">${icon(x.id, 18) || x.icon || '•'}</span><span class="tl">${esc(t(x.id + '.title'))}</span></button>`).join('')).join('')}</div>
     ${tools.map(x => `
       <details class="tool" name="tool" data-tool="${x.id}" id="${x.id}"${x.id === openId ? ' open' : ''}>
         <summary><b>${esc(t(x.id + '.title'))}</b><span>${esc(t(x.id + '.desc'))}</span></summary>

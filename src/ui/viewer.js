@@ -89,6 +89,7 @@ export async function openViewer({ page: startPage = 1 } = {}) {
         <button class="vw-btn" data-zin title="${t('vw.zin')}">+</button>
       </div>
       ${toolsHtml()}
+      <span class="sep vw-sep" aria-hidden="true"></span>
       <div class="vw-actions">
         <button class="vw-btn" data-find title="${t('vw.find')} (Ctrl+F)">${icon('search')}</button>
         ${hasForm ? `<button class="vw-btn" data-form title="${t('act.form.t')}">${icon('form')}</button>` : ''}

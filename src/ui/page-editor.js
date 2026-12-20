@@ -23,9 +23,9 @@ import { icon } from './icons.js';
 
 const NEW_SIG = { cx: .72, cy: .84, w: .26, angle: -3, opacity: .95 };
 const NOTE_COLOR = '#ffc83d';
-const MODES = [ // [mode, biểu tượng, phím tắt]
-  ['select', '↖', 'v'], ['sig', '✍', 's'], ['text', 'T', 't'], ['edit', 'Aa', 'e'], ['highlight', '▬', 'h'], ['note', '🗒', 'n'], ['draw', '✎', 'd'],
-  ['white', '◻', 'w'], ['redact', '■', 'r'], ['stamp', '◉', 'm'], ['crop', '⛶', 'k'],
+const MODES = [ // [mode, tên icon SVG, phím tắt]
+  ['select', 'cursor', 'v'], ['sig', 'sign', 's'], ['text', 'textAdd', 't'], ['edit', 'textEdit', 'e'], ['highlight', 'marker', 'h'], ['note', 'note', 'n'], ['draw', 'draw', 'd'],
+  ['white', 'whiteout', 'w'], ['redact', 'redact', 'r'], ['stamp', 'stamp', 'm'], ['crop', 'crop', 'k'],
 ];
 const KEY2MODE = Object.fromEntries(MODES.map(([m, , k]) => [k, m]));
 const RECT_MODES = new Set(['highlight', 'white', 'redact', 'crop']);
@@ -79,7 +79,8 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
         <div class="zoom-ctl" role="group" aria-label="Zoom"><button data-zout title="${esc(t('ed.zoomOut'))} (Ctrl −)">−</button><button data-zlvl title="${esc(t('ed.zoomFit'))} (Ctrl 0)">100%</button><button data-zin title="${esc(t('ed.zoomIn'))} (Ctrl +)">+</button></div>
       </div>
       <div class="sig-side">
-        <div class="ed-modes" role="toolbar">${MODES.map(([m, i, k]) => `<button data-m="${m}" title="${esc(tip(m, k))}"><span aria-hidden="true">${i}</span><small>${t('ed.m.' + m)}</small></button>`).join('')}</div>
+        <div class="ed-modes" role="toolbar">${MODES.map(([m, ic, k]) => `<button data-m="${m}" title="${esc(tip(m, k))}"><span class="ed-ic" aria-hidden="true">${icon(ic, 18)}</span><small>${t('ed.m.' + m)}</small></button>`).join('')}</div>
+        <div data-panel="select"><p class="hint">${t('ed.selectHint')}</p></div>
         <div data-panel="sig">
           <div class="need-sig" data-need hidden>
             <p>${t('ed.noSig')}</p>
@@ -123,7 +124,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
         </div>
         ${others.length ? `<label class="chk"><input type="checkbox" data-all checked> ${t('ed.all', { n: others.length })}</label>` : ''}
         <span class="grow"></span>
-        <p class="hint ed-keys">${t('ed.keysHint')}</p>
+        <details class="ed-keys-box"><summary>${t('ed.keysTitle')}</summary><p class="hint ed-keys">${t('ed.keysHint')}</p></details>
         ${pages.length > 1 ? `<div class="row ed-nav"><button data-pgprev title="${esc(t('ed.prev'))} (PageUp)">‹</button><span data-pgnum>1 / ${pages.length}</span><button data-pgnext title="${esc(t('ed.next'))} (PageDown)">›</button></div>` : ''}
         <div class="row ed-hist"><button data-undo title="${esc(t('act.undo'))} (Ctrl+Z)">↶ ${t('act.undo')}</button><button data-redo title="${esc(t('act.redo'))} (Ctrl+Y)">↷ ${t('act.redo')}</button></div>
         <div class="row ed-actions"><button data-close>${t('ed.cancel')}</button><button data-ok>${t('ed.ok')}</button><button class="primary" data-oksave>⤓ ${t('ed.okSave')}</button></div>

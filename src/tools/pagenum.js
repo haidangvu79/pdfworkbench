@@ -4,7 +4,7 @@ import { decorate, stripDeco, NUM_FORMATS } from '../core/decorate.js';
 
 export default {
   id: 'pagenum', icon: '#',
-  group: 'group.edit',
+  group: 'group.text',
   defaults: { pos: 'bottom-center', fmt: '{n} / {total}', start: '1', size: 'medium', wmtext: '', wmop: '20', wmdiag: 'diag', wmcolor: 'gray', wmpos: 'center', scope: 'all' },
   view: () => `
     <b>${t('pn.numbers')}</b>
