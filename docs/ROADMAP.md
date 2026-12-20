@@ -11,11 +11,13 @@ Không theo đuổi những tính năng của phần mềm PDF chuyên nghiệp 
 - [ ] **1.0.0:** phát hành khi không còn lỗi nghiêm trọng trong khoảng một tuần.
 
 ## Sau 1.0 (chọn theo góp ý)
-- [ ] Sửa chữ theo đoạn (nhiều dòng).
+- [x] Sửa chữ theo đoạn (nhiều dòng).
 - [x] Ghi chú hiện và sửa được cả trong chế độ Chỉnh sửa.
 - [x] Tô sáng / chữ / ghi chú trong trình xem cho trang scan, trang ảnh và trang đã cắt lề.
-- [ ] Bản một file có OCR (nhúng bộ nhận dạng, khoảng 12–15 MB).
-- [ ] Tách theo mã QR.
+- [x] Bản một file có OCR (nhúng bộ nhận dạng, `npm run build:ocr`).
+- [x] Tách theo mã QR.
+- [x] Đặt mật khẩu bảo vệ PDF khi xuất (AES-128).
+- [x] Nâng cấp `pdfjs-dist` lên 4.10.38 (ES module worker).
 
 ## Đã có
 Nén (giữ mã 2D-Doc), điền form AcroForm và XFA, ký (vẽ / gõ / chụp), chữ / ô che / tô sáng / con dấu, số trang, watermark, tự tìm và che thông tin nhạy cảm (xoá thật, chỉ đúng vùng), so sánh 2 bản, tách thông minh, công thức hàng loạt, PDF → Word, PDF ↔ ảnh, chụp giấy tờ, lịch sử phiên, PWA.

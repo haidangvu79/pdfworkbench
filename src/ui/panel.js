@@ -55,7 +55,7 @@ function render(openOverride) {
     <div class="group-title">${esc(t('panel.files'))}</div>
     <div id="files" class="files"></div>
     <p class="hint">${esc(t(matchMedia('(pointer: coarse)').matches ? 'panel.touch' : 'panel.shortcuts'))}</p>
-    <p class="hint version">PDF Workbench v${__VERSION__}${__PWA__ ? ' · web' : ''}</p>`;
+    <p class="hint version">PDF Workbench v${__VERSION__}${__PWA__ ? ' · web' : __INLINE_OCR__ ? ' · OCR' : ''}</p>`;
 
   // lưới ô chọn tool: bấm = mở tool đó (bấm lại ô đang mở = đóng)
   const markTiles = () => panel.querySelectorAll('.tile').forEach(b => {

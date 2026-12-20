@@ -7,8 +7,8 @@
 //   - bàn trang = nguyên 1 file PDF, chưa đổi gì -> mở thẳng file gốc (giữ mục lục, link, form)
 //   - còn lại (ghép nhiều file, đã ký / che / xoay / cắt / xoá trang…) -> dựng PDF từ bàn trang rồi xem,
 //     nên thấy đúng như file sẽ lưu ra
-import * as V from 'pdfjs-dist/web/pdf_viewer.js';
-import viewerCss from 'pdfjs-dist/web/pdf_viewer.css?raw';
+import * as V from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+import viewerCss from 'pdfjs-dist/legacy/web/pdf_viewer.css?raw';
 import { openPdf, pdfjsLib } from '../core/pdfjs.js';
 import { store, update } from '../core/store.js';
 import { buildPdf, baseName, layoutOptions } from '../core/output.js';

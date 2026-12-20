@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:ocr": "vite build --mode single-ocr",
     "build:pwa": "vite build --mode pwa",
     "build:all": "vite build && vite build --mode pwa",
     "preview": "vite preview",
@@ -29,8 +30,9 @@
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
     "@tesseract.js-data/vie": "^1.0.0",
+    "jsqr": "^1.4.0",
     "pdf-lib": "1.17.1",
-    "pdfjs-dist": "3.11.174",
+    "pdfjs-dist": "^4.10.38",
     "tesseract.js": "^5.1.1",
     "tesseract.js-core": "^5.1.1"
   },
@@ -48,6 +50,6 @@
   "description": "PDF tools that run 100% on your device: merge, split, sign, scan, OCR, convert. Single-file HTML or installable PWA.",
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

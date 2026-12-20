@@ -450,6 +450,7 @@ html.apple{--ui-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter UI",s
 .ed-pages[data-mode=edit] .paper{cursor:text}
 .edit-hover{position:absolute;z-index:4;pointer-events:none;border:1px dashed var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:2px}
 .ed-inline.fit{background:transparent;padding:0 2px;border-style:dashed}
+.ed-inline.para{white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden}
 .font-info{font-size:12.5px;line-height:1.35;margin:6px 0;padding:6px 8px;border-radius:8px;background:var(--desk)}
 .font-info.exact{color:var(--ok)}.font-info.approx{color:var(--warn-ink)}
 @media(max-width:820px){.ed-modes{grid-template-columns:repeat(6,minmax(0,1fr))}}

@@ -16,7 +16,7 @@ addEventListener('unhandledrejection', e => keep('promise: ' + (e.reason?.messag
 const origErr = console.error.bind(console);
 console.error = (...a) => { keep(a.map(x => x?.message || (typeof x === 'string' ? x : '')).join(' ')); origErr(...a); };
 
-const version = () => `PDF Workbench ${__VERSION__}${__PWA__ ? ' (web)' : ' (HTML)'}`;
+const version = () => `PDF Workbench ${__VERSION__}${__PWA__ ? ' (web)' : __INLINE_OCR__ ? ' (HTML + OCR)' : ' (HTML)'}`;
 
 export function openAbout() {
   const sh = openSheet({ title: t('ab.title'), html: `

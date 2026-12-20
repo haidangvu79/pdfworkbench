@@ -53,13 +53,35 @@ export async function makeTextImage(text, o = {}) {
   return id;
 }
 
+// Chia đoạn dài thành nhiều dòng vừa khung bề rộng `maxPx` (giữ nguyên các dấu xuống dòng người dùng gõ).
+function wrapLines(g, text, maxPx) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    if (!para) { out.push(''); continue; }
+    const tokens = para.split(/(\s+)/);
+    let cur = '';
+    for (const tok of tokens) {
+      if (!tok) continue;
+      const next = cur + tok;
+      if (cur && !/^\s+$/.test(tok) && g.measureText(next).width > maxPx) {
+        out.push(cur.replace(/\s+$/, ''));
+        cur = tok.replace(/^\s+/, '');
+      } else cur = next;
+    }
+    out.push(cur.replace(/\s+$/, ''));
+  }
+  return out;
+}
+
 // Chữ theo đúng font / cỡ của PDF: biết chính xác đường chân chữ (baseline) và lề trái trong ảnh,
 // để đặt ảnh trùng khít chỗ chữ cũ. Ảnh được vẽ to (1 em = 120 px) rồi thu nhỏ khi đặt lên trang.
 async function makeFittedText(text, o) {
   const px = 120, font = `${o.style === 'italic' ? 'italic ' : ''}${o.weight || 400} ${px}px ${o.family}`;
   try { await document.fonts.load(font, text); } catch { /* font dự phòng */ }
-  const lines = String(text).split('\n'), c = document.createElement('canvas'), g = c.getContext('2d');
+  const c = document.createElement('canvas'), g = c.getContext('2d');
   g.font = font;
+  const lines = o.maxW ? wrapLines(g, text, o.maxW * px) : String(text).split('\n');
+  const wrapped = lines.join('\n');
   const m = g.measureText('ÁẤỮgjpq|'), asc = Math.max(px * .8, m.fontBoundingBoxAscent || m.actualBoundingBoxAscent || px * .95);
   const desc = Math.max(px * .2, m.fontBoundingBoxDescent || m.actualBoundingBoxDescent || px * .3);
   const lh = o.lineH ? o.lineH * px : Math.max(px * 1.15, asc + desc), padX = Math.ceil(px * .06), padT = Math.ceil(px * .12), padB = Math.ceil(px * .08);
@@ -71,7 +93,7 @@ async function makeFittedText(text, o) {
   // font thay thế cùng độ rộng chữ với font chuẩn PDF (Arimo / Tinos / Cousine): ghi được thành chữ thật khi lưu
   const std = stdOf(o.family);
   const vec = std && { std, bold: (o.weight || 400) >= 600, italic: o.style === 'italic', em: px / c.height, base: (padT + asc) / c.height, lh: lh / c.height, left: padX / c.width, color: o.color || '#18181c' };
-  update(s => { s.signatures.set(id, { id, kind: 'text', text, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height,
+  update(s => { s.signatures.set(id, { id, kind: 'text', text: wrapped, style: o, hidden: true, url, bytes: dataURLToBytes(url), aspect: c.width / c.height,
     fit: { em: px / c.height, base: (padT + asc) / c.height, left: padX / c.width }, params: { color: o.color }, vec }); });
   return id;
 }

@@ -38,7 +38,7 @@ export async function buildPdf(pages, opts = layoutOptions()) {
     await step('prog.build', i + 1, pages.length);
     const s = store.sources.get(p.src);
     const page = await kinds[s.kind].addToPdf(out, s, p.idx, cache, opts, ownCopy(p));
-    if (__PWA__) { // trang đã OCR (và chưa có chữ thật) -> thêm lớp chữ ẩn để tìm kiếm được
+    if (__PWA__ || __INLINE_OCR__) { // trang đã OCR (và chưa có chữ thật) -> thêm lớp chữ ẩn để tìm kiếm được
       const ocr = ocrCache.get(p.src + ':' + p.idx);
       if (ocr?.lines.length && contentFrame.has(page) && !(await hasNativeText(p))) {
         const { drawTextLayer } = await import('./ocrtext.js');
