@@ -2,6 +2,19 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.7] - 2026-12-20
+Nâng cấp nhân đọc PDF `pdfjs-dist` 4.10, sửa chữ theo đoạn nhiều dòng, tách theo mã QR, mã hoá PDF AES-128 và bản 1 file HTML có sẵn OCR offline.
+### Added
+- **Sửa chữ theo đoạn nhiều dòng** (`ui/page-editor.js`, `core/textimg.js`): bật tuỳ chọn **Sửa cả đoạn văn** (hoặc giữ `Shift` + bấm) để gom các dòng cùng cột, tự động xuống dòng theo bề rộng khung (`wrapLines`), bấm `Ctrl+Enter` để áp dụng và lưu ra chữ vector thật.
+- **Tách thông minh theo mã QR** (`core/qr.js`, `tools/split.js`): giải mã QR 100% offline bằng `jsqr` (kết hợp dò vùng mã 2D ở 250 dpi cho QR nhỏ), hỗ trợ lọc tiền tố tuỳ chọn và chế độ giữ trang đầu / bỏ tờ ngăn cách, tự đặt tên file theo nội dung QR.
+- **Đặt mật khẩu bảo vệ PDF khi xuất** (`core/encrypt.js`, `tools/protect.js`): mã hoá chuẩn ISO 32000-1 V=4, R=4 (**AES-128-CBC / AESV2**) thuần JS (chạy cả trên `file://`), tuỳ chọn quyền in & sao chép, xoá ngay mật khẩu sau khi xuất và không bao giờ lưu vào máy.
+- **Bản 1 file HTML tích hợp sẵn OCR offline** (`npm run build:ocr`, `vite.config.js`, `core/ocr.js`, `core/ocrtext.js`): nhúng toàn bộ Tesseract WASM, dữ liệu `vie/fra/eng`, `fontkit` và `NotoSans` qua `virtual:inline-ocr`, chạy OCR trực tiếp trên `file://` với 0 kết nối mạng (~17 MB; bản HTML thường vẫn giữ gọn ~4,6 MB).
+### Changed
+- **Nâng cấp `pdfjs-dist` từ `3.11.174` lên `4.10.38`** (`core/pdfjs.js`, `ui/viewer.js`): chuyển sang gói `legacy` ESM (`pdf.min.mjs`, `pdf.worker.min.mjs`, `pdf_viewer.mjs`), Module Web Worker và fallback main-thread bằng `import(blobUrl)` không dùng `eval`; cập nhật `engines.node >= 20` và giấy phép `src/licenses.txt`.
+- **CI (`.github/workflows/ci.yml`)**: cài `poppler-utils` và `python3-pil` trên Ubuntu runner, build & kiểm thử thêm bản `dist-ocr/`, và đính kèm đủ 3 bản phát hành (HTML thường, HTML+OCR, PWA `.zip`) khi gắn tag Release.
+### Tests
+- Thêm `tests/roadmap-upgrades.spec.js` kiểm thử E2E cả sửa đoạn nhiều dòng, tách mã QR, mã hoá AES-128 + mở khoá ngược lại, và OCR offline trên giao thức `file://`.
+
 ## [1.0.0-beta.6] - 2026-12-20
 Củng cố bảo mật, tương thích đa trình duyệt, giữ mục lục và mở rộng chú thích.
 ### Added
