@@ -18,7 +18,7 @@ function ensureStyle() {
   const st = document.createElement('style'); st.textContent = xfaCss; document.head.append(st); styled = true;
 }
 
-export const openXfaDoc = bytes => openPdf({ data: bytes.slice(), enableXfa: true });
+export const openXfaDoc = (bytes, password) => openPdf({ data: bytes.slice(), enableXfa: true, ...(password !== undefined ? { password } : {}) });
 
 /** Danh sách chọn do script Adobe nạp (pdf.js không chạy script) -> rỗng.
  *  Ô rỗng: đổi thành ô chữ để vẫn thấy và sửa được giá trị; giá trị lạ: thêm vào danh sách. */
@@ -72,6 +72,7 @@ export async function rasterXfa(s, idx, scale) {
     });
     await Promise.all([...clone.querySelectorAll('img')].map(async im => {
       const u = im.getAttribute('src'); if (!u || u.startsWith('data:')) return;
+      if (!u.startsWith('blob:')) { im.remove(); return; }
       try { im.setAttribute('src', await toDataURL(await (await fetch(u)).blob())); } catch { im.remove(); }
     }));
     const w = Math.ceil(vp.width), h = Math.ceil(vp.height);

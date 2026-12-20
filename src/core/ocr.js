@@ -33,15 +33,17 @@ export async function ocrPage(p, langs, progress) {
   if (s.kind === 'blank') return null;
   onProg = m => { if (m.status === 'recognizing text') progress?.(m.progress); };
   const w = await getWorker(langs);
-  const c = await kinds[s.kind].toCanvas(s, p.idx, 0, 250);
+  const rot = (((p.rot || 0) % 360) + 360) % 360;
+  const c = await kinds[s.kind].toCanvas(s, p.idx, rot, 250);
   const { data } = await w.recognize(c);
   const W = c.width, H = c.height;
   const lines = (data.lines || []).filter(l => l.text.trim() && l.confidence > 20).map(l => ({
-    str: l.text.trim(), x: l.bbox.x0 / W, y: l.bbox.y0 / H, w: (l.bbox.x1 - l.bbox.x0) / W, h: (l.bbox.y1 - l.bbox.y0) / H,
-    words: l.words.filter(wd => wd.text.trim()).map(wd => ({ str: wd.text, x: wd.bbox.x0 / W, y: wd.bbox.y0 / H, w: (wd.bbox.x1 - wd.bbox.x0) / W, h: (wd.bbox.y1 - wd.bbox.y0) / H })),
+    str: l.text.trim().normalize('NFC'), rot,
+    x: l.bbox.x0 / W, y: l.bbox.y0 / H, w: (l.bbox.x1 - l.bbox.x0) / W, h: (l.bbox.y1 - l.bbox.y0) / H,
+    words: l.words.filter(wd => wd.text.trim()).map(wd => ({ str: wd.text.normalize('NFC'), x: wd.bbox.x0 / W, y: wd.bbox.y0 / H, w: (wd.bbox.x1 - wd.bbox.x0) / W, h: (wd.bbox.y1 - wd.bbox.y0) / H })),
   }));
   c.width = c.height = 0;
-  const res = { lines, langs };
+  const res = { lines, langs, rot };
   ocrCache.set(p.src + ':' + p.idx, res);
   return res;
 }

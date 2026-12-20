@@ -2,14 +2,14 @@
 //   recipe = { rotate: 0|90|180|270, removeBlank, ocr: [langs] | null, redact: { cats, terms } | null,
 //              numbers: { pos, fmt } | null, watermark: { text, opacity, color } | null,
 //              output: 'pdf' | 'png' | 'jpeg', dpi, name: '{name}_…' }
-import { store } from './store.js';
 import { loadFile } from './importers.js';
+import { releaseSource } from './release.js';
 import { buildPdf, pageToCanvas } from './output.js';
 import { isBlank } from './pagecheck.js';
 import { findSensitive } from './sensitive.js';
 import { decorate } from './decorate.js';
 import { ocrPage, ocrAvailable } from './ocr.js';
-import { hasNativeText, ocrCache } from './textlayer.js';
+import { hasNativeText } from './textlayer.js';
 import { canvasToBytes, safeName, stripExt, pad } from './util.js';
 import { zipStore } from './zip.js';
 
@@ -24,7 +24,12 @@ const fileName = (pattern, name, i) => safeName((pattern || '{name}')
  * @returns { outs: [{ name, data, type }], errors: [msg] }
  */
 export async function runRecipe(files, r, progress = () => {}) {
-  const outs = [], errors = [];
+  const outs = [], errors = [], seen = {};
+  const uniqueName = (base, ext) => {
+    const key = base + ext;
+    seen[key] = (seen[key] || 0) + 1;
+    return seen[key] > 1 ? `${base}_${seen[key]}${ext}` : key;
+  };
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     let loaded = null;
@@ -51,26 +56,22 @@ export async function runRecipe(files, r, progress = () => {}) {
       }
       progress(i, files.length, 'save');
       const base = fileName(r.name, f.name, i);
-      if (r.output === 'pdf') outs.push({ name: base + '.pdf', data: await buildPdf(pages), type: 'application/pdf' });
+      if (r.output === 'pdf') outs.push({ name: uniqueName(base, '.pdf'), data: await buildPdf(pages), type: 'application/pdf' });
       else {
+        const ext = r.output === 'png' ? '.png' : '.jpg';
         const imgs = [];
         for (let k = 0; k < pages.length; k++) {
           const c = await pageToCanvas(pages[k], +r.dpi || 150);
-          imgs.push({ name: `${base}_${pad(k + 1)}.${r.output === 'png' ? 'png' : 'jpg'}`, data: await canvasToBytes(c, 'image/' + r.output) });
+          imgs.push({ name: `${base}_${pad(k + 1)}${ext}`, data: await canvasToBytes(c, 'image/' + r.output) });
           c.width = c.height = 0;
         }
-        if (imgs.length === 1) outs.push({ ...imgs[0], type: 'image/' + r.output });
-        else outs.push({ name: base + '.zip', data: new Uint8Array(await zipStore(imgs).arrayBuffer()), type: 'application/zip' });
+        if (imgs.length === 1) outs.push({ ...imgs[0], name: uniqueName(`${base}_001`, ext), type: 'image/' + r.output });
+        else outs.push({ name: uniqueName(base, '.zip'), data: new Uint8Array(await zipStore(imgs).arrayBuffer()), type: 'application/zip' });
       }
     } catch (e) {
       errors.push(`${f.name}: ${e.message === 'empty' ? '—' : e.message}`);
     } finally {
-      if (loaded) { // dọn bộ nhớ: nguồn tạm không nằm trên bàn
-        const s = store.sources.get(loaded.sourceId);
-        s?.js?.destroy?.();
-        store.sources.delete(loaded.sourceId);
-        for (const k of [...ocrCache.keys()]) if (k.startsWith(loaded.sourceId + ':')) ocrCache.delete(k);
-      }
+      if (loaded) releaseSource(loaded.sourceId); // dọn bộ nhớ: nguồn tạm không nằm trên bàn
     }
   }
   return { outs, errors };

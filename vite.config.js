@@ -13,6 +13,7 @@ function pwa() {
   return {
     name: 'pwa-files',
     transformIndexHtml: html => html.replace('</head>', `
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#c8322b">
 <meta name="mobile-web-app-capable" content="yes">

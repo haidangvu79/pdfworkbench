@@ -2,6 +2,33 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [1.0.0-beta.6] - 2026-12-20
+Củng cố bảo mật, tương thích đa trình duyệt, giữ mục lục và mở rộng chú thích.
+### Added
+- **Mở PDF có mật khẩu người dùng** (`src/ui/password.js`, `openPdfWithPassword` trong `core/pdfjs.js`): hỏi mật khẩu khi mở file bị khoá (và khi mở lại từ Lịch sử), chỉ giữ trong RAM một lần và không bao giờ lưu mật khẩu.
+- **Giữ mục lục (Bookmarks / `/Outlines`) và siêu dữ liệu cơ bản** khi xuất PDF không có che thông tin (`core/output.js`); tự động bỏ qua khi trang có che đen để tránh rò thông tin nhạy cảm.
+- **Cảnh báo quyền riêng tư Lịch sử phiên khi che thông tin** (`tools/redact.js`, `ui/history.js`): nhắc khi bản gốc chưa che đang tự lưu trong IndexedDB, kèm nút 1 chạm bật **Phiên riêng tư**.
+- **Tuỳ chọn ảnh hoá cưỡng bức trang có che đen** (`redact.forceRaster`, bảo mật tối đa) trong công cụ Che thông tin.
+- **Ghi chú trong Trình sửa trang** (`ui/page-editor.js`, phím `N`): hiện, thêm, kéo di chuyển, sửa nội dung, sao chép/dán, xoá và hoàn tác/làm lại ghi chú ngay trong chế độ Chỉnh sửa.
+- **Tô sáng, gõ chữ (`T`) và ghi chú (`N`) trong Trình xem cho mọi loại trang** (`ui/viewer-annot.js`): hỗ trợ trang ảnh, trang scan, XFA, trang trắng, trang đã cắt lề (`crop`) và đổi khổ (`fit`).
+- **Khoá Content-Security-Policy (CSP)** cho bản PWA (`vite.config.js`), chặn hoàn toàn truy cập mạng ra tên miền ngoài.
+- **Nén ảnh hỗ trợ thêm `/ICCBased` (RGB/Gray) và `/Indexed` (8-bit)** trong `core/compress.js`, giữ nguyên chữ chọn được cho nhiều file scan / PDF từ macOS và Word hơn.
+### Fixed
+- **Chặn rò rỉ mạng trong XFA (`rasterXfa`)**: chỉ cho phép `fetch` ảnh `blob:` nội bộ, gỡ bỏ các `<img src>` trỏ ra URL ngoài.
+- **Sửa lỗi lệch chỉ số Unicode tổ hợp (NFD)** khi tìm kiếm (`tools/find.js`) và che từ khoá tuỳ chọn (`core/sensitive.js`) bằng `findFoldedRanges()`, đồng thời tìm đủ mọi lần xuất hiện trên cùng một dòng.
+- **Sửa tách thông minh theo mẫu chữ (`tools/split.js`)**: giữ nguyên escape regex (`\D`, `\S`, `\W`…) khi bỏ dấu và báo lỗi đa ngôn ngữ khi cú pháp regex sai.
+- **Sửa Công thức hàng loạt (`core/batch.js`)**: khử trùng tên file đầu ra trước khi nén `.zip` và giải phóng đầy đủ tài nguyên nguồn qua `releaseSource()`.
+- **Sửa OCR trên trang đã xoay** (`core/ocr.js`, `core/ocrtext.js`, `core/autosign.js`, `core/pdf2word.js`): nhận dạng đúng hướng đang hiển thị trên bàn và ánh xạ chính xác lớp chữ ẩn / che thông tin / PDF → Word.
+- **Sửa lỗi giải nén ZIP tên file tiếng Pháp / tiếng Việt trên macOS (`core/zip.js`)**: đặt `version made by = 0x0314` (UNIX + ZIP 2.0) kèm quyền `0644` để `unzip` trên macOS đọc đúng tên UTF-8.
+- **Gia cố che nét vẽ vector (`core/redact.js`)**: tự động ảnh hoá khi đường cong Bezier kích thước nhỏ/vừa (chữ đã đổi thành nét vẽ / chữ ký vector) cắt ngang một phần ô che.
+- **Giải phóng cache lớp chữ (`core/textlayer.js`)**: chuyển sang `WeakMap` theo `s.js` để tránh giữ RAM sau khi đóng file hoặc ghi lại form.
+- **Tương thích Safari / iOS cũ (`src/style.css`)**: thêm `@supports not (color: light-dark(...))` fallback cho toàn bộ bảng màu sáng / tối.
+- **Làm bền vững `share_target` của PWA (`pwa/sw.js`)**: lưu tạm file chia sẻ từ Android vào IndexedDB thay vì biến RAM.
+- **Dự phòng worker không cần `eval` (`core/pdfjs.js`)**: nạp worker dự phòng qua `<script src="blob:">` để chạy ổn định dưới CSP nghiêm ngặt.
+- **Đồng bộ tài liệu & ESLint**: cập nhật `README.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md` và mở rộng `eslint.config.js` cho `scripts/*.mjs`.
+### Tests
+- Thêm `tests/p2-security.spec.js`, `tests/p3-features.spec.js` và các ca mới trong `tests/split.spec.js`, `tests/batch.spec.js`.
+
 ## [1.0.0-beta.5] - 2026-12-17
 Chuẩn bị cho nhiều người dùng hơn.
 ### Added

@@ -38,3 +38,17 @@ test('batch recipe: remove blanks, number, watermark several files', async ({ pa
   expect(await pageText(stack, 0)).toContain('COPIE');
   await expect(page.locator('.pg')).toHaveCount(0);                  // bàn không bị đụng tới
 });
+
+test('batch recipe deduplicates colliding output names in zip', async ({ page }) => {
+  await page.locator('[data-tile=batch]').click();
+  await page.check('#batch [data-step=rotate]');
+  await page.fill('#batch [data-p=name]', 'fixed_doc');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#batch [data-run]')]);
+  const done = page.waitForEvent('download');
+  await chooser.setFiles([fx('stack.pdf'), fx('a.pdf')]);
+  const d = await done;
+  const dir = await mkdtemp(join(tmpdir(), 'batch-dedupe-')), zip = join(dir, 'o.zip');
+  await writeFile(zip, await readFile(await d.path()));
+  const names = execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');
+  expect(names).toEqual(['fixed_doc.pdf', 'fixed_doc_2.pdf']);
+});

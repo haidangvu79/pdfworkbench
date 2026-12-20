@@ -66,6 +66,18 @@ async function doOpen(id) {
 /** Bàn bị xoá hết -> lần thêm file tới là một phiên mới. */
 export function startNewSession() { newSession(); }
 
+/** Có nên nhắc quyền riêng tư khi che thông tin (Lịch sử đang tự lưu và chưa ở chế độ riêng tư). */
+export async function shouldWarnRedactHistory() {
+  return !session.private && !!getSetting('hist.on', true) && await historyAvailable();
+}
+
+/** Chuyển phiên hiện tại sang Phiên riêng tư và xoá bản gốc đã tự lưu (nếu có) khỏi IndexedDB. */
+export async function makeSessionPrivate() {
+  if (session.id) await deleteSession(session.id).catch(() => {});
+  session.private = true;
+  toast(t('hist.privOn'));
+}
+
 export async function openHistory() {
   if (!(await historyAvailable())) { toast(t('hist.unavailable'), 6000); return; }
   await saveSession().catch(() => {});

@@ -12,9 +12,12 @@ import { mountPanel } from './ui/panel.js';
 import { mountMobile } from './ui/mobile.js';
 import { mountSaver } from './ui/save.js';
 import { setProgressHandler } from './core/output.js';
+import { setPasswordProvider } from './core/pdfjs.js';
 import { progress } from './ui/feedback.js';
+import { askPassword } from './ui/password.js';
 
 setProgressHandler(progress); // việc dài nhiều trang: hiện "trang i/n" trên màn chờ
+setPasswordProvider(askPassword); // hỏi mật khẩu khi mở PDF bị khoá (không lưu lại)
 import { toast } from './ui/feedback.js';
 import { setupPwa } from './core/pwa.js';
 import { emit, store } from './core/store.js';

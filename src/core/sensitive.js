@@ -1,7 +1,7 @@
 // Dò thông tin nhạy cảm trong chữ của trang (lớp chữ PDF hoặc OCR):
 // IBAN, số sécu Pháp (NIR), số thẻ (kiểm tra Luhn), email, điện thoại, ngày, từ tuỳ chọn.
 // Ưu tiên che thừa hơn bỏ sót: IBAN / NIR sai mã kiểm tra (thường do gõ nhầm) vẫn được đề xuất che.
-import { pageLines, toDesk, fold, xAt } from './textlayer.js';
+import { pageLines, toDesk, findFoldedRanges, xAt } from './textlayer.js';
 
 const digits = s => s.replace(/\D/g, '');
 
@@ -61,19 +61,17 @@ export async function findSensitive(pages, cats, terms = []) {
           found.push([st, st + txt.length, cat]);
         }
       }
-      const f = fold(l.str);
       for (const term of terms) {
-        const k = fold(term.trim()); if (k.length < 2) continue;
-        let i = f.indexOf(k);
-        while (i >= 0) {
-          if (!found.some(([a, b]) => i < b && i + k.length > a)) found.push([i, i + k.length, 'custom']); // đã nằm trong mục khác (vd: email)
-          i = f.indexOf(k, i + k.length);
+        const k = term.trim(); if (k.length < 2) continue;
+        for (const [st, en] of findFoldedRanges(l.str, k)) {
+          if (!found.some(([a, b]) => st < b && en > a)) found.push([st, en, 'custom']); // đã nằm trong mục khác (vd: email)
         }
       }
+      const rel = (p.rot || 0) - (l.rot || 0);
       for (const [a, b, cat] of found) {
         const x0 = xAt(l, a), x1 = xAt(l, b), padX = .006 + (x1 - x0) * .03, padY = l.h * .2;
         const r = { x: x0 - padX, y: l.y - padY, w: Math.max(.01, x1 - x0) + padX * 2, h: l.h + padY * 2 };
-        out.push({ p, cat, text: l.str.slice(a, b), rect: toDesk(r, p.rot) });
+        out.push({ p, cat, text: l.str.slice(a, b), rect: toDesk(r, rel) });
       }
     }
   }

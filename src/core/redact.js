@@ -246,7 +246,7 @@ const MAX_DEPTH = 8;
 function filterContent(bytes, res, gs0, ctx, depth) {
   const ops = parseOps(bytes), repl = new Map(), drop = new Set(), localRenames = [];
   const stack = []; let gs = { ...gs0 }, Tm = I, Tlm = I;
-  let path = [], pathPts = [], segs = 0, clip = false;
+  let path = [], pathPts = [], segs = 0, clip = false, hasCurve = false;
   const mc = []; const taintedMc = new Set();
   const fontsDict = res?.lookup(PDFName.of('Font'));
   const xobjDict = res?.lookup(PDFName.of('XObject'));
@@ -337,6 +337,7 @@ function filterContent(bytes, res, gs0, ctx, depth) {
       case '"': { gs.Tw = v(0) ?? 0; gs.Tc = v(1) ?? 0; nextLine(); const r = show([v(2) || new Uint8Array()]); if (r) { repl.set(idx, `${num(gs.Tw)} Tw ${num(gs.Tc)} Tc T* ${tj(r)}`); changed = true; } break; }
       case 'm': case 'l': case 'c': case 'v': case 'y': case 'h': {
         path.push(idx); segs++;
+        if (o.op === 'c' || o.op === 'v' || o.op === 'y') hasCurve = true;
         for (let k = 0; k + 1 < a.length; k += 2) pathPts.push(ap(gs.ctm, a[k].v, a[k + 1].v));
         break;
       }
@@ -349,14 +350,17 @@ function filterContent(bytes, res, gs0, ctx, depth) {
       case 'W': case 'W*': clip = true; path.push(idx); break;
       case 'S': case 's': case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': case 'n': {
         if (o.op !== 'n' && pathPts.length) {
-          const bp = boxPoly(bboxOf(pathPts));
+          const bb = bboxOf(pathPts), bp = boxPoly(bb);
           if (hit(bp)) {
             const within = ctx.polys.some(p => bp.every(pt => inside(p, pt)));
             if (within && !clip) { for (const k of path) drop.add(k); drop.add(idx); changed = true; }
-            else if (segs > 40) ctx.unsafe ||= 'vector'; // hình phức tạp cắt ngang ô che (có thể là chữ đã đổi thành nét vẽ)
+            else if (segs > 40 || (hasCurve && (bb[2] - bb[0]) < 150 && (bb[3] - bb[1]) < 150)) {
+              // đường cong nhỏ/vừa (chữ đã đổi thành nét vẽ / chữ ký vector) hoặc hình phức tạp cắt ngang ô che
+              ctx.unsafe ||= 'vector';
+            }
           }
         }
-        path = []; pathPts = []; segs = 0; clip = false;
+        path = []; pathPts = []; segs = 0; clip = false; hasCurve = false;
         break;
       }
       case 'BI': if (hit(quad(gs.ctm, 0, 0, 1, 1))) ctx.unsafe ||= 'image'; break;

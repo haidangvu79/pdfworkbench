@@ -1,5 +1,5 @@
 // Tạo PDF / ảnh từ danh sách trang và lưu ra máy.
-import { PDFDocument, degrees } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFHexString, degrees } from 'pdf-lib';
 import { store, getSetting } from './store.js';
 import { kinds, prepareCopies } from './kinds.js';
 import { zipStore } from './zip.js';
@@ -42,7 +42,7 @@ export async function buildPdf(pages, opts = layoutOptions()) {
       const ocr = ocrCache.get(p.src + ':' + p.idx);
       if (ocr?.lines.length && contentFrame.has(page) && !(await hasNativeText(p))) {
         const { drawTextLayer } = await import('./ocrtext.js');
-        await drawTextLayer(out, page, contentFrame.get(page), ocr.lines);
+        await drawTextLayer(out, page, contentFrame.get(page), ocr.lines, ocr.rot || 0);
       }
     }
     if (p.rot) page.setRotation(degrees((page.getRotation().angle + p.rot) % 360));
@@ -55,7 +55,12 @@ export async function buildPdf(pages, opts = layoutOptions()) {
   }
   out.setProducer('PDF Workbench (local)');
   lastRedaction = { vector: 0, raster: 0, reasons: [], inplace: lastInplace };
-  if (!jobs.length && !rasterize.size) return out.save();
+  if (!jobs.length && !rasterize.size) {
+    // Không có che thông tin -> giữ lại siêu dữ liệu cơ bản (nếu 1 file gốc) và mục lục (bookmarks)
+    copyMeta(out, pages, cache);
+    await copyOutlines(out, pages);
+    return out.save();
+  }
   // trang đã che chỉ đúng vùng: kiểm tra lại; sai -> trả nội dung gốc, trang đó chuyển thành ảnh
   for (const j of await verifyRedactions(jobs)) { j.res.restore(); rasterize.add(j.i); }
   for (const j of jobs) if (!rasterize.has(j.i)) j.res.finalize();
@@ -63,6 +68,82 @@ export async function buildPdf(pages, opts = layoutOptions()) {
     reasons: jobs.filter(j => rasterize.has(j.i)).map(j => j.why).concat(fallbackWhy), inplace: lastInplace };
   // dựng lại file chỉ với những gì các trang còn dùng: nội dung gốc (chữ đã che) không còn nằm trong file
   return flattenPages(await out.save(), rasterize);
+}
+
+/** Chép siêu dữ liệu cơ bản khi mọi trang (không tính trang trắng) đến từ cùng 1 PDF gốc. */
+function copyMeta(out, pages, cache) {
+  const srcs = [...new Set(pages.map(p => p.src).filter(id => store.sources.get(id)?.kind !== 'blank'))];
+  if (srcs.length !== 1) return;
+  const s = store.sources.get(srcs[0]), doc = cache.get(s);
+  if (!(doc instanceof PDFDocument)) return;
+  try {
+    const title = doc.getTitle(); if (title) out.setTitle(title);
+    const author = doc.getAuthor(); if (author) out.setAuthor(author);
+    const subject = doc.getSubject(); if (subject) out.setSubject(subject);
+    const kw = doc.getKeywords(); if (kw) out.setKeywords(kw.split(/[,;]\s*/).filter(Boolean));
+    const creator = doc.getCreator(); if (creator) out.setCreator(creator);
+  } catch { /* siêu dữ liệu hỏng: bỏ qua */ }
+}
+
+/** Giữ lại mục lục (bookmarks / Outlines) từ các PDF nguồn, ánh xạ sang trang đầu ra tương ứng. */
+async function copyOutlines(out, pages) {
+  const outPages = out.getPages();
+  const pageRefMap = new Map();
+  pages.forEach((p, i) => {
+    const k = p.src + ':' + p.idx;
+    if (!pageRefMap.has(k) && outPages[i]) pageRefMap.set(k, outPages[i].ref);
+  });
+  const srcIds = [...new Set(pages.map(p => p.src))];
+  const roots = [];
+  for (const sid of srcIds) {
+    const s = store.sources.get(sid);
+    if (s?.kind !== 'pdf' || !s.js) continue;
+    let raw;
+    try { raw = await s.js.getOutline(); } catch { continue; }
+    if (!raw?.length) continue;
+    const resolveItems = async items => {
+      const list = [];
+      for (const it of items || []) {
+        let pageRef = null;
+        try {
+          const dest = typeof it.dest === 'string' ? await s.js.getDestination(it.dest) : it.dest;
+          if (dest?.[0]) {
+            const pi = await s.js.getPageIndex(dest[0]);
+            pageRef = pageRefMap.get(sid + ':' + pi) || null;
+          }
+        } catch { /* dest không trỏ tới trang */ }
+        const children = await resolveItems(it.items);
+        if (pageRef) list.push({ title: it.title || '', pageRef, bold: !!it.bold, italic: !!it.italic, children });
+        else if (children.length) list.push(...children);
+      }
+      return list;
+    };
+    roots.push(...(await resolveItems(raw)));
+  }
+  if (!roots.length) return;
+  const ctx = out.context, rootRef = ctx.nextRef();
+  const build = (nodes, parentRef) => {
+    const refs = nodes.map(() => ctx.nextRef());
+    let total = 0;
+    nodes.forEach((n, i) => {
+      const d = { Title: PDFHexString.fromText(n.title), Parent: parentRef, Dest: ctx.obj([n.pageRef, PDFName.of('Fit')]) };
+      if (i > 0) d.Prev = refs[i - 1];
+      if (i < refs.length - 1) d.Next = refs[i + 1];
+      const flags = (n.italic ? 1 : 0) | (n.bold ? 2 : 0);
+      if (flags) d.F = flags;
+      if (n.children.length) {
+        const ch = build(n.children, refs[i]);
+        d.First = ch.first; d.Last = ch.last; d.Count = ch.count;
+        total += ch.count;
+      }
+      ctx.assign(refs[i], ctx.obj(d));
+      total++;
+    });
+    return { first: refs[0], last: refs[refs.length - 1], count: total };
+  };
+  const top = build(roots, rootRef);
+  ctx.assign(rootRef, ctx.obj({ Type: PDFName.of('Outlines'), First: top.first, Last: top.last, Count: top.count }));
+  out.catalog.set(PDFName.of('Outlines'), rootRef);
 }
 
 /** kết quả lần xuất gần nhất có che thông tin: { vector, raster, reasons } — để báo cho người dùng / test */
@@ -73,6 +154,7 @@ let fallbackWhy = [];
 
 /** Che "chỉ đúng vùng" một trang; không làm được an toàn -> đánh dấu chuyển cả trang thành ảnh (như trước). */
 async function redactJob(out, page, p, i, jobs, rasterize) {
+  if (getSetting('redact.forceRaster', false)) { rasterize.add(i); fallbackWhy.push('forced'); return; }
   if (hasCropFit(p)) { rasterize.add(i); fallbackWhy.push('crop'); return; }
   const polys = redactPolys(page, p.ov);
   jobs.pre ??= await PDFDocument.create(); jobs.post ??= await PDFDocument.create();

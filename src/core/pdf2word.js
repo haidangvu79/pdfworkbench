@@ -313,7 +313,7 @@ async function renderPage(page, scale, rotation) {
 /** Trang không có chữ: dùng OCR (nếu đã chạy) hoặc chèn cả trang thành ảnh */
 async function imagePageBlocks(p, wPt, hPt) {
   const ocr = ocrCache.get(p.src + ':' + p.idx);
-  if (ocr?.lines?.length && !(((p.rot || 0) % 360 + 360) % 360)) {
+  if (ocr?.lines?.length && (((p.rot || 0) % 360 + 360) % 360) === (ocr.rot || 0)) {
     const items = ocr.lines.map(l => ({ str: l.str, x: l.x * wPt, w: l.w * wPt, size: l.h * hPt * .8, base: (l.y + l.h * .85) * hPt, top: l.y * hPt, bold: false, italic: false, font: 'Arial' }));
     const lines = toLines(items).map(l => segment(l, 2.5));
     const margins = { left: 40, right: 40, top: 36, bottom: 36 };
@@ -357,7 +357,7 @@ export async function pdfToDocx(pages, opts = {}, title = '') {
       const crop = r ? { x0: (r.cx - r.w / 2) * vp.width, x1: (r.cx + r.w / 2) * vp.width, y0: (r.cy - r.h / 2) * vp.height, y1: (r.cy + r.h / 2) * vp.height } : null;
       const tc = await page.getTextContent();
       if (tc.items.map(t => t.str).join('').trim().length >= 8 || s.form) { pg = await pdfPageBlocks(p, s, crop, { images: opts.images !== false }); stats.text++; }
-      else if (!rot) { pg = await imagePageBlocks(p, vp.width, vp.height); if (pg) stats.ocr++; }
+      else { pg = await imagePageBlocks(p, vp.width, vp.height); if (pg) stats.ocr++; }
     }
     if (!pg) { pg = await wholePageImage(p, opts); stats.image++; }
     out.push(pg);

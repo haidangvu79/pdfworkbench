@@ -29,29 +29,70 @@ const LADDER = [
 
 const toJpeg = (c, q) => new Promise(r => c.toBlob(b => b.arrayBuffer().then(a => r(new Uint8Array(a))), 'image/jpeg', q));
 
+/** Giải mã không gian màu an toàn cho nén ảnh: DeviceRGB / DeviceGray / ICCBased (N=1,3) / Indexed (8-bit). */
+function resolveColorSpace(csObj) {
+  if (!csObj) return null;
+  if (csObj instanceof PDFName) {
+    const nm = csObj.toString();
+    if (nm === '/DeviceRGB') return { kind: 'rgb', n: 3 };
+    if (nm === '/DeviceGray') return { kind: 'gray', n: 1 };
+    return null;
+  }
+  if (csObj instanceof PDFArray && csObj.size() >= 1) {
+    const tag = name(csObj.lookup(0));
+    if (tag === '/DeviceRGB') return { kind: 'rgb', n: 3 };
+    if (tag === '/DeviceGray') return { kind: 'gray', n: 1 };
+    if (tag === '/ICCBased' && csObj.size() >= 2) {
+      const prof = csObj.lookup(1);
+      const n = prof instanceof PDFRawStream ? num(prof.dict.lookup(PDFName.of('N'))) : NaN;
+      if (n === 3) return { kind: 'rgb', n: 3 };
+      if (n === 1) return { kind: 'gray', n: 1 };
+    }
+    if (tag === '/Indexed' && csObj.size() >= 4) {
+      const base = resolveColorSpace(csObj.lookup(1));
+      const hival = num(csObj.lookup(2));
+      const lutObj = csObj.lookup(3);
+      if (!base || base.kind === 'indexed' || !(hival >= 0 && hival <= 255)) return null;
+      let lut = null;
+      if (lutObj instanceof PDFRawStream) lut = decodePDFRawStream(lutObj).decode();
+      else if (lutObj?.asBytes) lut = lutObj.asBytes();
+      if (lut && lut.length >= (hival + 1) * base.n) return { kind: 'indexed', n: base.n, lut, hival };
+    }
+  }
+  return null;
+}
+
 /** Ảnh trong PDF -> canvas (đã thu nhỏ nếu cần) hoặc null nếu loại ảnh này không xử lý được an toàn */
 async function imageCanvas(stream, maxSide) {
   const d = stream.dict, W = num(d.lookup(PDFName.of('Width'))), H = num(d.lookup(PDFName.of('Height')));
   if (!(W > 0 && H > 0)) return null;
   const k = Math.min(1, maxSide / Math.max(W, H)), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
   const filter = d.lookup(PDFName.of('Filter')), filters = filter instanceof PDFArray ? filter.asArray().map(name) : filter ? [name(filter)] : [];
-  const cs = name(d.lookup(PDFName.of('ColorSpace'))), bpc = num(d.lookup(PDFName.of('BitsPerComponent')));
-  if (d.lookup(PDFName.of('Decode')) || d.lookup(PDFName.of('ImageMask'))) return null;
-  if (!['/DeviceRGB', '/DeviceGray'].includes(cs)) return null; // CMYK, Indexed, ICC…: màu dễ sai -> bỏ qua
+  const cs = resolveColorSpace(d.lookup(PDFName.of('ColorSpace'))), bpc = num(d.lookup(PDFName.of('BitsPerComponent')));
+  if (d.lookup(PDFName.of('Decode')) || d.lookup(PDFName.of('ImageMask')) || !cs) return null;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
-  if (filters.length === 1 && filters[0] === '/DCTDecode') {
+  if (filters.length === 1 && filters[0] === '/DCTDecode' && cs.kind !== 'indexed') {
     const bmp = await createImageBitmap(new Blob([stream.contents], { type: 'image/jpeg' }), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
     g.drawImage(bmp, 0, 0); bmp.close();
     return c;
   }
   if (filters.length === 1 && filters[0] === '/FlateDecode' && bpc === 8) {
-    const n = cs === '/DeviceRGB' ? 3 : 1;
     const raw = decodePDFRawStream(stream).decode(); // pdf-lib xử lý cả DecodeParms / Predictor
-    if (raw.length < W * H * n) return null;
     const id = new ImageData(W, H), px = id.data;
-    for (let i = 0, j = 0; i < W * H; i++, j += n) {
-      px[i * 4] = raw[j]; px[i * 4 + 1] = raw[j + (n === 3 ? 1 : 0)]; px[i * 4 + 2] = raw[j + (n === 3 ? 2 : 0)]; px[i * 4 + 3] = 255;
+    if (cs.kind === 'indexed') {
+      if (raw.length < W * H) return null;
+      const { lut, n, hival } = cs;
+      for (let i = 0; i < W * H; i++) {
+        const off = Math.min(hival, raw[i]) * n;
+        px[i * 4] = lut[off]; px[i * 4 + 1] = lut[off + (n === 3 ? 1 : 0)]; px[i * 4 + 2] = lut[off + (n === 3 ? 2 : 0)]; px[i * 4 + 3] = 255;
+      }
+    } else {
+      const n = cs.n;
+      if (raw.length < W * H * n) return null;
+      for (let i = 0, j = 0; i < W * H; i++, j += n) {
+        px[i * 4] = raw[j]; px[i * 4 + 1] = raw[j + (n === 3 ? 1 : 0)]; px[i * 4 + 2] = raw[j + (n === 3 ? 2 : 0)]; px[i * 4 + 3] = 255;
+      }
     }
     const full = document.createElement('canvas'); full.width = W; full.height = H;
     full.getContext('2d').putImageData(id, 0, 0);

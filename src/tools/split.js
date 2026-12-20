@@ -81,7 +81,12 @@ async function makeGroups(ctx, o) {
       return out.map((g, i) => ({ name: `${base}_${String(i + 1).padStart(2, '0')}`, pages: g }));
     }
     case 'text': { // mỗi trang chứa mẫu chữ bắt đầu một tài liệu mới
-      const re = new RegExp(fold(o.pattern || '').trim() || '(?!)', 'i'), out = [];
+      const src = (o.pattern || '').trim();
+      // giữ nguyên escape regex (\D, \S, \W, \B…), chỉ bỏ dấu phần chữ thường
+      const pat = src ? src.replace(/\\.|[^\\]+/g, m => m.startsWith('\\') ? m : fold(m)) : '(?!)';
+      let re;
+      try { re = new RegExp(pat, 'i'); } catch { throw new Error(t('split.e.pattern')); }
+      const out = [];
       for (const p of pages) {
         const hit = (await pageLines(p)).find(l => re.test(fold(l.str)));
         if (hit || !out.length) out.push({ name: hit ? hit.str.trim() : `${base}_00`, pages: [], hit: !!hit });

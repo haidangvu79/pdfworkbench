@@ -13,7 +13,16 @@ src/
 │   ├── kinds.js       # LOẠI TRANG: pdf / xfa / image / blank — thumbnail, chèn vào PDF, vẽ ra canvas
 │   ├── importers.js   # NHẬP FILE: mỗi định dạng đầu vào là một importer
 │   ├── output.js      # buildPdf, pageToCanvas, tải file, gói zip
-│   ├── overlays.js    # LỚP PHỦ trên trang (chữ ký…): vẽ vào PDF và canvas, xử lý trang xoay/crop
+│   ├── overlays.js    # LỚP PHỦ trên trang (chữ ký, chữ thật, ghi chú…): vẽ vào PDF và canvas, xử lý trang xoay/crop
+│   ├── redact.js      # che thông tin chỉ đúng vùng (lọc lệnh nội dung PDF + kiểm chứng bằng pdf.js)
+│   ├── inplace.js     # sửa chữ tại chỗ: thay mã ký tự trực tiếp trong nội dung trang PDF
+│   ├── ttfembed.js    # nhúng font TTF Type0 Identity-H + ToUnicode không cần fontkit (hỗ trợ tiếng Việt)
+│   ├── fontmatch.js   # chọn font khớp nhất khi sửa chữ (nhúng trong PDF -> font máy -> font cùng độ rộng)
+│   ├── release.js     # giải phóng bộ nhớ nguồn / thumbnail / OCR không còn dùng
+│   ├── codes.js       # phát hiện vùng mã 2D-Doc / QR để giữ nét khi nén PDF
+│   ├── docx.js        # tạo file Word .docx (OOXML) không cần thư viện ngoài
+│   ├── pdf2word.js    # dựng đoạn văn, 2 cột, tab và ảnh từ PDF sang .docx
+│   ├── loadscript.js  # nạp thư viện UMD khi cần (Tesseract, fontkit cho bản PWA)
 │   ├── signature.js   # xử lý ảnh chữ ký: tách nền giấy, giữ nét bút, đổi màu mực, cắt sát
 │   ├── imgproc.js     # xử lý ảnh dùng chung: làm phẳng nền, Otsu, độ sáng
 │   ├── scan.js        # máy scan: tìm 4 góc tờ giấy, nắn phối cảnh (homography), bộ lọc
@@ -51,7 +60,12 @@ src/
 │   ├── compare-view.js# xem kết quả so sánh cạnh nhau
 │   ├── xfa-form.js    # cửa sổ điền form XFA, in
 │   ├── acro-form.js   # cửa sổ điền form PDF thường
-│   ├── preview.js viewer.js     # xem lớn 1 trang: thu phóng, kéo, chuyển trang
+│   ├── preview.js     # xem lớn 1 trang: thu phóng, kéo, chuyển trang
+│   ├── viewer.js      # trình xem PDF (pdf.js Viewer): cuộn liên tục, mục lục, tìm kiếm, in
+│   ├── viewer-annot.js# tô sáng, ghi chú và gõ chữ ngay trong trình xem
+│   ├── autofile.js    # tự lưu ra file trên máy (File System Access API)
+│   ├── guide.js       # tour hướng dẫn, bảng Hướng dẫn và file mẫu (kèm guide-text.js)
+│   ├── about.js       # Giới thiệu, giấy phép bên thứ ba, Báo lỗi / góp ý
 │   ├── sig-pad.js     # bảng vẽ chữ ký tay
 │   ├── scanner.js     # giao diện máy scan (chụp, chỉnh góc, bộ lọc, nhiều trang)
 │   ├── autosign.js    # hộp thoại Ký tự động
@@ -78,7 +92,7 @@ Lớp phủ là mọi thứ được đặt lên trang: chữ ký, chữ, con d�
 
 Toạ độ được chuẩn hoá về 0..1 theo trang **đang hiển thị**, tức là đã tính cả góc xoay. Cùng một dữ liệu được vẽ ra hai nơi: vào PDF bởi `drawOverlaysPdf`, và lên canvas (để xem trước, xuất ảnh, làm thumbnail) bởi `drawOverlaysCanvas`.
 
-Trang có ô `redact` được chuyển thành ảnh khi xuất, trong hàm `flattenPages` của `output.js`.
+Trang có ô `redact` (hoặc ô che có `erase`) được lọc nội dung trực tiếp đúng vùng che (`core/redact.js`) rồi kiểm chứng lại bằng `pdf.js`; nếu dưới ô che có ảnh / scan hoặc kiểm chứng không đạt, trang đó tự động chuyển thành ảnh trong `flattenPages` của `output.js`.
 
 ## Thêm tính năng: các điểm mở rộng
 

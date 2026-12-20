@@ -16,7 +16,41 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-let shared = null; // file nhận từ share_target, chờ trang lấy
+let sharedMem = null; // dự phòng nếu IndexedDB bị chặn
+const SHARE_DB = 'pdf-workbench-share';
+function shareDb() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open(SHARE_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('q');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
+async function putShared(files) {
+  try {
+    const d = await shareDb();
+    await new Promise((ok, no) => {
+      const tx = d.transaction('q', 'readwrite');
+      tx.objectStore('q').put(files, 'pending');
+      tx.oncomplete = ok; tx.onerror = tx.onabort = () => no(tx.error);
+    });
+    d.close();
+  } catch { sharedMem = files; }
+}
+async function takeShared() {
+  let out = sharedMem; sharedMem = null;
+  try {
+    const d = await shareDb();
+    out = await new Promise((ok, no) => {
+      const tx = d.transaction('q', 'readwrite'), st = tx.objectStore('q'), g = st.get('pending');
+      g.onsuccess = () => { if (g.result) st.delete('pending'); };
+      tx.oncomplete = () => ok(g.result || out || []);
+      tx.onerror = tx.onabort = () => no(tx.error);
+    });
+    d.close();
+  } catch { /* dùng dự phòng trong bộ nhớ */ }
+  return out || [];
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -25,7 +59,7 @@ self.addEventListener('fetch', e => {
   if (req.method === 'POST' && url.pathname.endsWith('/share-target')) {
     e.respondWith((async () => {
       const form = await req.formData();
-      shared = form.getAll('files');
+      await putShared(form.getAll('files'));
       return Response.redirect(new URL('./?shared=1', self.registration.scope).href, 303);
     })());
     return;
@@ -48,5 +82,5 @@ self.addEventListener('fetch', e => {
 });
 
 self.addEventListener('message', e => {
-  if (e.data === 'get-shared') { e.source.postMessage({ type: 'shared', files: shared || [] }); shared = null; }
+  if (e.data === 'get-shared') e.waitUntil(takeShared().then(files => e.source.postMessage({ type: 'shared', files })));
 });

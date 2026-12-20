@@ -12,8 +12,8 @@ Không theo đuổi những tính năng của phần mềm PDF chuyên nghiệp 
 
 ## Sau 1.0 (chọn theo góp ý)
 - [ ] Sửa chữ theo đoạn (nhiều dòng).
-- [ ] Ghi chú hiện và sửa được cả trong chế độ Chỉnh sửa.
-- [ ] Tô sáng / chữ trong trình xem cho trang scan, trang ảnh và trang đã cắt lề.
+- [x] Ghi chú hiện và sửa được cả trong chế độ Chỉnh sửa.
+- [x] Tô sáng / chữ / ghi chú trong trình xem cho trang scan, trang ảnh và trang đã cắt lề.
 - [ ] Bản một file có OCR (nhúng bộ nhận dạng, khoảng 12–15 MB).
 - [ ] Tách theo mã QR.
 

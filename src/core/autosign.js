@@ -34,7 +34,8 @@ export async function findSpots(pages) {
     for (const l of await pageLines(p)) {
       const f = fold(l.str);
       if (f.length > 80) continue; // câu dài trong thân văn bản, không phải ô ký
-      const rect = toDesk(l, p.rot), axis = p.rot % 180 === 0; // vị trí ký tự chỉ ước được khi chữ nằm ngang
+      const rel = (((p.rot || 0) - (l.rot || 0)) % 360 + 360) % 360;
+      const rect = toDesk(l, rel), axis = rel % 180 === 0; // vị trí ký tự chỉ ước được khi chữ nằm ngang
       if (FAITA_RE.test(f)) {
         const m = f.match(FAITA_RE), end = m.index + m[0].length;
         const le = f.slice(end).match(LE_RE);

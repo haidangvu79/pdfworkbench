@@ -17,8 +17,9 @@ async function getFont(out) {
 }
 
 /** frame: { box: {x,y,width,height} vùng nội dung (toạ độ PDF), R: góc xoay của nội dung } */
-export async function drawTextLayer(out, page, frame, lines) {
-  const font = await getFont(out), { box, R } = frame;
+export async function drawTextLayer(out, page, frame, lines, rot = 0) {
+  const font = await getFont(out), { box } = frame;
+  const R = (((frame.R + rot) % 360) + 360) % 360;
   const W = box.width, H = box.height, [Dw, Dh] = R % 180 ? [H, W] : [W, H];
   for (const line of lines) {
     const words = line.words?.length ? line.words : [line];

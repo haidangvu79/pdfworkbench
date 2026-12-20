@@ -4,8 +4,7 @@
 //   library  : thư viện chữ ký (chỉ khi người dùng bật "Nhớ chữ ký trên máy này")
 import { releaseSource, releaseUnused } from './release.js';
 import { store, update, resetHistory, getSetting, newSourceId, newPageId } from './store.js';
-import { openPdf } from './pdfjs.js';
-import { openXfaDoc } from './xfa.js';
+import { openPdfWithPassword } from './pdfjs.js';
 import { ocrCache } from './textlayer.js';
 
 const DB = 'pdf-workbench', VER = 1;
@@ -147,8 +146,8 @@ export async function openSession(id) {
   for (const [oldId, meta] of Object.entries(rec.sources)) {
     const nid = newSourceId(), bytes = blobs[oldId], { blob, ...rest } = meta, s = { ...rest, blobKey: blob };
     if (meta.kind !== 'blank' && !bytes) continue; // file gốc bị mất khỏi kho: bỏ qua
-    if (meta.kind === 'xfa') { s.bytes = bytes; s.js = await openXfaDoc(bytes); }
-    else if (meta.kind === 'pdf') { s.bytes = bytes; s.js = await openPdf({ data: bytes.slice() }); }
+    if (meta.kind === 'xfa') { s.bytes = bytes; s.js = (await openPdfWithPassword(bytes, meta.name || '', { enableXfa: true })).doc; }
+    else if (meta.kind === 'pdf') { s.bytes = bytes; s.js = (await openPdfWithPassword(bytes, meta.name || '')).doc; }
     else if (meta.kind === 'image') {
       s.bytes = bytes;
       s.url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(new Blob([bytes], { type: meta.mime })); });

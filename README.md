@@ -71,14 +71,13 @@ Sau khi đã `npm install` một lần, máy chỉ cần Node 18+ để build. L
 
 ## Giới hạn hiện tại
 
-- **PDF có mật khẩu:** loại cần mật khẩu để mở thì chưa hỗ trợ. Loại chỉ khoá chỉnh sửa (mật khẩu chủ sở hữu) thì mở được, nhưng các trang của nó được xuất dưới dạng ảnh, không chọn được chữ.
-- **Chữ ký:** là chữ ký hình ảnh (giống ký tay rồi scan), không phải chữ ký số có chứng thư. Chữ ký chỉ giữ trong phiên làm việc, không lưu lại.
-- **Nén:** chưa có nén lossless.
+- **PDF có mật khẩu:** hỗ trợ nhập mật khẩu mở file (chỉ dùng một lần trong bộ nhớ, không lưu lại) và mở file có mật khẩu chủ sở hữu; các trang của file mã hoá được xuất dưới dạng ảnh (200 dpi), không chọn được chữ. Chưa có chức năng đặt mật khẩu mới khi xuất.
+- **Chữ ký:** là chữ ký hình ảnh (giống ký tay rồi scan), không phải chữ ký số có chứng thư. Thư viện chữ ký chỉ giữ trong phiên làm việc trừ khi bật tuỳ chọn "Nhớ chữ ký của tôi trên máy này".
+- **Nén:** chưa có nén lossless; với giới hạn dung lượng rất nhỏ (vd. 0,1 MB) trên trang có mã 2D-Doc / QR, app ưu tiên giữ mã đọc được nên có thể không đạt giới hạn.
 - **Ảnh HEIC:** chỉ đọc được trên Safari.
-- **Sửa chữ có sẵn:** chữ cũ chỉ bị che (vẫn còn trong file khi sao chép chữ); chữ mới là ảnh; chỉ chữ nằm ngang trên trang chưa xoay. Font giống hệt chỉ khi file nhúng đủ ký tự hoặc máy có cài font đó (Chrome/Edge).
+- **Sửa chữ có sẵn:** sửa chữ tại chỗ (giữ nguyên font gốc) áp dụng khi ký tự mới đã có trong font của file và bật "Xoá hẳn chữ cũ"; các trường hợp còn lại dùng chữ thật (Arimo / Tinos / Cousine, có tiếng Việt) hoặc ảnh (font lấy từ file / từ máy). Chỉ hỗ trợ từng dòng nằm ngang trên trang chưa xoay.
 - **PDF → Word:** bảng ra dạng dòng có tab (chưa thành bảng Word); chú thích / chữ ký thêm trong app không được đưa vào; trang scan cần chạy OCR trước, không thì thành ảnh. Không giống hệt bản gốc như các công cụ thương mại.
-- **Nén và mã 2D-Doc / QR:** mức nén mạnh / tối đa có thể làm mã không đọc được (đã có test, chưa sửa).
-- **Hiệu năng:** pdf.js chạy trên luồng chính (để chạy được ở mọi nơi), nên với file vài trăm trang giao diện có thể khựng lúc vẽ thumbnail.
+- **Hiệu năng:** pdf.js chạy trong Web Worker riêng (dự phòng chạy trên luồng chính nếu môi trường chặn Worker); với file vài trăm trang trên thiết bị yếu, giao diện có thể hơi chậm lúc dựng thumbnail.
 - **Lưu file:** tải file về chỉ hoạt động khi mở bằng trình duyệt thật. Khung preview trong các ứng dụng khác thường chặn việc này.
 
 ## Cho người dùng mới

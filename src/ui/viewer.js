@@ -39,7 +39,7 @@ function injectCss() {
 function pristineSource() {
   const pages = store.pages; if (!pages.length) return null;
   const id = pages[0].src, s = store.sources.get(id);
-  if (!s || !['pdf', 'xfa'].includes(s.kind) || !s.js || s.js.numPages !== pages.length) return null;
+  if (!s || !['pdf', 'xfa'].includes(s.kind) || !s.js || s.userProtected || s.js.numPages !== pages.length) return null;
   const ok = pages.every((p, i) => p.src === id && p.idx === i && !((p.rot || 0) % 360) && !p.crop && !p.fit && !p.ov?.some(o => !(isLive(o) && liveOk(p))));
   return ok ? s : null;
 }

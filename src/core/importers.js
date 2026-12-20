@@ -5,7 +5,7 @@ import { normalizeImage } from './image.js';
 import { store, commit, newPageId, newSourceId } from './store.js';
 import { t } from './i18n.js';
 import { dataURLToBytes } from './util.js';
-import { openXfaDoc } from './xfa.js';
+import { openPdfWithPassword } from './pdfjs.js';
 import { hasFormFields } from './acroform.js';
 
 const COLORS = ['#c8322b', '#2364aa', '#1f7a4d', '#b7791f', '#7b3fa0', '#0f8b8d', '#a33d6d', '#5c6b2f'];
@@ -23,12 +23,12 @@ export const importers = [
         // tỉ lệ rộng/cao từng trang (chưa xoay trên bàn) — biết ngay, không cần chờ thumbnail (xoay trang, trình sửa)
         ars = pl.getPages().map(pg => { const b = pg.getCropBox(), r = ((pg.getRotation().angle % 180) + 180) % 180; return r ? b.height / b.width : b.width / b.height; });
       } catch (e) { if (/encrypt/i.test(e.message)) encrypted = true; else throw e; }
-      const js = await openXfaDoc(bytes); // enableXfa chỉ có tác dụng với form XFA "thuần"
-      if (js.isPureXfa) return { kind: 'xfa', bytes, js, count: js.numPages, warn: t('imp.xfa', { name: f.name }) };
+      const { doc: js, userProtected } = await openPdfWithPassword(bytes, f.name, { enableXfa: true }); // enableXfa chỉ có tác dụng với form XFA "thuần"
+      if (js.isPureXfa) return { kind: 'xfa', bytes, js, count: js.numPages, userProtected, warn: t('imp.xfa', { name: f.name }) };
       const form = !encrypted && await hasFormFields(js), signed = hasDigitalSignature(bytes);
       return {
-        kind: 'pdf', bytes, js, count: js.numPages, encrypted, form, ars, signed,
-        warn: [signed && t('imp.signed', { name: f.name }), encrypted ? t('imp.encrypted', { name: f.name }) : form ? t('imp.form', { name: f.name }) : null].filter(Boolean).join(' ') || null,
+        kind: 'pdf', bytes, js, count: js.numPages, encrypted: encrypted || userProtected, userProtected, form, ars, signed,
+        warn: [signed && t('imp.signed', { name: f.name }), (encrypted || userProtected) ? t('imp.encrypted', { name: f.name }) : form ? t('imp.form', { name: f.name }) : null].filter(Boolean).join(' ') || null,
       };
     },
   },
@@ -71,7 +71,8 @@ export async function loadFile(f) {
     return { sourceId: id, kind: src.kind, warn: src.warn, pages: Array.from({ length: src.count }, (_, i) => ({ id: newPageId(), src: id, idx: i, rot: 0 })) };
   } catch (e) {
     console.error(e);
-    throw new Error(t(/password/i.test(e.name + e.message) ? 'imp.password' : 'imp.failed', { name: f.name }));
+    const key = e.message === 'PASSWORD_CANCEL' ? 'imp.passwordCancel' : /password/i.test(e.name + e.message) ? 'imp.password' : 'imp.failed';
+    throw new Error(t(key, { name: f.name }));
   }
 }
 

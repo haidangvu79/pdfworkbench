@@ -1,7 +1,7 @@
 // Tìm kiếm chữ trong mọi trang + nhận dạng chữ (OCR) cho trang scan.
 import { t, getLang } from '../core/i18n.js';
 import { subscribe, getSetting, setSetting } from '../core/store.js';
-import { pageLines, hasNativeText, ocrCache, fold } from '../core/textlayer.js';
+import { pageLines, hasNativeText, ocrCache, fold, findFoldedRanges, toDesk, xAt } from '../core/textlayer.js';
 import { ocrAvailable, ocrPage, OCR_LANGS } from '../core/ocr.js';
 import { previewPage } from '../ui/desk.js';
 
@@ -38,9 +38,12 @@ export default {
       for (const p of ctx.store.pages) {
         const lines = await pageLines(p); if (my !== seq) return;
         for (const l of lines) {
-          const f = fold(l.str), i = f.indexOf(needle); if (i < 0) continue;
-          const a = Math.max(0, i - 30), snip = (a ? '…' : '') + l.str.slice(a, i) + '\u0001' + l.str.slice(i, i + needle.length) + '\u0002' + l.str.slice(i + needle.length, i + needle.length + 40);
-          out.push({ p, snip, rect: { x: l.x + l.w * i / l.str.length, y: l.y, w: Math.max(l.w * needle.length / l.str.length, .01), h: l.h } });
+          for (const [i, j] of findFoldedRanges(l.str, needle)) {
+            const a = Math.max(0, i - 30), snip = (a ? '…' : '') + l.str.slice(a, i) + '\u0001' + l.str.slice(i, j) + '\u0002' + l.str.slice(j, j + 40);
+            const x0 = xAt(l, i), x1 = xAt(l, j);
+            const raw = { x: x0, y: l.y, w: Math.max(x1 - x0, .01), h: l.h };
+            out.push({ p, snip, rect: l.rot ? toDesk(raw, (360 - l.rot) % 360) : raw });
+          }
         }
       }
       found = out;

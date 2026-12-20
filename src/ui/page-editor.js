@@ -19,10 +19,12 @@ import { openSheet } from './sheet.js';
 import { toast, run } from './feedback.js';
 import { openSigPad } from './sig-pad.js';
 import { saveAllPdf } from './save-all.js';
+import { icon } from './icons.js';
 
 const NEW_SIG = { cx: .72, cy: .84, w: .26, angle: -3, opacity: .95 };
+const NOTE_COLOR = '#ffc83d';
 const MODES = [ // [mode, biểu tượng, phím tắt]
-  ['select', '↖', 'v'], ['sig', '✍', 's'], ['text', 'T', 't'], ['edit', 'Aa', 'e'], ['highlight', '▬', 'h'], ['draw', '✎', 'd'],
+  ['select', '↖', 'v'], ['sig', '✍', 's'], ['text', 'T', 't'], ['edit', 'Aa', 'e'], ['highlight', '▬', 'h'], ['note', '🗒', 'n'], ['draw', '✎', 'd'],
   ['white', '◻', 'w'], ['redact', '■', 'r'], ['stamp', '◉', 'm'], ['crop', '⛶', 'k'],
 ];
 const KEY2MODE = Object.fromEntries(MODES.map(([m, , k]) => [k, m]));
@@ -60,7 +62,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   // lớp phủ đang sửa của từng trang (bản sao) + bản gốc để biết trang nào đổi
   const works = new Map(), init = new Map();
   for (const p of pages) {
-    const w = (p.ov || []).filter(o => o.type !== 'note').map(o => ({ ...o })); // ghi chú: sửa trong trình xem, giữ nguyên ở đây
+    const w = (p.ov || []).map(o => ({ ...o }));
     if (p.crop) w.push({ type: 'rect', mode: 'crop', ...rotRect(p.crop, p.rot) });
     works.set(p.id, w); init.set(p.id, JSON.stringify(w));
   }
@@ -103,6 +105,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
           <p class="hint">${t('ed.drawHint')}</p>
         </div>
         <div data-panel="rect"><p class="hint" data-recthint></p></div>
+        <div data-panel="note"><p class="hint">${t('vw.noteHint')}</p></div>
         <div data-panel="stamp">
           <div class="stamps">${(STAMPS[getLang()] || STAMPS.en).map(s => `<button data-stamp="${esc(s)}">${esc(s)}</button>`).join('')}</div>
           <div class="row"><input type="text" data-stamptext placeholder="${esc(t('ed.stampPh'))}"><button data-stampcustom>＋</button></div>
@@ -110,8 +113,9 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
           <div class="swatches">${colorChips('sc', st.stampColor)}</div>
         </div>
         <div class="sig-ctl" data-ctl hidden>
+          <label class="f" data-only="note" hidden>${t('vw.note')}<textarea rows="3" data-notetext placeholder="${esc(t('vw.notePh'))}"></textarea></label>
           <label class="f" data-only="img">${t('ed.angle')} <output data-o="angle"></output><input type="range" min="-30" max="30" step="1" data-k="angle"></label>
-          <label class="f">${t('ed.opacity')} <output data-o="opacity"></output><input type="range" min="10" max="100" step="1" data-k="opacity"></label>
+          <label class="f" data-only="op">${t('ed.opacity')} <output data-o="opacity"></output><input type="range" min="10" max="100" step="1" data-k="opacity"></label>
           <label class="f" data-only="img">${t('ed.size')} <output data-o="w"></output><input type="range" min="2" max="90" step="1" data-k="w"></label>
           <label class="chk" data-decoall-row hidden><input type="checkbox" data-decoall checked> <span data-decoall-txt></span></label>
           <div class="row"><button data-dup title="Ctrl+D">⧉ ${t('ed.ctx.dup')}</button><button data-del title="Delete">✕ ${t('ed.delItem')}</button></div>
@@ -249,6 +253,10 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
 
   // ---------- vẽ các lớp phủ ----------
   const place = (el, o) => {
+    if (o.type === 'note') {
+      el.style.left = o.cx * 100 + '%'; el.style.top = o.cy * 100 + '%';
+      return;
+    }
     el.style.left = o.cx * 100 + '%'; el.style.top = o.cy * 100 + '%'; el.style.width = o.w * 100 + '%';
     if (o.type === 'rect') el.style.height = o.h * 100 + '%';
     el.style.transform = `translate(-50%,-50%) rotate(${o.angle || 0}deg)`;
@@ -259,11 +267,17 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     paper.querySelectorAll('.ov:not(.hl-preview)').forEach(n => n.remove());
     works.get(pid).forEach((o, i) => {
       const el = document.createElement('div');
-      el.className = 'ov' + (cur?.pid === pid && cur.i === i ? ' on' : '') + (o.type === 'rect' ? ' rect ' + o.mode : '');
+      el.className = 'ov' + (cur?.pid === pid && cur.i === i ? ' on' : '') + (o.type === 'rect' ? ' rect ' + o.mode : o.type === 'note' ? ' note' : '');
       el.dataset.i = i;
-      if (o.type === 'rect') el.style.background = o.mode === 'crop' ? CROP_STYLE.css : rectCss(o);
-      else { const s = sigOf(o); if (!s) return; el.innerHTML = `<img src="${s.url}" alt="" draggable="false">`; if (s.kind === 'text') el.classList.add('txt'); if (o.blend === 'normal') el.classList.add('normal'); }
-      el.insertAdjacentHTML('beforeend', `<span class="hdl" title="${esc(t('ed.resize'))}"></span>`);
+      if (o.type === 'note') {
+        el.style.setProperty('--c', o.color || NOTE_COLOR);
+        el.title = o.text || '';
+        el.innerHTML = icon('note');
+      } else {
+        if (o.type === 'rect') el.style.background = o.mode === 'crop' ? CROP_STYLE.css : rectCss(o);
+        else { const s = sigOf(o); if (!s) return; el.innerHTML = `<img src="${s.url}" alt="" draggable="false">`; if (s.kind === 'text') el.classList.add('txt'); if (o.blend === 'normal') el.classList.add('normal'); }
+        el.insertAdjacentHTML('beforeend', `<span class="hdl" title="${esc(t('ed.resize'))}"></span>`);
+      }
       place(el, o); paper.appendChild(el);
     });
   };
@@ -271,10 +285,17 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const o = curO();
     $('[data-ctl]').hidden = !o || o.mode === 'crop'; // khung cắt: không xoay / làm mờ
     if (!o) return;
-    const img = o.type !== 'rect';
+    const isNote = o.type === 'note', img = o.type === 'sig';
     $$('[data-only="img"]').forEach(x => { x.hidden = !img; });
+    $$('[data-only="op"]').forEach(x => { x.hidden = isNote; });
+    $$('[data-only="note"]').forEach(x => { x.hidden = !isNote; });
     $('[data-decoall-row]').hidden = !o.deco || pages.length < 2;
     if (o.deco) $('[data-decoall-txt]').textContent = t(o.deco === 'wm' ? 'ed.decoAllWm' : 'ed.decoAllNum');
+    if (isNote) {
+      const ta = $('[data-notetext]');
+      if (document.activeElement !== ta) ta.value = o.text || '';
+      return;
+    }
     const v = { angle: o.angle || 0, opacity: Math.round((o.opacity ?? (img ? .95 : rstyle(o.mode).opacity)) * 100), w: Math.round(o.w * 100) };
     for (const k in v) { $(`[data-k="${k}"]`).value = v[k]; $(`[data-o="${k}"]`).textContent = k === 'angle' ? v[k] + '°' : v[k] + '%'; }
   };
@@ -612,7 +633,11 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
   const clearGuides = () => { guides.forEach(g => g.remove()); guides.length = 0; };
   const snap = (pid, i, o, r, off) => {
     clearGuides(); if (off) return;
-    const box = q => { const h = q.type === 'rect' ? q.h : (q.w / (sigOf(q)?.aspect || 1)) / ratio.get(pid); return { x: [q.cx - q.w / 2, q.cx, q.cx + q.w / 2], y: [q.cy - h / 2, q.cy, q.cy + h / 2] }; };
+    const box = q => {
+      if (q.type === 'note') return { x: [q.cx], y: [q.cy] };
+      const h = q.type === 'rect' ? q.h : (q.w / (sigOf(q)?.aspect || 1)) / ratio.get(pid);
+      return { x: [q.cx - q.w / 2, q.cx, q.cx + q.w / 2], y: [q.cy - h / 2, q.cy, q.cy + h / 2] };
+    };
     const me = box(o), tx = [.5], ty = [.5];
     works.get(pid).forEach((q, j) => { if (j !== i && q.mode !== 'crop') { const b = box(q); tx.push(...b.x); ty.push(...b.y); } });
     const best = (mine, targets, tol) => { let b = null; for (const m of mine) for (const tg of targets) { const d = tg - m; if (Math.abs(d) <= tol && (!b || Math.abs(d) < Math.abs(b.d))) b = { d, at: tg }; } return b; };
@@ -661,9 +686,12 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       return;
     }
     if (el) { // chọn / kéo / đổi cỡ lớp phủ có sẵn
-      const i = +el.dataset.i, now = performance.now(), s = sigOf(works.get(pid)[i]);
-      // nháy đúp vào ô chữ: sửa ngay trên trang (tự nhận, vì pointer capture làm sự kiện dblclick không tới ô)
-      if (lastDown?.pid === pid && lastDown.i === i && now - lastDown.t < 450 && s?.kind === 'text' && s.text != null) { lastDown = null; select(pid, i); openInline(pid, 0, 0, i); return; }
+      const i = +el.dataset.i, now = performance.now(), o0 = works.get(pid)[i], s = sigOf(o0);
+      // nháy đúp vào ô chữ / ghi chú: sửa ngay
+      if (lastDown?.pid === pid && lastDown.i === i && now - lastDown.t < 450) {
+        if (s?.kind === 'text' && s.text != null) { lastDown = null; select(pid, i); openInline(pid, 0, 0, i); return; }
+        if (o0.type === 'note') { lastDown = null; select(pid, i); $('[data-notetext]')?.focus(); return; }
+      }
       lastDown = { pid, i, t: now };
       begin(); select(pid, i);
       const o = works.get(pid)[i], { r } = rel(paper, e), cxp = r.left + o.cx * r.width, cyp = r.top + o.cy * r.height;
@@ -687,6 +715,11 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
       drag = { pid, i: cur.i, paper, mode: 'new', x0: x, y0: y, r }; redraw(pid); return;
     }
     if (m === 'text') { select(null); openInline(pid, x, y); return; }
+    if (m === 'note') {
+      change(() => push(pid, { type: 'note', cx: clamp(x, 0, .97), cy: clamp(y, 0, .97), text: '', color: NOTE_COLOR }));
+      requestAnimationFrame(() => $('[data-notetext]')?.focus());
+      return;
+    }
     if (m === 'edit') {
       select(null); hideHover();
       const run = await runAt(pid, x, y);
@@ -781,13 +814,22 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
 
   // ---------- điều chỉnh lớp phủ đang chọn ----------
   $('[data-ctl]').addEventListener('input', e => {
-    const k = e.target.dataset.k, o = curO(); if (!k || !o) return;
+    const o = curO(); if (!o) return;
+    if (e.target.matches('[data-notetext]')) {
+      begin(); o.text = e.target.value;
+      const el = paperOf(cur.pid)?.querySelector(`.ov[data-i="${cur.i}"]`); if (el) el.title = o.text;
+      return;
+    }
+    const k = e.target.dataset.k; if (!k) return;
     begin(); const v = +e.target.value;
     if (k === 'angle') o.angle = v; else if (k === 'opacity') o.opacity = v / 100; else o.w = v / 100;
     place(paperOf(cur.pid).querySelector(`.ov[data-i="${cur.i}"]`), o);
     $(`[data-o="${k}"]`).textContent = k === 'angle' ? v + '°' : v + '%';
   });
-  $('[data-ctl]').addEventListener('change', e => { if (e.target.dataset.k && cur) { spreadDeco(cur.pid, cur.i); end(); } });
+  $('[data-ctl]').addEventListener('change', e => {
+    if (e.target.matches('[data-notetext]')) { end(); return; }
+    if (e.target.dataset.k && cur) { spreadDeco(cur.pid, cur.i); end(); }
+  });
   $('[data-undo]').onclick = undo; $('[data-redo]').onclick = redo;
 
   // ---------- bàn phím (nghe ở window, pha bắt: chạy trước phím Esc đóng hộp thoại) ----------
@@ -819,7 +861,11 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     const mv = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (mv) { e.preventDefault(); begin(); o.cx = clamp(o.cx + mv[0], 0, 1); o.cy = clamp(o.cy + mv[1], 0, 1); redraw(cur.pid); clearTimeout(keyTimer); keyTimer = setTimeout(() => { if (cur) spreadDeco(cur.pid, cur.i); end(); }, 500); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delCur(); }
-    else if (e.key === 'Enter') { const s = sigOf(o); if (s?.kind === 'text' && s.text != null) { e.preventDefault(); openInline(cur.pid, 0, 0, cur.i); } }
+    else if (e.key === 'Enter') {
+      const s = sigOf(o);
+      if (s?.kind === 'text' && s.text != null) { e.preventDefault(); openInline(cur.pid, 0, 0, cur.i); }
+      else if (o.type === 'note') { e.preventDefault(); $('[data-notetext]')?.focus(); }
+    }
   };
   addEventListener('keydown', onKey, true);
   sh.el.tabIndex = -1; sh.el.focus();
@@ -837,7 +883,7 @@ export async function openPageEditor(pageId, { mode = 'select', add = false, als
     if (touched.length || all.length) commit(s => {
       for (const q of s.pages) {
         const src = all.includes(q.id) ? pageId : touched.includes(q.id) ? q.id : null; if (!src) continue;
-        q.ov = [...ovOnly(src), ...(q.ov || []).filter(o => o.type === 'note')];
+        q.ov = ovOnly(src);
         if (src !== q.id) continue;
         const c = works.get(q.id).find(o => o.mode === 'crop'); // khung cắt (theo trang đang hiển thị) -> p.crop (theo trang chưa xoay)
         if (c && c.w > .02 && c.h > .02) q.crop = unrotRect({ cx: c.cx, cy: c.cy, w: c.w, h: c.h }, q.rot); else delete q.crop;

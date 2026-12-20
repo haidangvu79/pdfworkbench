@@ -20,7 +20,8 @@ export function zipStore(files) {
     write(h, [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, sz, 4], [22, sz, 4], [26, nm.length, 2], [28, 0, 2]]);
     parts.push(new Uint8Array(h.buffer), nm, f.data);
     const c = new DataView(new ArrayBuffer(46));
-    write(c, [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, sz, 4], [24, sz, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]);
+    // version made by = 0x0314 (UNIX + ZIP 2.0), mode 0644: tránh lỗi macOS unzip giải mã tên UTF-8 theo CP437
+    write(c, [[0, 0x02014b50, 4], [4, 0x0314, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, sz, 4], [24, sz, 4], [28, nm.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0x81a40000, 4], [42, off, 4]]);
     central.push(new Uint8Array(c.buffer), nm);
     off += 30 + nm.length + sz;
   }

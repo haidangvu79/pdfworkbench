@@ -1,9 +1,11 @@
-// Che thông tin nhạy cảm: tự dò rồi đặt ô che đen (trang được chuyển thành ảnh khi xuất).
+// Che thông tin nhạy cảm: tự dò rồi đặt ô che đen (chỉ xoá đúng vùng, hoặc ảnh hoá toàn trang nếu bật bảo mật tối đa).
 import { t } from '../core/i18n.js';
 import { CATEGORIES, DEFAULT_CATS, findSensitive, mask } from '../core/sensitive.js';
 import { hasNativeText, ocrCache } from '../core/textlayer.js';
-import { getSetting, setSetting } from '../core/store.js';
+import { getSetting, setSetting, subscribe } from '../core/store.js';
+import { hasRedaction } from '../core/overlays.js';
 import { openPageEditor } from '../ui/page-editor.js';
+import { shouldWarnRedactHistory, makeSessionPrivate } from '../ui/history.js';
 
 export default {
   id: 'redact', icon: '▮',
@@ -19,6 +21,11 @@ export default {
     <p class="hint" data-sum hidden></p>
     <div class="spots" data-list hidden></div>
     <button data-action="apply" data-apply hidden>■ ${t('red.apply')}</button>
+    <label class="chk"><input type="checkbox" data-forceraster> <span>${t('red.forceRaster')}</span></label>
+    <div class="red-priv" data-priv hidden>
+      <p class="hint warn">${t('red.histWarn')}</p>
+      <button type="button" data-makepriv>🔒 ${t('red.histPriv')}</button>
+    </div>
     <p class="hint">${t('red.hint')}</p>`,
   actions: {
     // tự quét chuột: mở trình sửa trang ở chế độ che đen (trang đang chọn, hoặc trang đầu)
@@ -57,9 +64,23 @@ export default {
       ctx.toast(t('red.done', { n: chosen.length }), 7000);
     },
   },
-  mount(el) {
+  mount(el, ctx) {
     const saved = getSetting('red.cats', DEFAULT_CATS);
     el.querySelectorAll('.chips input').forEach(i => { i.checked = saved.includes(i.value); });
     el.querySelector('.chips').addEventListener('change', () => setSetting('red.cats', [...el.querySelectorAll('.chips input:checked')].map(i => i.value)));
+    const fr = el.querySelector('[data-forceraster]');
+    fr.checked = !!getSetting('redact.forceRaster', false);
+    fr.addEventListener('change', () => setSetting('redact.forceRaster', fr.checked));
+    const privBox = el.querySelector('[data-priv]');
+    const refreshPriv = async () => {
+      const any = ctx.store.pages.some(hasRedaction);
+      privBox.hidden = !(any && await shouldWarnRedactHistory());
+    };
+    el.querySelector('[data-makepriv]').addEventListener('click', async () => {
+      await makeSessionPrivate();
+      privBox.hidden = true;
+    });
+    refreshPriv();
+    return subscribe(() => { refreshPriv(); });
   },
 };

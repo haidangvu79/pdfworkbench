@@ -8,14 +8,15 @@
 // Lưu vào lớp phủ của trang (như trình sửa trang): chỗ tô được in vào PDF khi lưu, ghi chú thành chú thích
 // PDF thật (biểu tượng ghi chú, mở ra đọc được trong Acrobat, trình xem của trình duyệt…).
 // Trình xem vẽ các lớp này bằng HTML chồng lên trang (không dựng lại PDF) -> hiện ngay, thu phóng vẫn khớp.
-import { store, commit, subscribe, undo, redo } from '../core/store.js';
-import { hasCropFit } from '../core/crop.js';
+import { store, commit, subscribe, undo, redo, getSetting, setSetting } from '../core/store.js';
+import { rotRect, PAPER } from '../core/crop.js';
+import { layoutOptions } from '../core/output.js';
+import { aspectOf } from '../core/thumbs.js';
 import { t } from '../core/i18n.js';
-import { esc } from '../core/util.js';
+import { esc, A4, LETTER } from '../core/util.js';
 import { toast } from './feedback.js';
 import { icon } from './icons.js';
 import { makeTextImage, FONTS } from '../core/textimg.js';
-import { getSetting, setSetting } from '../core/store.js';
 
 export const HL_COLORS = ['#ffe033', '#7be07b', '#ff8fc8', '#7cc4ff'];
 export const NOTE_COLOR = '#ffc83d';
@@ -23,8 +24,56 @@ export const NOTE_COLOR = '#ffc83d';
 export const isLive = o => (o.type === 'rect' && o.mode === 'highlight') || o.type === 'note' || (o.type === 'sig' && !!o.vt);
 const TEXT_SIZES = { s: .018, m: .026, l: .036 };   // chiều cao 1 dòng / chiều cao trang
 const TEXT_COLORS = ['#18181c', '#1c3f94', '#c8322b'];
-/** trang mà vị trí trên trình xem = vị trí lớp phủ (PDF, không cắt lề / đổi khổ) */
-export const liveOk = p => store.sources.get(p?.src)?.kind === 'pdf' && !hasCropFit(p);
+/** hỗ trợ vẽ trực tiếp trên mọi loại trang (PDF, scan, ảnh, XFA, trang trắng, kể cả đã cắt lề / đổi khổ) */
+export const liveOk = p => !!p && !!store.sources.get(p.src);
+
+/** Phép biến đổi tuyến tính từ hệ toạ độ lớp phủ (0..1 của contentFrame) sang trang hiển thị trong trình xem (0..1). */
+function viewFrame(p) {
+  const s = store.sources.get(p?.src);
+  if (!s) return { ax: 1, bx: 0, ay: 1, by: 0 };
+  let ax = 1, bx = 0, ay = 1, by = 0;
+  const rot = (((p.rot || 0) % 360) + 360) % 360;
+  let pageAr = aspectOf(p.src, p.idx) || (A4[0] / A4[1]);
+  if (s.kind === 'image' && s.w && s.h) {
+    const opts = s.scan ? { size: 'a4', margin: 0 } : layoutOptions();
+    const m = +opts.margin || 0;
+    let W, H, k;
+    if (opts.size === 'fit') { k = 72 / 96; W = s.w * k + 2 * m; H = s.h * k + 2 * m; }
+    else {
+      const base = opts.size === 'letter' ? LETTER : A4;
+      [W, H] = s.w > s.h ? [base[1], base[0]] : base;
+      k = Math.min((W - 2 * m) / s.w, (H - 2 * m) / s.h);
+    }
+    const fx0 = (s.w * k) / W, fy0 = (s.h * k) / H;
+    const [fx, fy] = rot % 180 ? [fy0, fx0] : [fx0, fy0];
+    if (!p.crop) { ax = fx; bx = (1 - fx) / 2; ay = fy; by = (1 - fy) / 2; }
+    pageAr = W / H;
+  }
+  let dw = rot % 180 ? 1 / pageAr : pageAr, dh = 1;
+  if (s.kind === 'image' && s.w && s.h && p.crop) dw = rot % 180 ? s.h / s.w : s.w / s.h;
+  if (p.crop) {
+    const r = rotRect(p.crop, rot);
+    const x0 = r.cx - r.w / 2, y0 = r.cy - r.h / 2;
+    ax = 1 / r.w; bx = -x0 / r.w;
+    ay = 1 / r.h; by = -y0 / r.h;
+    dw *= r.w; dh *= r.h;
+  }
+  if (p.fit && PAPER[p.fit]) {
+    let [PW, PH] = PAPER[p.fit];
+    if (dw > dh) [PW, PH] = [PH, PW];
+    const sc = Math.min(PW / dw, PH / dh), fx = (dw * sc) / PW, fy = (dh * sc) / PH;
+    ax *= fx; bx = bx * fx + (1 - fx) / 2;
+    ay *= fy; by = by * fy + (1 - fy) / 2;
+  }
+  return { ax, bx, ay, by };
+}
+const o2vPt = (p, ox, oy) => { const f = viewFrame(p); return [f.ax * ox + f.bx, f.ay * oy + f.by]; };
+const v2oPt = (p, vx, vy) => { const f = viewFrame(p); return [(vx - f.bx) / f.ax, (vy - f.by) / f.ay]; };
+const o2vRect = (p, o) => { const f = viewFrame(p); return { cx: f.ax * o.cx + f.bx, cy: f.ay * o.cy + f.by, w: o.w * f.ax, h: (o.h || 0) * f.ay }; };
+const v2oRect = (p, r) => {
+  const f = viewFrame(p), ox0 = (r.x0 - f.bx) / f.ax, ox1 = (r.x1 - f.bx) / f.ax, oy0 = (r.y0 - f.by) / f.ay, oy1 = (r.y1 - f.by) / f.ay;
+  return { cx: (ox0 + ox1) / 2, cy: (oy0 + oy1) / 2, w: ox1 - ox0, h: oy1 - oy0 };
+};
 
 export function toolsHtml() {
   return `<div class="vw-tools" role="group">
@@ -55,15 +104,21 @@ export function mountAnnot({ root, eventBus, container }) {
   function draw(div) {
     const i = idxOf(div), p = pages()[i], L = layer(div);
     if (!p || !liveOk(p)) { L.innerHTML = ''; return; }
+    const f = viewFrame(p);
     L.innerHTML = (p.ov || []).map((o, k) => {
-      if (o.type === 'rect' && o.mode === 'highlight')
-        return `<div class="vw-hl" data-k="${k}" style="left:${(o.cx - o.w / 2) * 100}%;top:${(o.cy - o.h / 2) * 100}%;width:${o.w * 100}%;height:${o.h * 100}%;background:${esc(o.fill || HL_COLORS[0])};${o.angle ? `transform:rotate(${o.angle}deg)` : ''}"></div>`;
+      if (o.type === 'rect' && o.mode === 'highlight') {
+        const vr = o2vRect(p, o);
+        return `<div class="vw-hl" data-k="${k}" style="left:${(vr.cx - vr.w / 2) * 100}%;top:${(vr.cy - vr.h / 2) * 100}%;width:${vr.w * 100}%;height:${vr.h * 100}%;background:${esc(o.fill || HL_COLORS[0])};${o.angle ? `transform:rotate(${o.angle}deg)` : ''}"></div>`;
+      }
       if (o.type === 'sig' && o.vt) {
         const sg = store.signatures.get(o.sig); if (!sg) return '';
-        return `<img class="vw-txt" data-k="${k}" src="${sg.url}" alt="${esc(sg.text || '')}" draggable="false" style="left:${o.cx * 100}%;top:${o.cy * 100}%;width:${o.w * 100}%;transform:translate(-50%,-50%)${o.angle ? ` rotate(${o.angle}deg)` : ''};opacity:${o.opacity ?? 1}${txt?.i === i && txt.k === k ? ';visibility:hidden' : ''}">`;
+        const [vx, vy] = o2vPt(p, o.cx, o.cy), vw = o.w * f.ax;
+        return `<img class="vw-txt" data-k="${k}" src="${sg.url}" alt="${esc(sg.text || '')}" draggable="false" style="left:${vx * 100}%;top:${vy * 100}%;width:${vw * 100}%;transform:translate(-50%,-50%)${o.angle ? ` rotate(${o.angle}deg)` : ''};opacity:${o.opacity ?? 1}${txt?.i === i && txt.k === k ? ';visibility:hidden' : ''}">`;
       }
-      if (o.type === 'note')
-        return `<button class="vw-note" data-k="${k}" style="left:${o.cx * 100}%;top:${o.cy * 100}%;--c:${esc(o.color || NOTE_COLOR)}" title="${esc(o.text || '')}" aria-label="${t('vw.note')}">${icon('note')}</button>`;
+      if (o.type === 'note') {
+        const [vx, vy] = o2vPt(p, o.cx, o.cy);
+        return `<button class="vw-note" data-k="${k}" style="left:${vx * 100}%;top:${vy * 100}%;--c:${esc(o.color || NOTE_COLOR)}" title="${esc(o.text || '')}" aria-label="${t('vw.note')}">${icon('note')}</button>`;
+      }
       return '';
     }).join('');
   }
@@ -117,7 +172,7 @@ export function mountAnnot({ root, eventBus, container }) {
     }
     return res.filter(r => r.x1 - r.x0 > .002);
   }
-  const toRect = (r, fill) => ({ type: 'rect', mode: 'highlight', fill, cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2, w: r.x1 - r.x0, h: r.y1 - r.y0 });
+  const toRect = (p, r, fill) => ({ type: 'rect', mode: 'highlight', fill, ...v2oRect(p, r) });
 
   /** tô phần đang bôi đen; trả về chỗ cuối (để gắn ghi chú) */
   function highlightSelection() {
@@ -126,7 +181,7 @@ export function mountAnnot({ root, eventBus, container }) {
     commit(s => {
       for (const [i, rects] of m) {
         const p = s.pages[i]; if (!liveOk(p)) { bad = true; continue; }
-        p.ov = [...(p.ov || []), ...rects.map(r => toRect(r, color))];
+        p.ov = [...(p.ov || []), ...rects.map(r => toRect(p, r, color))];
         const r = rects[rects.length - 1]; end = { i, x: r.x1, y: r.y0 };
       }
     });
@@ -182,7 +237,8 @@ export function mountAnnot({ root, eventBus, container }) {
     el.innerHTML = `<textarea rows="4" placeholder="${t('vw.notePh')}">${esc(o.text || '')}</textarea>
       <div class="row"><button data-del>${icon('trash')}<span>${t('vw.del')}</span></button><span class="grow"></span><button data-ok class="primary">${t('vw.done')}</button></div>`;
     root.appendChild(el);
-    const x = b.left + o.cx * b.width, y = b.top + o.cy * b.height;
+    const p = pages()[i], [vx, vy] = o2vPt(p, o.cx, o.cy);
+    const x = b.left + vx * b.width, y = b.top + vy * b.height;
     el.style.left = Math.max(6, Math.min(r.width - el.offsetWidth - 6, x - r.left + 16)) + 'px';
     el.style.top = Math.max(54, Math.min(r.height - el.offsetHeight - 6, y - r.top + 16)) + 'px';
     const ta = el.querySelector('textarea');
@@ -195,10 +251,12 @@ export function mountAnnot({ root, eventBus, container }) {
     });
     setTimeout(() => ta.focus(), 0);
   }
-  function addNote(i, x, y) {
-    if (!liveOk(pages()[i])) { notHere(); return; }
+  function addNote(i, vx, vy) {
+    const p = pages()[i];
+    if (!liveOk(p)) { notHere(); return; }
+    const [ox, oy] = v2oPt(p, Math.max(0, Math.min(.97, vx)), Math.max(0, Math.min(.97, vy)));
     let k = -1;
-    change(i, ov => { ov.push({ type: 'note', cx: Math.max(0, Math.min(.97, x)), cy: Math.max(0, Math.min(.97, y)), text: '', color: NOTE_COLOR }); k = ov.length - 1; });
+    change(i, ov => { ov.push({ type: 'note', cx: ox, cy: oy, text: '', color: NOTE_COLOR }); k = ov.length - 1; });
     requestAnimationFrame(() => openPop(i, k, true));
   }
 
@@ -218,9 +276,10 @@ export function mountAnnot({ root, eventBus, container }) {
     const p = pages()[i]; if (!liveOk(p)) { notHere(); return; }
     const o = k >= 0 ? p.ov?.[k] : null, sg = o && store.signatures.get(o.sig);
     const st = o?.vt ? { size: o.vt.size || 'm', color: sg?.style?.color || TEXT_COLORS[0] } : textStyle();
-    if (o) { // góc trên-trái của chữ đang có
-      const div = pageDivs().find(d => idxOf(d) === i), b = div && boxOf(div), hf = b ? (o.w * b.width / sg.aspect) / b.height : 0;
-      x = o.cx - o.w / 2; y = o.cy - hf / 2;
+    if (o) { // góc trên-trái của chữ đang có (toạ độ trình xem)
+      const f = viewFrame(p), [vcx, vcy] = o2vPt(p, o.cx, o.cy), vw = o.w * f.ax;
+      const div = pageDivs().find(d => idxOf(d) === i), b = div && boxOf(div), hf = b ? (vw * b.width / sg.aspect) / b.height : 0;
+      x = vcx - vw / 2; y = vcy - hf / 2;
     } else y -= TEXT_SIZES[st.size] / 2;
     const el = document.createElement('div'); el.className = 'vw-tedit';
     el.innerHTML = `<div class="vw-tbar">${Object.keys(TEXT_SIZES).map(z => `<button data-size="${z}" class="${z === st.size ? 'on' : ''}" title="${t('vw.tsize.' + z)}">${{ s: 'A', m: 'A', l: 'A' }[z]}</button>`).join('')}
@@ -260,7 +319,8 @@ export function mountAnnot({ root, eventBus, container }) {
     makeTextImage(text, { font: 'sans', color }).then(id => {
       const n = store.signatures.get(id), lines = text.split('\n').length;
       const hf = TEXT_SIZES[size] * lines, wf = Math.min(.98, hf * (b.height / b.width) * n.aspect);
-      const no = { type: 'sig', sig: id, cx: Math.min(1 - wf / 2, x + wf / 2), cy: y + hf / 2, w: wf, angle: 0, opacity: 1, blend: 'normal', vt: { size } };
+      const f = viewFrame(p), [ocx, ocy] = v2oPt(p, Math.min(1 - wf / 2, x + wf / 2), y + hf / 2);
+      const no = { type: 'sig', sig: id, cx: ocx, cy: ocy, w: wf / f.ax, angle: 0, opacity: 1, blend: 'normal', vt: { size } };
       change(i, ov => { if (o && ov[k] === o) ov[k] = no; else ov.push(no); });
     });
   }
@@ -305,8 +365,9 @@ export function mountAnnot({ root, eventBus, container }) {
     if (drag.kind === 'text') {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
       if (!drag.moved) return;
-      const b = boxOf(drag.div), o = pages()[drag.i]?.ov?.[drag.k]; if (!o) return;
-      drag.to = [o.cx + (e.clientX - drag.x) / b.width, o.cy + (e.clientY - drag.y) / b.height];
+      const b = boxOf(drag.div), p = pages()[drag.i], o = p?.ov?.[drag.k]; if (!o) return;
+      const [vx0, vy0] = o2vPt(p, o.cx, o.cy);
+      drag.to = [vx0 + (e.clientX - drag.x) / b.width, vy0 + (e.clientY - drag.y) / b.height];
       drag.el.style.left = drag.to[0] * 100 + '%'; drag.el.style.top = drag.to[1] * 100 + '%';
       return;
     }
@@ -325,20 +386,24 @@ export function mountAnnot({ root, eventBus, container }) {
   const onUp = e => {
     const d = drag; drag = null;
     if (d?.kind === 'text') {
-      if (d.moved && d.to) change(d.i, ov => { ov[d.k] = { ...ov[d.k], cx: Math.max(0, Math.min(1, d.to[0])), cy: Math.max(0, Math.min(1, d.to[1])) }; });
-      else openText(d.i, 0, 0, d.k);
+      if (d.moved && d.to) {
+        const p = pages()[d.i], [ocx, ocy] = v2oPt(p, Math.max(0, Math.min(1, d.to[0])), Math.max(0, Math.min(1, d.to[1])));
+        change(d.i, ov => { ov[d.k] = { ...ov[d.k], cx: ocx, cy: ocy }; });
+      } else openText(d.i, 0, 0, d.k);
       return;
     }
     if (d?.kind === 'note') {
-      if (d.moved && d.to) change(d.i, ov => { ov[d.k] = { ...ov[d.k], cx: d.to[0], cy: d.to[1] }; });
-      else openPop(d.i, d.k);
+      if (d.moved && d.to) {
+        const p = pages()[d.i], [ocx, ocy] = v2oPt(p, d.to[0], d.to[1]);
+        change(d.i, ov => { ov[d.k] = { ...ov[d.k], cx: ocx, cy: ocy }; });
+      } else openPop(d.i, d.k);
       return;
     }
     if (d?.kind === 'box') {
       d.el.remove();
-      const b = boxOf(d.div), x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
+      const p = pages()[d.i], b = boxOf(d.div), x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1), y0 = Math.min(d.y0, d.y1), y1 = Math.max(d.y0, d.y1);
       if ((x1 - x0) * b.width > 4 && (y1 - y0) * b.height > 4)
-        change(d.i, ov => ov.push(toRect({ x0: Math.max(0, x0), y0: Math.max(0, y0), x1: Math.min(1, x1), y1: Math.min(1, y1) }, color)));
+        change(d.i, ov => ov.push(toRect(p, { x0: Math.max(0, x0), y0: Math.max(0, y0), x1: Math.min(1, x1), y1: Math.min(1, y1) }, color)));
       return;
     }
     // vừa bôi đen chữ?
@@ -351,7 +416,7 @@ export function mountAnnot({ root, eventBus, container }) {
       // bấm (không kéo) lên chỗ đã tô -> đổi màu / xoá
       if (d?.kind === 'click' && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 5) {
         const i = idxOf(d.div), p = pages()[i]; if (!p || !liveOk(p)) return;
-        const [x, y] = fracAt(d.div, e);
+        const [vx, vy] = fracAt(d.div, e), [x, y] = v2oPt(p, vx, vy);
         const k = (p.ov || []).findLastIndex(o => o.type === 'rect' && o.mode === 'highlight' && Math.abs(x - o.cx) <= o.w / 2 && Math.abs(y - o.cy) <= o.h / 2);
         if (k >= 0) rectChip(i, k, e.clientX, e.clientY - 8);
       }
