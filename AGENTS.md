@@ -86,6 +86,9 @@ Every change must work in all three builds:
 - Commit identity: always commit as `haidangvu79 <71771738+haidangvu79@users.noreply.github.com>`
   (never `hvu-amintella` or a work email). Keep `git config --local user.name` and `user.email`
   set accordingly (shared across all worktrees).
+- Mark which agent made a commit with a trailer at the end of the message, after a blank line:
+  - Antigravity: `Assisted-by: Antigravity`
+  - Claude Code: the `Co-Authored-By: Claude ...` line it adds already does this.
 - Never amend, rebase published commits or force-push. Add new commits.
 - Commit or push only when the user asks.
 - Commit messages follow Conventional Commits: `feat(scope): ...`, `fix(...)`, `perf(...)`,
