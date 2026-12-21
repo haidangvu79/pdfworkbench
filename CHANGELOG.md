@@ -3,6 +3,12 @@
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Changed
+- **Đồng bộ giao diện icon & thanh công cụ** (`index.html`, `src/style.css`, `src/ui/icons.js`, `src/ui/panel.js`, `src/ui/page-editor.js`): thống nhất bộ icon SVG đơn sắc, sắp xếp thanh công cụ thành lưới 4×4 theo nhóm, sửa bố cục thanh trên cùng ở màn hình 1024px và trình sửa trang trên điện thoại.
+- **Tài liệu** (`README.md`, `docs/ROADMAP.md`): cập nhật đầy đủ các tính năng của `beta.7` (AES-128, tách QR, sửa chữ theo đoạn, bản 1 file OCR, Node ≥ 20) và trạng thái CSP.
+### Tests
+- Tách từ điển đa ngôn ngữ sang `src/core/i18n-dict.js` và tự động kiểm tra khớp khoá `en / fr / vi` trong `npm run lint` (`scripts/check-i18n.mjs`).
+- Hỗ trợ `PW_PORT` / `PW_REUSE=1` trong `playwright.config.js` và sửa đường dẫn fixture tương thích Windows (`fileURLToPath`).
 
 ## [1.0.0-beta.7] - 2026-12-20
 Nâng cấp nhân đọc PDF `pdfjs-dist` 4.10, sửa chữ theo đoạn nhiều dòng, tách theo mã QR, mã hoá PDF AES-128 và bản 1 file HTML có sẵn OCR offline.

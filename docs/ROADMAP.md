@@ -25,7 +25,7 @@ Nén (giữ mã 2D-Doc), điền form AcroForm và XFA, ký (vẽ / gõ / chụp
 ## Kỹ thuật
 - [ ] **Tách bộ khung chung cho hệ 1001 app:** i18n, cài đặt, hộp thoại, lịch sử, PWA, hướng dẫn. Đặt namespace cho localStorage và IndexedDB theo từng app.
 - [ ] **Chạy test tự động trên WebKit và Firefox** (Playwright), nếu môi trường CI tải được các trình duyệt này.
-- [ ] Khoá CSP cho bản PWA.
+- [x] Khoá CSP cho bản PWA.
 
 ## Cân nhắc, chưa làm
 - **AI chạy trên máy** (tóm tắt, phân loại): mô hình nặng, điện thoại khó chạy được.
