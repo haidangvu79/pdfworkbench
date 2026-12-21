@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/**', 'dist-pwa/**', 'dist-ocr/**', 'node_modules/**', 'test-results/**', 'playwright-report/**'] },
+  { ignores: ['dist/**', 'dist-pwa/**', 'dist-ocr/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', '.claude/worktrees/**'] },
   js.configs.recommended,
   {
     files: ['src/**/*.js', 'pwa/**/*.js'],
