@@ -2,6 +2,8 @@
 
 Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file lên server. Có ba bản build từ cùng một mã nguồn: một file HTML gọn nhẹ (mở bằng `file://`, chạy offline), một file HTML tích hợp sẵn OCR offline (`build:ocr`, ~17 MB), hoặc PWA cài lên điện thoại và máy tính.
 
+**Dùng ngay:** <https://haidangvu79.github.io/pdfworkbench/> (bản PWA, mở trên trình duyệt và cài được lên máy; file của bạn vẫn chỉ xử lý trên máy).
+
 **Tính năng:**
 - **Trang:** ghép, tách (kể cả tách thông minh theo trang trắng, theo mẫu chữ, theo mã QR, theo bookmark), sắp xếp, xoay, nhân bản.
 - **Trình xem PDF:** mở 1 file là vào trình xem: cuộn liên tục, thu phóng (cả Ctrl + cuộn, 2 ngón), ảnh thu nhỏ + mục lục, chọn / sao chép chữ, tìm không phân biệt dấu, in, về bàn trang để sửa.
@@ -95,4 +97,4 @@ App có sẵn hướng dẫn: tour nhanh tự chạy lần đầu (màn hình b�
 
 ## Giấy phép
 
-Chưa chọn giấy phép (`UNLICENSED`): mã nguồn thuộc quyền tác giả, chưa cho phép người khác dùng lại. Nếu muốn mở mã nguồn, hãy thêm file `LICENSE`, ví dụ MIT. Các thư viện bên thứ ba có giấy phép riêng, xem file THIRD_PARTY_LICENSES.md.
+Mã nguồn phát hành theo giấy phép [MIT](LICENSE). Các thư viện và font bên thứ ba có giấy phép riêng, xem [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
