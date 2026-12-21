@@ -3,11 +3,19 @@
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- **Giấy phép MIT** (`LICENSE`, `package.json`): mã nguồn công khai theo giấy phép MIT; màn hình Giới thiệu ghi "mã nguồn mở (giấy phép MIT)" thay cho "không thương mại" (en / fr / vi).
+### Fixed
+- **Lịch sử phiên: tránh tranh chấp khi bấm Phiên mới** (`src/core/history.js`): các lần gọi `saveSession()` được xếp hàng chạy tuần tự, không còn ghi đè lẫn nhau.
 ### Changed
+- **README công khai** (`README.md`): thêm link dùng ngay bản PWA <https://haidangvu79.github.io/pdfworkbench/> và cập nhật mục Giấy phép.
+- **`THIRD_PARTY_LICENSES.md`**: cập nhật `pdfjs-dist` 4.10.38, thêm `jsqr` 1.4.0 (Apache-2.0), ghi rõ Tesseract.js + fontkit + Noto Sans có trong cả bản PWA và bản 1 file có OCR (`build:ocr`).
 - **Đồng bộ giao diện icon & thanh công cụ** (`index.html`, `src/style.css`, `src/ui/icons.js`, `src/ui/panel.js`, `src/ui/page-editor.js`): thống nhất bộ icon SVG đơn sắc, sắp xếp thanh công cụ thành lưới 4×4 theo nhóm, sửa bố cục thanh trên cùng ở màn hình 1024px và trình sửa trang trên điện thoại.
 - **Tài liệu** (`README.md`, `docs/ROADMAP.md`): cập nhật đầy đủ các tính năng của `beta.7` (AES-128, tách QR, sửa chữ theo đoạn, bản 1 file OCR, Node ≥ 20) và trạng thái CSP.
 ### Tests
 - Tách từ điển đa ngôn ngữ sang `src/core/i18n-dict.js` và tự động kiểm tra khớp khoá `en / fr / vi` trong `npm run lint` (`scripts/check-i18n.mjs`).
+- **Test tự động trên Firefox và WebKit** (`playwright.config.js`, `.github/workflows/ci.yml`): thêm project Playwright `firefox` / `webkit`, lệnh `npm run test:cross` và job CI riêng chạy đa trình duyệt.
+- Bỏ phụ thuộc lệnh `unzip` / `pdftotext` trong test: đọc ZIP bằng helper thuần JS `unzipEntries` (`tests/helpers.js`), đọc chữ PDF bằng helper `pageText` có sẵn; sửa thời gian chờ để test ổn định trên mọi trình duyệt.
 - Hỗ trợ `PW_PORT` / `PW_REUSE=1` trong `playwright.config.js` và sửa đường dẫn fixture tương thích Windows (`fileURLToPath`).
 
 ## [1.0.0-beta.7] - 2026-12-20
