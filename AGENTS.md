@@ -83,6 +83,9 @@ Every change must work in all three builds:
 
 - Never commit to `main` directly and never merge into it. Work on a `feature/*` branch made from
   `main`; changes reach `main` only through a pull request that a human merges.
+- Commit identity: always commit as `haidangvu79 <71771738+haidangvu79@users.noreply.github.com>`
+  (never `hvu-amintella` or a work email). Keep `git config --local user.name` and `user.email`
+  set accordingly (shared across all worktrees).
 - Never amend, rebase published commits or force-push. Add new commits.
 - Commit or push only when the user asks.
 - Commit messages follow Conventional Commits: `feat(scope): ...`, `fix(...)`, `perf(...)`,
