@@ -11,7 +11,7 @@
     "build:all": "vite build && vite build --mode pwa",
     "preview": "vite preview",
     "preview:pwa": "vite preview --mode pwa --outDir dist-pwa",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-i18n.mjs",
     "test": "playwright test",
     "test:ui": "playwright test --ui"
   },
