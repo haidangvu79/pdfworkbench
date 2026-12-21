@@ -13,6 +13,7 @@
     "preview:pwa": "vite preview --mode pwa --outDir dist-pwa",
     "lint": "eslint . && node scripts/check-i18n.mjs",
     "test": "playwright test",
+    "test:cross": "playwright test --project=firefox --project=webkit tests/app.spec.js tests/viewer.spec.js tests/viewer-annot.spec.js tests/form.spec.js tests/xfa.spec.js tests/redact-vector.spec.js tests/compress.spec.js tests/crop.spec.js tests/split.spec.js tests/p2-security.spec.js tests/guide.spec.js",
     "test:ui": "playwright test --ui"
   },
   "dependencies": {

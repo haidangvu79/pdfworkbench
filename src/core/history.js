@@ -61,41 +61,50 @@ async function makeThumb() {
   } catch { return ''; }
 }
 
-/** Lưu phiên hiện tại (gọi tự động sau mỗi thay đổi). */
-export async function saveSession() {
-  if (session.private || !getSetting('hist.on', true) || !store.pages.length || !(await historyAvailable())) return;
-  const print = fingerprint(); if (print === session.lastPrint) return;
-  session.lastPrint = print;
-  const now = Date.now();
-  if (!session.id) { session.id = 's' + now.toString(36) + Math.random().toString(36).slice(2, 6); session.created = now; session.name = null; }
-  const id = session.id;
-  const used = new Set(store.pages.map(p => p.src)), sources = {}, newBlobs = [];
-  let size = 0;
-  for (const sid of used) {
-    const s = store.sources.get(sid); if (!s) continue;
-    const { js, url, bytes, blobKey, ...meta } = s;
-    if (bytes) {
-      size += bytes.length;
-      // mỗi file gốc chỉ ghi vào kho 1 lần; khoá lưu kèm trong phiên
-      if (!blobKey || !blobKey.startsWith(id + '/')) { s.blobKey = `${id}/${sid}`; newBlobs.push([s.blobKey, bytes]); }
-      meta.blob = s.blobKey;
+let saving = Promise.resolve();
+
+/** Save the current session (serialized so callers wait for any in-flight autosave). */
+export function saveSession() {
+  const task = async () => {
+    if (session.private || !getSetting('hist.on', true) || !store.pages.length || !(await historyAvailable())) return;
+    const print = fingerprint(); if (print === session.lastPrint) return;
+    const now = Date.now();
+    if (!session.id) { session.id = 's' + now.toString(36) + Math.random().toString(36).slice(2, 6); session.created = now; session.name = null; }
+    const id = session.id;
+    const used = new Set(store.pages.map(p => p.src)), sources = {}, newBlobs = [];
+    let size = 0;
+    for (const sid of used) {
+      const s = store.sources.get(sid); if (!s) continue;
+      const { js, url, bytes, blobKey, ...meta } = s;
+      if (bytes) {
+        size += bytes.length;
+        // mỗi file gốc chỉ ghi vào kho 1 lần; khoá lưu kèm trong phiên
+        const key = (!blobKey || !blobKey.startsWith(id + '/')) ? `${id}/${sid}` : blobKey;
+        if (key !== blobKey) newBlobs.push([s, key, bytes]);
+        meta.blob = key;
+      }
+      sources[sid] = meta;
     }
-    sources[sid] = meta;
-  }
-  const sigIds = new Set(store.pages.flatMap(p => (p.ov || []).map(o => o.sig))), sigs = {};
-  for (const gid of sigIds) { const g = store.signatures.get(gid); if (g) { sigs[gid] = { id: gid, url: g.url, aspect: g.aspect, kind: g.kind || 'sig', params: g.params, name: g.name || '', text: g.text, style: g.style }; size += g.url.length * .75; } }
-  const ocr = {};
-  for (const p of store.pages) { const k = p.src + ':' + p.idx; if (ocrCache.has(k)) ocr[k] = ocrCache.get(k); }
-  const rec = { id, name: session.name || sessionName(), created: session.created || now, updated: now, pages: store.pages, sources, sigs, ocr, size, pageCount: store.pages.length, thumb: await makeThumb() };
-  const keep = new Set(Object.values(sources).map(m => m.blob).filter(Boolean));
-  await run(['sessions', 'blobs'], 'readwrite', (ss, bs) => {
-    const prev = ss.get(id);
-    prev.onsuccess = () => { // file không còn dùng trong phiên -> xoá khỏi kho
-      for (const m of Object.values(prev.result?.sources || {})) if (m.blob && !keep.has(m.blob)) bs.delete(m.blob);
-      ss.put(rec);
-      for (const [k, b] of newBlobs) bs.put(b, k);
-    };
-  });
+    const sigIds = new Set(store.pages.flatMap(p => (p.ov || []).map(o => o.sig))), sigs = {};
+    for (const gid of sigIds) { const g = store.signatures.get(gid); if (g) { sigs[gid] = { id: gid, url: g.url, aspect: g.aspect, kind: g.kind || 'sig', params: g.params, name: g.name || '', text: g.text, style: g.style }; size += g.url.length * .75; } }
+    const ocr = {};
+    for (const p of store.pages) { const k = p.src + ':' + p.idx; if (ocrCache.has(k)) ocr[k] = ocrCache.get(k); }
+    const rec = { id, name: session.name || sessionName(), created: session.created || now, updated: now, pages: store.pages, sources, sigs, ocr, size, pageCount: store.pages.length, thumb: await makeThumb() };
+    const keep = new Set(Object.values(sources).map(m => m.blob).filter(Boolean));
+    await run(['sessions', 'blobs'], 'readwrite', (ss, bs) => {
+      const prev = ss.get(id);
+      prev.onsuccess = () => { // file không còn dùng trong phiên -> xoá khỏi kho
+        for (const m of Object.values(prev.result?.sources || {})) if (m.blob && !keep.has(m.blob)) bs.delete(m.blob);
+        ss.put(rec);
+        for (const [, k, b] of newBlobs) bs.put(b, k);
+      };
+    });
+    for (const [s, k] of newBlobs) s.blobKey = k;
+    if (session.id === id) session.lastPrint = print;
+  };
+  const next = saving.then(task, task);
+  saving = next.catch(() => {});
+  return next;
 }
 
 /** Bắt đầu phiên mới (bàn trống). Phiên cũ vẫn nằm trong lịch sử. */

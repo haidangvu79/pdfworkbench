@@ -5,9 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openApp, addFiles, download } from './helpers.js';
+import { openApp, addFiles, download, pageText } from './helpers.js';
 
 const d = mkdtempSync(join(tmpdir(), 'vwa-'));
+let hasPoppler = true;
+try { execFileSync('pdftoppm', ['-v'], { stdio: 'ignore' }); execFileSync('python3', ['-c', 'from PIL import Image']); } catch { hasPoppler = false; }
 const ovs = page => page.evaluate(() => window.__pdfwStore().pages.map(p => p.ov || []));
 async function span(page, text) {
   const s = page.locator('.viewer .textLayer span', { hasText: text }).first();
@@ -94,10 +96,12 @@ test('highlighter tool + note; saved PDF has the highlight printed and a real PD
   expect(texts).toHaveLength(1);
   expect(texts[0].lookup(PDFName.of('Contents')).decodeText()).toBe('Vérifier la date — kiểm tra lại');
   // chỗ tô được in vào trang (màu vàng ở dòng Article 3), chữ vẫn là chữ
-  const ph = page.locator('.viewer .page').first(), pp = await ph.boundingBox();
-  const share = yellowShare(f, (b.x - pp.x) / pp.width, (b.y - pp.y) / pp.height, (b.x + b.width - pp.x) / pp.width, (b.y + b.height - pp.y) / pp.height);
-  expect(share).toBeGreaterThan(.3);                                // phần lớn khung dòng chữ có màu vàng
-  expect(execFileSync('pdftotext', ['-f', '1', '-l', '1', f, '-']).toString()).toContain('Article 3');
+  if (hasPoppler || process.env.CI) {
+    const ph = page.locator('.viewer .page').first(), pp = await ph.boundingBox();
+    const share = yellowShare(f, (b.x - pp.x) / pp.width, (b.y - pp.y) / pp.height, (b.x + b.width - pp.x) / pp.width, (b.y + b.height - pp.y) / pp.height);
+    expect(share).toBeGreaterThan(.3);                              // phần lớn khung dòng chữ có màu vàng
+  }
+  expect(await pageText(out.bytes, 0)).toContain('Article 3');
 });
 
 test('notes survive the page editor', async ({ page }) => {
@@ -147,6 +151,5 @@ test('text tool: type on the page (Vietnamese too), edit, move; saved as real te
   expect(ov).toHaveLength(1);
   expect(ov[0].cy).toBeGreaterThan(.1);
   const out = await download(page, () => page.keyboard.press('Control+s'));
-  const f = join(d, 't.pdf'); writeFileSync(f, out.bytes);
-  expect(execFileSync('pdftotext', ['-f', '1', '-l', '1', f, '-']).toString()).toContain('Lu et approuvé — Nguyễn Văn Bình');
+  expect(await pageText(out.bytes, 0)).toContain('Lu et approuvé — Nguyễn Văn Bình');
 });

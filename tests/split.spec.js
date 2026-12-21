@@ -1,20 +1,15 @@
 import { test, expect } from '@playwright/test';
-import { openApp, addFiles, download, openTool } from './helpers.js';
-import { readFile, mkdtemp } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { openApp, addFiles, download, openTool, unzipEntries } from './helpers.js';
 import { PDFDocument } from 'pdf-lib';
 
 test.beforeEach(async ({ page }) => { await openApp(page); });
 
 /** Giải nén .zip (lưu kiểu store) -> [{ name, pages }] */
 async function unzipPdfs(bytes) {
-  const dir = await mkdtemp(join(tmpdir(), 'split-')), zip = join(dir, 'out.zip');
-  await (await import('node:fs/promises')).writeFile(zip, bytes);
-  const names = execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');
-  execFileSync('unzip', ['-q', zip, '-d', dir]);
-  return Promise.all(names.map(async n => ({ name: n, pages: (await PDFDocument.load(await readFile(join(dir, n)))).getPageCount() })));
+  return Promise.all(unzipEntries(bytes).map(async ({ name, bytes: data }) => ({
+    name,
+    pages: (await PDFDocument.load(data)).getPageCount(),
+  })));
 }
 
 async function split(page, mode, extra = async () => {}) {
