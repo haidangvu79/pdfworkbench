@@ -1,8 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // PW_CHROME=/đường/dẫn/chrome  -> dùng Chrome có sẵn thay vì trình duyệt Playwright tải về
+// PW_PORT=4174                 -> đổi cổng test server khi chạy nhiều agent song song
+// PW_REUSE=1                   -> tái dùng server sẵn có (mặc định tắt để luôn build mới)
 const exe = process.env.PW_CHROME;
-const PORT = 4173;
+const PORT = Number(process.env.PW_PORT) || 4173;
 
 export default defineConfig({
   testDir: 'tests',
@@ -20,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: `npm run build:pwa && npx vite preview --mode pwa --outDir dist-pwa --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !!process.env.PW_REUSE,
     timeout: 180_000,
   },
   projects: [

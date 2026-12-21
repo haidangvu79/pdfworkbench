@@ -4,9 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openApp, addFiles, download, openTool, waitIdle } from './helpers.js';
 
-const CHECK = new URL('./tools/check-docx.py', import.meta.url).pathname;
+const CHECK = fileURLToPath(new URL('./tools/check-docx.py', import.meta.url));
 let ok = true;
 try { execFileSync('python3', ['-c', 'import docx']); } catch { ok = false; }
 const dir = mkdtempSync(join(tmpdir(), 'docx-'));

@@ -3,8 +3,9 @@
 // Ngưỡng (BUDGET) đặt cho máy build; máy chậm hơn có thể đặt PERF_SLOW=2 để nhân ngưỡng lên.
 import { test, expect } from '@playwright/test';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const F = name => new URL(`./perf/.out/${name}`, import.meta.url).pathname;
+const F = name => fileURLToPath(new URL(`./perf/.out/${name}`, import.meta.url));
 const K = +(process.env.PERF_SLOW || 1);
 test.skip(!process.env.PERF, 'chỉ chạy khi PERF=1');
 test.setTimeout(240_000);
