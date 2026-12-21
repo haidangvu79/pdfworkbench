@@ -49,7 +49,7 @@
     "vite-plugin-singlefile": "^2.0.0"
   },
   "description": "PDF tools that run 100% on your device: merge, split, sign, scan, OCR, convert. Single-file HTML or installable PWA.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
     "node": ">=20"
   }
