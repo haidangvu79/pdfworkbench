@@ -4,6 +4,8 @@ Bộ công cụ PDF chạy **100% trên máy người dùng**, không tải file
 
 **Dùng ngay:** <https://haidangvu79.github.io/pdfworkbench/> (bản PWA, mở trên trình duyệt và cài được lên máy; file của bạn vẫn chỉ xử lý trên máy).
 
+**Tải về (offline):** <https://github.com/haidangvu79/pdfworkbench/releases/latest> (bản 1 file HTML gọn nhẹ và bản 1 file HTML có sẵn OCR; tải về rồi mở trực tiếp bằng trình duyệt, không cần cài đặt, không cần mạng).
+
 **Tính năng:**
 - **Trang:** ghép, tách (kể cả tách thông minh theo trang trắng, theo mẫu chữ, theo mã QR, theo bookmark), sắp xếp, xoay, nhân bản.
 - **Trình xem PDF:** mở 1 file là vào trình xem: cuộn liên tục, thu phóng (cả Ctrl + cuộn, 2 ngón), ảnh thu nhỏ + mục lục, chọn / sao chép chữ, tìm không phân biệt dấu, in, về bàn trang để sửa.
