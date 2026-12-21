@@ -3,12 +3,15 @@
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.0.0-beta.8] - 2026-12-21
+Công khai mã nguồn theo giấy phép MIT, sửa lỗi lưu Lịch sử phiên, đồng bộ icon & thanh công cụ và kiểm thử tự động trên Firefox / WebKit.
 ### Added
 - **Giấy phép MIT** (`LICENSE`, `package.json`): mã nguồn công khai theo giấy phép MIT; màn hình Giới thiệu ghi "mã nguồn mở (giấy phép MIT)" thay cho "không thương mại" (en / fr / vi).
 ### Fixed
 - **Lịch sử phiên: tránh tranh chấp khi bấm Phiên mới** (`src/core/history.js`): các lần gọi `saveSession()` được xếp hàng chạy tuần tự, không còn ghi đè lẫn nhau.
 ### Changed
-- **README công khai** (`README.md`): thêm link dùng ngay bản PWA <https://haidangvu79.github.io/pdfworkbench/> và cập nhật mục Giấy phép.
+- **README công khai** (`README.md`): thêm link dùng ngay bản PWA <https://haidangvu79.github.io/pdfworkbench/>, link tải bản 1 file HTML offline (thường và có OCR) tại <https://github.com/haidangvu79/pdfworkbench/releases/latest> và cập nhật mục Giấy phép.
 - **`THIRD_PARTY_LICENSES.md`**: cập nhật `pdfjs-dist` 4.10.38, thêm `jsqr` 1.4.0 (Apache-2.0), ghi rõ Tesseract.js + fontkit + Noto Sans có trong cả bản PWA và bản 1 file có OCR (`build:ocr`).
 - **Đồng bộ giao diện icon & thanh công cụ** (`index.html`, `src/style.css`, `src/ui/icons.js`, `src/ui/panel.js`, `src/ui/page-editor.js`): thống nhất bộ icon SVG đơn sắc, sắp xếp thanh công cụ thành lưới 4×4 theo nhóm, sửa bố cục thanh trên cùng ở màn hình 1024px và trình sửa trang trên điện thoại.
 - **Tài liệu** (`README.md`, `docs/ROADMAP.md`): cập nhật đầy đủ các tính năng của `beta.7` (AES-128, tách QR, sửa chữ theo đoạn, bản 1 file OCR, Node ≥ 20) và trạng thái CSP.
