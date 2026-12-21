@@ -1,7 +1,8 @@
 // Gom văn bản giấy phép của các thư viện / font có NHÚNG trong app -> src/licenses.txt (hiện ở màn hình Giới thiệu).
 // Chạy lại khi thêm / nâng cấp thư viện: node scripts/gen-licenses.mjs
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-const nm = p => new URL('../node_modules/' + p, import.meta.url).pathname;
+import { fileURLToPath } from 'node:url';
+const nm = p => fileURLToPath(new URL('../node_modules/' + p, import.meta.url));
 const pkg = p => JSON.parse(readFileSync(nm(p + '/package.json'), 'utf8'));
 const items = [
   ['pdf-lib', 'LICENSE.md', 'PDF: đọc / ghi'],

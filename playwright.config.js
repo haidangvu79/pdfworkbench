@@ -22,7 +22,7 @@ export default defineConfig({
   webServer: {
     command: `npm run build:pwa && npx vite preview --mode pwa --outDir dist-pwa --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/`,
-    reuseExistingServer: !!process.env.PW_REUSE,
+    reuseExistingServer: process.env.PW_REUSE === '1',
     timeout: 180_000,
   },
   projects: [
