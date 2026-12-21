@@ -45,6 +45,26 @@ jobs:
           name: playwright-report
           path: playwright-report/
 
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils python3-pil
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run test:cross
+      - name: Báo cáo test đa trình duyệt (khi lỗi)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-cross
+          path: playwright-report/
+
   # Đẩy tag vX.Y.Z -> tạo GitHub Release kèm file .html (thường + OCR) và .zip của bản PWA
   release:
     if: startsWith(github.ref, 'refs/tags/v')
