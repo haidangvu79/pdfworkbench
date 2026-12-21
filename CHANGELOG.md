@@ -2,6 +2,8 @@
 
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/), đánh số theo [SemVer](https://semver.org/).
 
+## [Unreleased]
+
 ## [1.0.0-beta.7] - 2026-12-20
 Nâng cấp nhân đọc PDF `pdfjs-dist` 4.10, sửa chữ theo đoạn nhiều dòng, tách theo mã QR, mã hoá PDF AES-128 và bản 1 file HTML có sẵn OCR offline.
 ### Added
