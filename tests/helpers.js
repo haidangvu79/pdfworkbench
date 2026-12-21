@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { inflateRawSync } from 'node:zlib';
 import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
 
 export const fx = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
@@ -20,7 +21,7 @@ export async function openApp(page, { viewer = false, guide = false } = {}) {
   }
   await page.goto('./');
   await expect(page.locator('#empty')).toBeVisible();
-  await setLang(page, 'en');
+  if (await page.locator('html').getAttribute('lang') !== 'en') await setLang(page, 'en');
 }
 
 /** Đổi ngôn ngữ (ô chọn nằm trong menu "⋯") */
@@ -58,6 +59,39 @@ export async function imagesOnPage(bytes, index) {
 
 export const pageCount = async bytes => (await PDFDocument.load(bytes)).getPageCount();
 export const pageSize = async (bytes, i = 0) => (await PDFDocument.load(bytes)).getPage(i).getSize();
+
+/** Parse a .zip buffer (store or deflate) -> [{ name, bytes }] without relying on external unzip CLI. */
+export function unzipEntries(buf) {
+  const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  let eocd = -1;
+  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Invalid ZIP: missing end of central directory');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder('utf-8'), entries = [];
+  for (let i = 0; i < count; i++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) throw new Error('Invalid ZIP: bad central directory header');
+    const method = dv.getUint16(off + 10, true);
+    const compSize = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const name = dec.decode(u8.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+    if (dv.getUint32(localOff, true) !== 0x04034b50) throw new Error('Invalid ZIP: bad local file header');
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const raw = u8.subarray(dataStart, dataStart + compSize);
+    const bytes = method === 0 ? Buffer.from(raw) : method === 8 ? inflateRawSync(raw) : (() => { throw new Error(`Unsupported ZIP method ${method}`); })();
+    entries.push({ name, bytes });
+  }
+  return entries;
+}
 
 /** Chữ trích được từ một trang PDF (dùng pdf.js bản Node) */
 export async function pageText(bytes, index) {

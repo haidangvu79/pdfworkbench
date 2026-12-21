@@ -91,7 +91,19 @@ test('history restores the last session', async ({ page }) => {
   await addFiles(page, 'a.pdf');
   await page.locator('.pg').first().click();
   await page.keyboard.press('r');
-  await page.waitForTimeout(2000);                                    // tự lưu sau ~1,2 s
+  // đợi tự lưu (kể cả góc xoay 90°) vào IndexedDB hoàn tất trước khi reload
+  await expect.poll(() => page.evaluate(() => new Promise(ok => {
+    if (!document.querySelector('#recent')) return ok(false);
+    const r = indexedDB.open('pdf-workbench', 1);
+    r.onerror = () => ok(false);
+    r.onsuccess = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('sessions')) { d.close(); return ok(false); }
+      const q = d.transaction('sessions', 'readonly').objectStore('sessions').getAll();
+      q.onsuccess = () => { d.close(); ok(q.result.some(s => s.pages?.[0]?.rot === 90)); };
+      q.onerror = () => { d.close(); ok(false); };
+    };
+  })), { timeout: 15_000 }).toBe(true);
   await page.reload();
   await expect(page.locator('#recent .recent')).toHaveCount(1);
   await page.click('#recent .recent');

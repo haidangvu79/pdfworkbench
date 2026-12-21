@@ -1,20 +1,15 @@
 // Kiểm thử các nâng cấp mới: sửa chữ theo đoạn nhiều dòng, tách theo mã QR,
 // đặt mật khẩu PDF (AES-128) và bản 1 file HTML tích hợp sẵn OCR chạy trên file://.
 import { test, expect } from '@playwright/test';
-import { openApp, addFiles, clickOnPaper, download, pageText, waitIdle } from './helpers.js';
+import { openApp, addFiles, clickOnPaper, download, pageText, unzipEntries, waitIdle } from './helpers.js';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { existsSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 function unzipBytes(bytes) {
-  const dir = mkdtempSync(join(tmpdir(), 'uz-')), zip = join(dir, 'out.zip');
-  writeFileSync(zip, bytes);
-  const names = execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');
-  execFileSync('unzip', ['-q', zip, '-d', dir]);
-  return Object.fromEntries(names.map(n => [n, readFileSync(join(dir, n))]));
+  return Object.fromEntries(unzipEntries(bytes).map(e => [e.name, e.bytes]));
 }
 
 // Bộ tạo mã QR Version 1-L (21×21, tối đa 17 byte ASCII) thuần JS để tạo fixture test không cần thư viện ngoài.

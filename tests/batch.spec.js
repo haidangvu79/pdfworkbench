@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { openApp, fx, imagesOnPage, pageText } from './helpers.js';
-import { mkdtemp, writeFile, readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { openApp, fx, imagesOnPage, pageText, unzipEntries } from './helpers.js';
+import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 
 test.beforeEach(async ({ page }) => { await openApp(page); });
@@ -28,10 +25,8 @@ test('batch recipe: remove blanks, number, watermark several files', async ({ pa
   await chooser.setFiles([fx('stack.pdf'), fx('a.pdf')]);
   const d = await done;
   expect(d.suggestedFilename()).toMatch(/\.zip$/);
-  const dir = await mkdtemp(join(tmpdir(), 'batch-')), zip = join(dir, 'o.zip');
-  await writeFile(zip, await readFile(await d.path()));
-  execFileSync('unzip', ['-q', zip, '-d', dir]);
-  const stack = await readFile(join(dir, 'stack_ok.pdf')), a = await readFile(join(dir, 'a_ok.pdf'));
+  const files = Object.fromEntries(unzipEntries(await readFile(await d.path())).map(e => [e.name, e.bytes]));
+  const stack = files['stack_ok.pdf'], a = files['a_ok.pdf'];
   expect((await PDFDocument.load(stack)).getPageCount()).toBe(4);   // 6 trang - 2 trang trắng
   expect((await PDFDocument.load(a)).getPageCount()).toBe(3);
   expect(await imagesOnPage(stack, 0)).toBe(0);                      // số trang + watermark: chữ thật, không phải ảnh
@@ -47,8 +42,6 @@ test('batch recipe deduplicates colliding output names in zip', async ({ page })
   const done = page.waitForEvent('download');
   await chooser.setFiles([fx('stack.pdf'), fx('a.pdf')]);
   const d = await done;
-  const dir = await mkdtemp(join(tmpdir(), 'batch-dedupe-')), zip = join(dir, 'o.zip');
-  await writeFile(zip, await readFile(await d.path()));
-  const names = execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');
+  const names = unzipEntries(await readFile(await d.path())).map(e => e.name);
   expect(names).toEqual(['fixed_doc.pdf', 'fixed_doc_2.pdf']);
 });
