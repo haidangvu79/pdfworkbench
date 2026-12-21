@@ -17,4 +17,21 @@ import compare from './compare.js';
 import batch from './batch.js';
 import protect from './protect.js';
 
-export const tools = [merge, split, compress, protect, sign, annotate, redact, crop, find, compare, pagenum, batch, scan, img2pdf, pdf2img, pdf2word];
+export const tools = [
+  merge,
+  split,
+  compress,
+  protect,
+  sign,
+  annotate,
+  redact,
+  crop,
+  find,
+  compare,
+  pagenum,
+  batch,
+  scan,
+  img2pdf,
+  pdf2img,
+  pdf2word,
+];
