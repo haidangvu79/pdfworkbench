@@ -1,4 +1,4 @@
-// Đa ngôn ngữ. Thêm ngôn ngữ mới: thêm một khối vào `dict` và một dòng vào `LANGS`.
+// Đa ngôn ngữ. Thêm ngôn ngữ mới: thêm một khối vào `dict` (i18n-dict.js) và một dòng vào `LANGS`.
 // Khoá thiếu ở một ngôn ngữ sẽ tự lấy bản tiếng Anh.
 // Giá trị có thể là chuỗi với {tham_số} hoặc hàm (p) => chuỗi (cho số nhiều…).
 import { getSetting, setSetting } from './store.js';
