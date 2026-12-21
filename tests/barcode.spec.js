@@ -5,9 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { openApp, addFiles, download, openTool, waitIdle } from './helpers.js';
 
-const READER = new URL('./tools/read-codes.py', import.meta.url).pathname;
+const READER = fileURLToPath(new URL('./tools/read-codes.py', import.meta.url));
 let hasReader = true;
 try { execFileSync('python3', ['-c', 'import zxingcpp']); execFileSync('pdftoppm', ['-v'], { stdio: 'ignore' }); } catch { hasReader = false; }
 

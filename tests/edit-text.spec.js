@@ -1,6 +1,6 @@
 // Sửa chữ có sẵn: che chữ cũ, gõ lại bằng đúng font của PDF (hoặc font cùng kích thước gần nhất).
 import { test, expect } from '@playwright/test';
-import { openApp, addFiles, clickOnPaper, download } from './helpers.js';
+import { openApp, addFiles, clickOnPaper, download, fx } from './helpers.js';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -85,7 +85,7 @@ subprocess.run(['pdftoppm', '-r', '100', '-f', '1', '-l', '1', '-x', '0', '-y', 
 im = Image.open(sorted(glob.glob('${d}/r*.pgm'))[-1]); w, h = im.size; px = im.load()
 cols = [x for x in range(w) if any(px[x, y] < 128 for y in range(h))]; rows = [y for y in range(h) if any(px[x, y] < 128 for x in range(w))]
 print(min(cols), max(cols), min(rows), max(rows))`]).toString().trim().split(' ').map(Number);
-  const before = box(new URL('./fixtures/bail.pdf', import.meta.url).pathname), after = box(join(d, 'o.pdf'));
+  const before = box(fx('bail.pdf')), after = box(join(d, 'o.pdf'));
   // "CONTRAT DE BAIL" ngắn hơn "CONTRAT DE LOCATION": mép phải lùi vào; lề trái, đỉnh và chân chữ giữ nguyên (±2 px ở 100 dpi)
   expect(Math.abs(after[0] - before[0])).toBeLessThanOrEqual(2);
   expect(after[1]).toBeLessThan(before[1] - 50);

@@ -9,7 +9,8 @@ src/
 ├── style.css
 ├── core/              # logic, không đụng tới giao diện
 │   ├── store.js       # trạng thái chung, undo/redo, cài đặt (localStorage)
-│   ├── i18n.js        # ĐA NGÔN NGỮ: từ điển en / fr / vi, t('khoá'), nhớ lựa chọn (mặc định en)
+│   ├── i18n.js        # ĐA NGÔN NGỮ: t('khoá'), nhớ lựa chọn (mặc định en); từ điển tách ở i18n-dict.js
+│   ├── i18n-dict.js   # từ điển en / fr / vi thuần dữ liệu (được scripts/check-i18n.mjs kiểm tra khi lint)
 │   ├── kinds.js       # LOẠI TRANG: pdf / xfa / image / blank — thumbnail, chèn vào PDF, vẽ ra canvas
 │   ├── importers.js   # NHẬP FILE: mỗi định dạng đầu vào là một importer
 │   ├── output.js      # buildPdf, pageToCanvas, tải file, gói zip
@@ -110,7 +111,7 @@ Trang có ô `redact` (hoặc ô che có `erase`) được lọc nội dung tr�
 // src/tools/page-numbers.js
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
-// + thêm vào core/i18n.js (ít nhất bản en): 'pagenum.title', 'pagenum.desc'
+// + thêm vào core/i18n-dict.js (đủ cả en, fr, vi): 'pagenum.title', 'pagenum.desc'
 export default {
   id: 'pagenum',
   group: 'group.edit',
@@ -153,9 +154,9 @@ Tool chỉ nên dùng `ctx` (`ui/context.js`), không import thẳng các module
 
 Chọn ở góc phải thanh trên cùng (English / Français / Tiếng Việt). Lựa chọn được lưu trong localStorage và dùng lại lần sau; mặc định là tiếng Anh. Trong khung xem trước bị sandbox (không có localStorage) app luôn mở bằng tiếng Anh.
 
-- Mọi chữ hiển thị đi qua `t('khoá', {tham_số})` trong `core/i18n.js`. Khoá thiếu ở một ngôn ngữ sẽ tự lấy bản tiếng Anh (và báo `console.warn`).
+- Mọi chữ hiển thị đi qua `t('khoá', {tham_số})` trong `core/i18n.js`; từ điển nằm ở `core/i18n-dict.js` (mọi khoá mới phải đủ **en, fr, vi**, được kiểm tra tự động khi chạy `npm run lint`). Khoá thiếu ở một ngôn ngữ sẽ tự lấy bản tiếng Anh (và báo `console.warn`).
 - Tên và mô tả của tool là các khoá `<id>.title` và `<id>.desc`; `group` là khoá dịch (`group.export`, `group.edit`, `group.convert`).
-- Thêm ngôn ngữ: thêm một khối vào `dict` và một dòng vào `LANGS`.
+- Thêm ngôn ngữ: thêm một khối vào `dict` trong `core/i18n-dict.js` và một dòng vào `LANGS` trong `core/i18n.js`.
 - Chữ trong `index.html` dùng `data-i18n` / `data-i18n-title`.
 
 ## Ghi chú kỹ thuật các tính năng nâng cao

@@ -1,8 +1,9 @@
 import { expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { PDFDocument, PDFName, PDFDict } from 'pdf-lib';
 
-export const fx = name => new URL(`./fixtures/${name}`, import.meta.url).pathname;
+export const fx = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
 /** Mở app (tiếng Anh, bàn trống). Mặc định mở file vào bàn trang (đa số test thao tác trên bàn);
  *  { viewer: true } = như người dùng thật: mở 1 file thì vào trình xem */

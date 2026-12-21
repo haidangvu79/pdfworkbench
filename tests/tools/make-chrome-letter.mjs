@@ -2,6 +2,7 @@
 // Tạo tests/fixtures/chrome-letter.pdf bằng Chrome (font Type0 / Identity-H, như PDF "in ra PDF" thật).
 // Chạy: node tests/tools/make-chrome-letter.mjs
 import { chromium } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 const html = `<!doctype html><meta charset="utf-8"><style>
 body{font:14px Arial,sans-serif;margin:40px} table{border-collapse:collapse;margin-top:16px} td{border:1px solid #333;padding:6px 10px}
 .logo{position:absolute;right:40px;top:30px;width:60px;height:60px;background:linear-gradient(45deg,#c8322b,#1c3f94);border-radius:8px}
@@ -16,5 +17,5 @@ h1{font-size:20px}
 <p>Fait à Antony, le 16/12/2026.</p>`;
 const b = await chromium.launch({ executablePath: process.env.PW_CHROME || undefined });
 const p = await b.newPage(); await p.setContent(html);
-await p.pdf({ path: new URL('../fixtures/chrome-letter.pdf', import.meta.url).pathname, format: 'A4', printBackground: true });
+await p.pdf({ path: fileURLToPath(new URL('../fixtures/chrome-letter.pdf', import.meta.url)), format: 'A4', printBackground: true });
 await b.close();
